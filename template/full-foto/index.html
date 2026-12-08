@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="classic" data-mode="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wedding Invitation</title>
+
+    <!-- Open Graph / WhatsApp Link Preview -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Wedding Invitation">
+    <meta property="og:description" content="Kepada Yth. Bapak/Ibu/Saudara/i, kami mengundang Anda untuk hadir di hari bahagia kami.">
+    <meta property="og:image" content="./asset/cover.webp">
+    <meta property="og:image:type" content="image/webp">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;0,6..96,700;1,6..96,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/themes.css">
+    <link rel="stylesheet" href="./css/custom-theme.css">
+</head>
+<body>
+    <!-- FULL-BLEED COVER OVERLAY -->
+    <div id="cover-overlay" class="cover-overlay">
+        <div class="cover-bg" id="cover-bg"></div>
+        <div class="cover-scrim"></div>
+        <div class="cover-content">
+            <div class="cover-top-bar">
+                <span>THE WEDDING OF</span>
+                <span id="cover-date"></span>
+            </div>
+
+            <div class="cover-main">
+                <p class="cover-subtitle">YOU ARE INVITED TO CELEBRATE</p>
+                <h1 class="cover-title" id="cover-couple-name"></h1>
+                <div class="cover-guest-box">
+                    <p class="guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+                    <h2 class="guest-name" id="guest-name">Tamu Undangan</h2>
+                </div>
+                <button id="btn-open-invitation" class="btn-open-full">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    Buka Undangan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="main-app" class="app-shell hidden">
+        <!-- STICKY TOPBAR -->
+        <header class="topbar-float">
+            <div class="topbar-brand">
+                <span class="topbar-logo" id="header-couple-name"></span>
+                <span class="topbar-sub">Wedding Invitation</span>
+            </div>
+            <div class="topbar-actions">
+                <a href="#rsvp-section" class="icon-btn" title="RSVP &amp; Ucapan" aria-label="RSVP &amp; Ucapan">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </a>
+                <a href="#gift-section" class="icon-btn" title="Tanda Kasih" aria-label="Tanda Kasih">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                </a>
+            </div>
+        </header>
+
+        <!-- FULL-BLEED HERO PHOTO & COUNTDOWN -->
+        <section class="hero-full-section" id="hero-post">
+            <img id="profile-avatar" class="hero-full-img" src="" alt="Couple Hero">
+            <div class="hero-full-scrim">
+                <span class="hero-eyebrow" id="hero-date-loc"></span>
+                <h2 class="hero-couple-name" id="bio-couple-name"></h2>
+                <p class="hero-bio-text" id="bio-text"></p>
+                <div class="countdown-strip" id="countdown-timer">
+                    <div class="cd-box"><span class="cd-num" id="cd-days">00</span><span class="cd-label">Hari</span></div>
+                    <div class="cd-box"><span class="cd-num" id="cd-hours">00</span><span class="cd-label">Jam</span></div>
+                    <div class="cd-box"><span class="cd-num" id="cd-mins">00</span><span class="cd-label">Menit</span></div>
+                    <div class="cd-box"><span class="cd-num" id="cd-secs">00</span><span class="cd-label">Detik</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER NAVIGATION STRIP -->
+        <nav class="chapters-bar" id="chapters-bar" aria-label="Navigasi">
+            <a href="#hero-post" class="chapter-tab">
+                <div class="chapter-thumb"><img id="story-thumb-1" src="" alt="Save Date"></div>
+                <span>Save Date</span>
+            </a>
+            <a href="#couple-section" class="chapter-tab">
+                <div class="chapter-thumb"><img id="story-thumb-2" src="" alt="Mempelai"></div>
+                <span>Mempelai</span>
+            </a>
+            <a href="#story-section" class="chapter-tab">
+                <div class="chapter-thumb"><img id="story-thumb-3" src="" alt="Kisah"></div>
+                <span>Kisah</span>
+            </a>
+            <a href="#events-section" class="chapter-tab">
+                <div class="chapter-thumb"><img id="story-thumb-4" src="" alt="Acara"></div>
+                <span>Acara</span>
+            </a>
+            <a href="#gallery-section" class="chapter-tab">
+                <div class="chapter-thumb"><img id="story-thumb-5" src="" alt="Galeri"></div>
+                <span>Galeri</span>
+            </a>
+            <a href="#rsvp-section" class="chapter-tab">
+                <div class="chapter-thumb"><img id="story-thumb-6" src="" alt="RSVP"></div>
+                <span>RSVP</span>
+            </a>
+        </nav>
+
+        <!-- QUOTE / AYAT SECTION (LUXURY PHOTO BACKDROP) -->
+        <section class="quote-photo-section" id="quote-section">
+            <div class="quote-card">
+                <p class="quote-arabic" id="quote-arab"></p>
+                <p class="quote-translation" id="quote-translation"></p>
+                <span class="quote-source" id="quote-source"></span>
+            </div>
+        </section>
+
+        <!-- SHARED FIXED-BACKGROUND GROUP: MEMPELAI, KISAH CINTA, RANGKAIAN ACARA, GALERI FOTO -->
+        <div class="shared-fixed-bg-group" id="shared-fixed-bg">
+            <!-- FULL-PHOTO COUPLE PROFILES -->
+            <section class="section-block" id="couple-section">
+                <div class="section-header">
+                    <span class="section-eyebrow">THE COUPLE</span>
+                    <h2 class="section-title">Mempelai</h2>
+                </div>
+                <div class="couple-grid">
+                    <article class="couple-photo-card">
+                        <img id="bride-photo" src="" alt="Mempelai Wanita">
+                        <div class="couple-overlay-info">
+                            <span class="couple-role">Mempelai Wanita</span>
+                            <h3 id="bride-name"></h3>
+                            <p class="couple-parents" id="bride-parents"></p>
+                            <div class="couple-socials" id="bride-sosmed"></div>
+                        </div>
+                    </article>
+                    <article class="couple-photo-card">
+                        <img id="groom-photo" src="" alt="Mempelai Pria">
+                        <div class="couple-overlay-info">
+                            <span class="couple-role">Mempelai Pria</span>
+                            <h3 id="groom-name"></h3>
+                            <p class="couple-parents" id="groom-parents"></p>
+                            <div class="couple-socials" id="groom-sosmed"></div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- FULL-PHOTO LOVE STORY CAROUSEL -->
+            <section class="section-block" id="story-section">
+                <div class="section-header">
+                    <span class="section-eyebrow">OUR JOURNEY</span>
+                    <h2 class="section-title">Kisah Cinta</h2>
+                </div>
+                <div class="story-carousel" id="story-carousel"></div>
+            </section>
+
+            <!-- EVENTS & DRESSCODE -->
+            <section class="section-block" id="events-section">
+                <div class="section-header">
+                    <span class="section-eyebrow">WEDDING SCHEDULE</span>
+                    <h2 class="section-title">Rangkaian Acara</h2>
+                </div>
+                <div class="events-photo-banner">
+                    <img data-config-galeri="2" src="" alt="Wedding Schedule" loading="lazy" decoding="async">
+                </div>
+                <div class="events-list" id="events-list"></div>
+            </section>
+
+            <div class="dresscode-card" id="dresscode-section">
+                <div class="dresscode-inner">
+                    <span class="section-eyebrow">ATTIRE</span>
+                    <h3 class="event-title" id="dresscode-title">Dresscode</h3>
+                    <p class="quote-translation" id="dresscode-desc"></p>
+                    <div class="dresscode-swatches" id="dresscode-swatches"></div>
+                </div>
+            </div>
+
+            <!-- FULL-PHOTO GALLERY -->
+            <section class="section-block" id="gallery-section">
+                <div class="section-header">
+                    <span class="section-eyebrow">MOMENTS</span>
+                    <h2 class="section-title">Galeri Foto</h2>
+                </div>
+                <div class="gallery-grid" id="gallery-grid"></div>
+            </section>
+        </div>
+
+        <!-- TANDA KASIH / GIFT (PHOTO-BACKED) -->
+        <section class="section-block photo-backed-section" id="gift-section">
+            <img class="section-bg-img" data-config-galeri="4" src="" alt="Wedding Gift Background" loading="lazy" decoding="async">
+            <div class="section-bg-scrim"></div>
+            <div class="photo-backed-inner">
+                <div class="section-header">
+                    <span class="section-eyebrow">WEDDING GIFT</span>
+                    <h2 class="section-title">Tanda Kasih</h2>
+                </div>
+                <div class="gift-cards" id="gift-cards"></div>
+                <div class="gift-qris-box" id="gift-qris"></div>
+                <div class="gift-address-box" id="gift-address"></div>
+                <div class="gift-wa-wrap" id="gift-wa-wrap"></div>
+            </div>
+        </section>
+
+        <!-- RSVP & UCAPAN (PHOTO-BACKED) -->
+        <section class="section-block photo-backed-section" id="rsvp-section">
+            <img class="section-bg-img" data-config-galeri="5" src="" alt="RSVP Background" loading="lazy" decoding="async">
+            <div class="section-bg-scrim"></div>
+            <div class="photo-backed-inner">
+                <div class="section-header">
+                    <span class="section-eyebrow">WISHES &amp; ATTENDANCE</span>
+                    <h2 class="section-title">RSVP &amp; Ucapan</h2>
+                </div>
+                <div class="rsvp-card">
+                    <form id="rsvp-form">
+                        <div class="form-group">
+                            <label class="form-label" for="rsvp-name">Nama Lengkap</label>
+                            <input type="text" id="rsvp-name" class="form-control" placeholder="Masukkan nama Anda" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="rsvp-status">Konfirmasi Kehadiran</label>
+                            <select id="rsvp-status" class="form-control">
+                                <option value="Hadir">Hadir</option>
+                                <option value="Tidak Hadir">Tidak Hadir</option>
+                                <option value="Masih Ragu">Masih Ragu</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="rsvp-guests">Jumlah Tamu</label>
+                            <input type="number" id="rsvp-guests" class="form-control" min="1" max="10" value="1" placeholder="Jumlah tamu" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="rsvp-message">Ucapan &amp; Doa</label>
+                            <textarea id="rsvp-message" class="form-control" rows="3" placeholder="Tuliskan ucapan &amp; doa untuk kedua mempelai..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn-submit-rsvp">Kirim Ucapan</button>
+                    </form>
+                </div>
+                <div class="rsvp-list" id="wishes-list"></div>
+            </div>
+        </section>
+
+        <!-- CLOSING FULL-PHOTO FOOTER -->
+        <footer class="footer-photo-banner">
+            <img class="section-bg-img" data-config-galeri="6" src="" alt="Closing Background" loading="lazy" decoding="async">
+            <div class="section-bg-scrim"></div>
+            <div class="footer-inner">
+                <p class="footer-names" id="footer-couple"></p>
+                <p class="footer-note">Terima kasih atas doa &amp; kehadiran Anda.</p>
+            </div>
+        </footer>
+
+        <!-- BRAND PROMOTION FOOTER -->
+        <div class="brand-promo-wrap">
+            <div class="brand-promo-footer">
+                <p class="brand-promo-tagline">Captured Moments &bull; Timeless Memories</p>
+                <p class="brand-promo-crafted">Crafted with 💗 by</p>
+                <p class="brand-promo-name">domainku.id</p>
+                <p class="brand-promo-sub">Digital Wedding Invitation &amp; Storyteller</p>
+                <a href="https://domainku.id/" target="_blank" rel="noopener" class="brand-promo-btn">Buat Undangan Digital Anda &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX -->
+    <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+        <button id="lightboxClose" class="lightbox-close" aria-label="Tutup">&times;</button>
+        <button id="lightboxPrev" class="lightbox-nav lightbox-prev" aria-label="Sebelumnya">&#10094;</button>
+        <img id="lightboxImage" class="lightbox-img" src="" alt="Preview">
+        <button id="lightboxNext" class="lightbox-nav lightbox-next" aria-label="Berikutnya">&#10095;</button>
+        <p id="lightboxCaption" class="lightbox-caption"></p>
+        <span id="lightboxCounter" class="lightbox-counter"></span>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- SCRIPTS -->
+    <script src="./js/client-config.js"></script>
+    <!-- <script src="./js/client-config-test.js"></script> -->
+
+    <script src="./js/app.js"></script>
+    <script src="./js/rsvp-handler.js"></script>
+    <script>
+        (function () {
+            const cfg = window.CLIENT_CONFIG;
+            if (!cfg) return;
+            const galeri = cfg.foto && Array.isArray(cfg.foto.galeri) ? cfg.foto.galeri : [];
+            document.querySelectorAll("img[data-config-galeri]").forEach((img) => {
+                const idx = parseInt(img.getAttribute("data-config-galeri"), 10);
+                if (!isNaN(idx) && galeri[idx]) {
+                    img.src = galeri[idx];
+                }
+            });
+            const quoteSection = document.getElementById("quote-section");
+            if (quoteSection && galeri[0]) {
+                quoteSection.style.backgroundImage = `linear-gradient(rgba(14, 12, 10, 0.72), rgba(14, 12, 10, 0.78)), url('${galeri[0]}')`;
+            }
+            const sharedBg = document.getElementById("shared-fixed-bg");
+            if (sharedBg && galeri[2]) {
+                sharedBg.style.backgroundImage = `linear-gradient(rgba(14, 12, 10, 0.72), rgba(14, 12, 10, 0.78)), url('${galeri[2]}')`;
+            }
+            const dresscodeBg = document.getElementById("dresscode-section");
+            if (dresscodeBg && galeri[3]) {
+                dresscodeBg.style.backgroundImage = `linear-gradient(rgba(14, 12, 10, 0.72), rgba(14, 12, 10, 0.72)), url('${galeri[3]}')`;
+            }
+            const footerName = document.getElementById("footer-couple-name");
+            if (footerName && cfg.pasangan && cfg.pasangan.panggilan) {
+                footerName.textContent = cfg.pasangan.panggilan;
+            }
+        })();
+    </script>
+</body>
+</html>

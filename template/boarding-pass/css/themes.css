@@ -1,0 +1,150 @@
+/* ==========================================================================
+   MODULAR THEME SYSTEM — LIGHT & DARK MODE
+   Atribut: [data-theme="<nama>"][data-mode="light|dark"], [data-color-theme="<nama>"][data-mode="light|dark"] pada <html>
+   ========================================================================== */
+
+/* Semantic Mapping Layer (menghubungkan variabel standar ke style.css) */
+:root,
+[data-theme][data-mode] {
+    --bg-paper: var(--bg-primary);
+    --bg-paper-alt: var(--bg-secondary);
+    --bg-card: var(--surface);
+    --bg-note: var(--bg-secondary);
+    --bg-bar: var(--surface);
+    --border-paper: var(--border);
+    --border-subtle: var(--border);
+    --accent-terracotta: var(--accent);
+    --accent-sage: var(--text-primary);
+    --accent-gold: var(--accent-soft);
+    --bp-primary: var(--btn-bg);
+    --bp-secondary: var(--accent-soft);
+    --bp-gold: var(--accent-soft);
+    --bp-gold-light: var(--btn-text);
+}
+
+/* 1. CLASSIC (Default Template: Boarding Pass) */
+[data-theme="classic"][data-mode="light"], [data-color-theme="classic"][data-mode="light"] {
+    --bg-primary: #eef2f6;
+    --bg-secondary: #e2e8f0;
+    --surface: #ffffff;
+    --text-primary: #0f2537;
+    --text-secondary: #52667a;
+    --accent: #133c55;
+    --accent-soft: #2b5b84;
+    --border: #cbd5e1;
+    --btn-bg: #133c55;
+    --btn-text: #ffffff;
+}
+[data-theme="classic"][data-mode="dark"], [data-color-theme="classic"][data-mode="dark"] {
+    --bg-primary: #0b131e;
+    --bg-secondary: #121e2e;
+    --surface: #17263a;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --accent: #60a5fa;
+    --accent-soft: #38bdf8;
+    --border: #263b54;
+    --btn-bg: #60a5fa;
+    --btn-text: #0b131e;
+}
+
+/* Explicit Component Overrides with Safe Fallbacks */
+.stamp-badge,
+.hero-overlay-badge,
+.cover-issue-badge {
+    background: var(--accent, #133c55) !important;
+    color: var(--btn-text, #ffffff) !important;
+}
+
+.btn-scrapbook-open,
+.btn-scrapbook-primary,
+.bp-cover-stub .btn-scrapbook-open {
+    background: var(--btn-bg, #133c55) !important;
+    color: var(--btn-text, #ffffff) !important;
+    border: 1px solid var(--btn-bg, #133c55) !important;
+}
+
+.bp-airline-bar,
+.bp-airline-bar .bp-airline-brand {
+    background: var(--btn-bg, #133c55) !important;
+    color: var(--btn-text, #ffffff) !important;
+}
+
+[data-mode="dark"] .cover-paper-tint {
+    background: rgba(0, 0, 0, 0.62) !important;
+}
+
+/* Passport Header & Gate Badges */
+.passport-header,
+.passport-header span,
+.section-gate-badge,
+.gate-badge,
+.bp-gate-badge,
+.gate-tag,
+.bp-badge,
+.bp-class-tag {
+    background: var(--btn-bg, #133c55) !important;
+    color: var(--btn-text, #ffffff) !important;
+}
+
+/* Bottom Navigation Bar */
+.bottom-nav,
+.mobile-bottom-nav,
+.floating-nav {
+    background: var(--surface, #ffffff) !important;
+    border-top-color: var(--border, #cbd5e1) !important;
+}
+
+.bottom-nav a,
+.bottom-nav button,
+.mobile-bottom-nav a,
+.floating-nav a,
+.nav-item,
+.nav-item svg,
+.nav-item span {
+    color: var(--btn-text, #ffffff) !important;
+    opacity: 0.78;
+}
+
+.bottom-nav a.active,
+.bottom-nav button.active,
+.mobile-bottom-nav a.active,
+.floating-nav a.active,
+.nav-item.active,
+.nav-item.active svg,
+.nav-item.active span {
+    color: var(--btn-text, #ffffff) !important;
+    opacity: 1;
+}
+
+/* Couple Role Badge (The Bride / The Groom) */
+[data-mode="dark"] .passport-card .couple-role,
+.couple-role,
+.passport-card .couple-role {
+    color: var(--accent, #133c55) !important;
+    background: var(--bg-secondary, #e2e8f0) !important;
+    border-color: var(--border, #cbd5e1) !important;
+}
+
+/* Countdown Timer Numbers */
+.countdown-number,
+.countdown-num,
+.countdown-item strong,
+.countdown-box strong,
+.cd-item span,
+.cd-item small {
+    color: var(--btn-text, #ffffff) !important;
+}
+
+/* Dresscode Swatch Border follows Theme */
+.dresscode-swatch,
+.swatch-circle {
+    border-color: var(--border) !important;
+}
+
+/* WhatsApp Button follows Theme */
+.gift-wa-wrap a {
+    background: var(--btn-bg, #133c55) !important;
+    color: var(--btn-text, #ffffff) !important;
+    border: 1px solid var(--btn-bg, #133c55) !important;
+}
