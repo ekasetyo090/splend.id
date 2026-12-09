@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { validateSlug } from "@/core/security/slug";
 import type { InvitationDto } from "@/services/dashboard/invitations.service";
 import type { OrderDto, PlanDto } from "@/services/payment/payment.service";
@@ -20,19 +20,19 @@ const STATUS_BADGE: Record<
 > = {
   draft: {
     label: "Draft",
-    className: "bg-amber-100 text-amber-800 border-amber-200",
+    className: "bg-[#FAF7F2]/95 text-[#9E7B42] border-[#B5935B]/50",
   },
   published: {
     label: "Aktif (Published)",
-    className: "bg-emerald-100 text-emerald-800 border-emerald-200",
+    className: "bg-[#EEF5F0]/95 text-[#24563B] border-[#9AC4AA]",
   },
   expired: {
     label: "Kadaluarsa",
-    className: "bg-rose-100 text-rose-800 border-rose-200",
+    className: "bg-rose-50/95 text-rose-800 border-rose-200",
   },
   archived: {
     label: "Diarsipkan",
-    className: "bg-stone-200 text-stone-700 border-stone-300",
+    className: "bg-[#F3EDE2]/95 text-[#6B6257] border-[#E6DDD0]",
   },
 };
 
@@ -65,7 +65,12 @@ export default function DashboardClient({
   );
   const [slug, setSlug] = useState("");
   const [creating, setCreating] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const [checkoutInvitation, setCheckoutInvitation] =
     useState<InvitationDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,14 +152,17 @@ export default function DashboardClient({
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-10">
+      <div className="flex flex-col gap-4 border-b border-[#E6DDD0] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+            WORKSPACE KLIEN
+          </p>
+          <h1 className="mt-1.5 font-serif text-3xl font-normal tracking-tight text-[#1A1816] sm:text-4xl">
             Undangan Saya
           </h1>
-          <p className="mt-1 text-sm text-stone-600">
-            Kelola desain, data mempelai, daftar tamu WhatsApp, dan ucapan RSVP.
+          <p className="mt-1.5 text-sm text-[#6B6257]">
+            Kelola edisi desain, data mempelai, daftar tamu WhatsApp, dan ucapan RSVP.
           </p>
         </div>
 
@@ -164,34 +172,41 @@ export default function DashboardClient({
             setError(null);
             setShowCreateModal((prev) => !prev);
           }}
-          className="inline-flex items-center justify-center rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#1A1816] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27] sm:w-auto"
         >
           {showCreateModal ? "Tutup Form Buat Baru" : "+ Buat Undangan Baru"}
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </div>
       )}
 
       {showCreateModal && (
-        <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-stone-900">
+        <section className="border border-[#E6DDD0] bg-white p-6 sm:p-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+            EDISI BARU
+          </p>
+          <h2 className="mt-1 font-serif text-2xl font-medium text-[#1A1816]">
             Buat Undangan Digital Baru
           </h2>
-          <p className="mt-1 text-sm text-stone-600">
-            Pilih salah satu dari 6 template di bawah ini. Anda dapat mengganti
-            template kapan saja tanpa mengetik ulang data.
+          <p className="mt-1 text-sm text-[#6B6257]">
+            Pilih salah satu dari 6 template kurasi di bawah ini. Anda dapat
+            mengganti template kapan saja tanpa mengetik ulang data.
           </p>
 
-          <form onSubmit={handleCreate} className="mt-5 space-y-6">
+          <form
+            onSubmit={handleCreate}
+            data-hydrated={hydrated ? "true" : "false"}
+            className="mt-6 space-y-6"
+          >
             <div>
-              <span className="block text-sm font-medium text-stone-700">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
                 1. Pilih Template
               </span>
-              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {templates.map((tpl) => {
                   const selected = tpl.id === selectedTemplateId;
                   return (
@@ -199,39 +214,39 @@ export default function DashboardClient({
                       key={tpl.id}
                       type="button"
                       onClick={() => setSelectedTemplateId(tpl.id)}
-                      className={`flex flex-col overflow-hidden rounded-xl border text-left transition ${
+                      className={`flex flex-col overflow-hidden border text-left transition ${
                         selected
-                          ? "border-stone-900 ring-2 ring-stone-900/15"
-                          : "border-stone-200 hover:border-stone-300"
+                          ? "border-[#1A1816] bg-[#FAF7F2] ring-1 ring-[#1A1816]"
+                          : "border-[#E6DDD0] bg-white hover:border-[#B5935B]"
                       }`}
                     >
-                      <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100">
+                      <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#E6DDD0] bg-[#F3EDE2]">
                         <img
                           src={tpl.thumbnailUrl}
                           alt={tpl.name}
                           className="h-full w-full object-cover"
                         />
                       </div>
-                      <div className="flex flex-1 flex-col justify-between p-3">
+                      <div className="flex flex-1 flex-col justify-between p-3.5">
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-stone-900">
+                            <span className="font-serif text-lg font-medium text-[#1A1816]">
                               {tpl.name}
                             </span>
-                            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-stone-600">
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9E7B42]">
                               {tpl.category}
                             </span>
                           </div>
-                          <p className="mt-1 line-clamp-2 text-xs text-stone-500">
+                          <p className="mt-1 line-clamp-2 text-xs text-[#6B6257]">
                             {tpl.description}
                           </p>
                         </div>
-                        <div className="mt-2 flex items-center justify-between text-xs">
+                        <div className="mt-3 flex items-center justify-between border-t border-[#E6DDD0] pt-2.5 text-xs">
                           <span
                             className={
                               selected
-                                ? "font-semibold text-stone-900"
-                                : "text-stone-400"
+                                ? "font-semibold text-[#1A1816]"
+                                : "text-[#9B9185]"
                             }
                           >
                             {selected ? "✓ Dipilih" : "Klik untuk memilih"}
@@ -241,7 +256,7 @@ export default function DashboardClient({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(ev) => ev.stopPropagation()}
-                            className="font-medium text-amber-700 hover:underline"
+                            className="font-medium text-[#9E7B42] hover:underline"
                           >
                             Demo ↗
                           </a>
@@ -256,12 +271,12 @@ export default function DashboardClient({
             <div className="max-w-lg">
               <label
                 htmlFor="create-slug"
-                className="block text-sm font-medium text-stone-700"
+                className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
               >
                 2. Tentukan URL Slug Undangan
               </label>
-              <div className="mt-1.5 flex items-center rounded-lg border border-stone-300 bg-stone-50 focus-within:border-stone-900 focus-within:bg-white">
-                <span className="px-3 text-sm text-stone-500">/u/</span>
+              <div className="mt-2 flex items-center border border-[#E6DDD0] bg-[#FAF7F2] focus-within:border-[#1A1816] focus-within:bg-white">
+                <span className="shrink-0 px-3.5 text-sm text-[#6B6257]">splend.id/u/</span>
                 <input
                   id="create-slug"
                   type="text"
@@ -269,32 +284,32 @@ export default function DashboardClient({
                   value={slug}
                   onChange={(e) => setSlug(sanitizeSlugInput(e.target.value))}
                   placeholder="chyntia-rian-2027"
-                  className="w-full rounded-r-lg bg-transparent py-2 pr-3 text-sm text-stone-900 focus:outline-none"
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2.5 pr-3 text-sm text-[#1A1816] focus:outline-none"
                 />
               </div>
               {slugValidation && !slugValidation.valid && (
-                <p className="mt-1 text-xs text-rose-600">
+                <p className="mt-1.5 text-xs text-rose-700">
                   {slugValidation.reason}
                 </p>
               )}
-              <p className="mt-1 text-xs text-stone-500">
+              <p className="mt-1.5 text-xs text-[#6B6257]">
                 Hanya huruf kecil (a-z), angka (0-9), dan tanda hubung (-), 3–60
                 karakter.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
               <button
                 type="submit"
-                disabled={creating || !slug}
-                className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50"
+                disabled={creating || !slug || !hydrated}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27] disabled:opacity-50"
               >
                 {creating ? "Membuat Draft..." : "Buat & Buka Editor"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-5 py-2.5 text-xs font-medium text-[#6B6257] hover:border-[#B5935B] hover:text-[#1A1816]"
               >
                 Batal
               </button>
@@ -304,17 +319,17 @@ export default function DashboardClient({
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center">
-          <p className="text-base font-medium text-stone-700">
+        <div className="border border-dashed border-[#D8CBB8] bg-white p-12 text-center">
+          <p className="font-serif text-2xl font-normal text-[#1A1816]">
             Belum ada undangan yang dibuat.
           </p>
-          <p className="mt-1 text-sm text-stone-500">
+          <p className="mt-1.5 text-sm text-[#6B6257]">
             Klik tombol &ldquo;+ Buat Undangan Baru&rdquo; di atas untuk mulai
             membuat undangan digital pertama Anda.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {items.map((inv) => {
             const tpl = templateMap.get(inv.templateId);
             const badge = STATUS_BADGE[inv.status];
@@ -323,9 +338,9 @@ export default function DashboardClient({
             return (
               <article
                 key={inv.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:shadow-md"
+                className="flex flex-col overflow-hidden border border-[#E6DDD0] bg-white p-3 transition hover:border-[#B5935B]"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-stone-100">
+                <div className="relative aspect-[16/9] w-full overflow-hidden border border-[#E6DDD0] bg-[#F3EDE2]">
                   <img
                     src={
                       tpl?.thumbnailUrl ??
@@ -335,25 +350,25 @@ export default function DashboardClient({
                     className="h-full w-full object-cover"
                   />
                   <span
-                    className={`absolute top-3 left-3 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.className}`}
+                    className={`absolute top-2.5 left-2.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${badge.className}`}
                   >
                     {badge.label}
                   </span>
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between p-5">
+                <div className="flex flex-1 flex-col justify-between px-2 pt-4 pb-2">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#9E7B42]">
                       {tpl?.name ?? inv.templateId}
                     </p>
-                    <h3 className="mt-1 text-lg font-bold text-stone-900">
+                    <h3 className="mt-1 font-serif text-2xl font-medium text-[#1A1816]">
                       {pairName}
                     </h3>
-                    <p className="mt-0.5 truncate text-xs text-stone-500">
+                    <p className="mt-0.5 truncate text-xs text-[#6B6257]">
                       /u/{inv.slug}
                     </p>
                     {inv.expiresAt && (
-                      <p className="mt-2 text-xs text-stone-500">
+                      <p className="mt-2 text-xs text-[#6B6257]">
                         Aktif hingga:{" "}
                         {new Date(inv.expiresAt).toLocaleDateString("id-ID", {
                           day: "numeric",
@@ -364,16 +379,16 @@ export default function DashboardClient({
                     )}
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-stone-100 pt-4">
+                  <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E6DDD0] pt-4">
                     <a
                       href={`/dashboard/invitations/${inv.id}/edit`}
-                      className="flex-1 rounded-lg bg-stone-900 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-stone-800"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#1A1816] px-3 py-2 text-center text-xs font-medium text-[#FAF7F2] transition hover:bg-[#2F2B27]"
                     >
                       Edit Undangan
                     </a>
                     <a
                       href={`/dashboard/invitations/${inv.id}/guests`}
-                      className="flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-center text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-3 py-2 text-center text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B] hover:bg-[#F3EDE2]"
                     >
                       Tamu &amp; RSVP
                     </a>
@@ -385,7 +400,7 @@ export default function DashboardClient({
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-3.5 py-2 text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B]"
                     >
                       {inv.status === "published" ? "Lihat Live" : "Preview"}
                     </a>
@@ -393,7 +408,7 @@ export default function DashboardClient({
                       <button
                         type="button"
                         onClick={() => setCheckoutInvitation(inv)}
-                        className="w-full rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#9E7B42] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#866734]"
                       >
                         {inv.status === "draft"
                           ? "Aktifkan Paket & Bayar"
@@ -405,7 +420,7 @@ export default function DashboardClient({
                         type="button"
                         disabled={deletingId === inv.id}
                         onClick={() => handleDeleteDraft(inv)}
-                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
                       >
                         {deletingId === inv.id ? "..." : "Hapus"}
                       </button>
@@ -419,57 +434,64 @@ export default function DashboardClient({
       )}
 
       {initialOrders.length > 0 && (
-        <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-stone-900">
+        <section className="border border-[#E6DDD0] bg-white p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+            TRANSAKSI
+          </p>
+          <h2 className="mt-1 font-serif text-2xl font-medium text-[#1A1816]">
             Riwayat Pembayaran
           </h2>
-          <p className="mt-1 text-xs text-stone-500">
-            Klik kode order untuk memeriksa status pembayaran atau menyelesaikan tagihan yang tertunda.
+          <p className="mt-1 text-xs text-[#6B6257]">
+            Klik kode order untuk memeriksa status pembayaran atau menyelesaikan
+            tagihan yang tertunda.
           </p>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stone-200 text-stone-500">
+          <div className="mt-4 w-full overflow-x-auto">
+            <table className="block w-full text-left text-xs md:table">
+              <thead className="hidden border-b border-[#E6DDD0] text-[#6B6257] md:table-header-group">
                 <tr>
-                  <th className="py-2 pr-4 font-semibold">Kode Order</th>
-                  <th className="py-2 pr-4 font-semibold">Undangan</th>
-                  <th className="py-2 pr-4 font-semibold">Paket</th>
-                  <th className="py-2 pr-4 font-semibold">Nominal</th>
-                  <th className="py-2 pr-4 font-semibold">Metode</th>
-                  <th className="py-2 pr-4 font-semibold">Status</th>
-                  <th className="py-2 font-semibold">Aksi</th>
+                  <th className="py-2.5 pr-4 font-semibold uppercase tracking-wider">Kode Order</th>
+                  <th className="py-2.5 pr-4 font-semibold uppercase tracking-wider">Undangan</th>
+                  <th className="py-2.5 pr-4 font-semibold uppercase tracking-wider">Paket</th>
+                  <th className="py-2.5 pr-4 font-semibold uppercase tracking-wider">Nominal</th>
+                  <th className="py-2.5 pr-4 font-semibold uppercase tracking-wider">Metode</th>
+                  <th className="py-2.5 pr-4 font-semibold uppercase tracking-wider">Status</th>
+                  <th className="py-2.5 font-semibold uppercase tracking-wider">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 text-stone-800">
+              <tbody className="block space-y-3 text-[#1A1816] md:table-row-group md:divide-y md:divide-[#E6DDD0] md:space-y-0">
                 {initialOrders.map((ord) => (
-                  <tr key={ord.id}>
-                    <td className="py-3 pr-4 font-mono font-semibold">
+                  <tr
+                    key={ord.id}
+                    className="block rounded-xl border border-[#E6DDD0] bg-[#FAF7F2]/60 p-3.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                  >
+                    <td className="block pb-1 font-mono font-semibold md:table-cell md:py-3 md:pr-4">
                       {ord.orderCode}
                     </td>
-                    <td className="py-3 pr-4">/u/{ord.invitationSlug}</td>
-                    <td className="py-3 pr-4">
+                    <td className="block pb-1 md:table-cell md:py-3 md:pr-4">/u/{ord.invitationSlug}</td>
+                    <td className="block pb-1 text-[#6B6257] md:table-cell md:py-3 md:pr-4 md:text-[#1A1816]">
                       {ord.planName} ({ord.orderType === "renewal" ? "Perpanjang" : "Aktivasi"})
                     </td>
-                    <td className="py-3 pr-4 font-semibold">
+                    <td className="block pb-1 font-semibold md:table-cell md:py-3 md:pr-4">
                       Rp {ord.amountIdr.toLocaleString("id-ID")}
                     </td>
-                    <td className="py-3 pr-4">{ord.paymentMethod}</td>
-                    <td className="py-3 pr-4">
+                    <td className="block pb-2 md:table-cell md:py-3 md:pr-4">{ord.paymentMethod}</td>
+                    <td className="block pb-2.5 md:table-cell md:py-3 md:pr-4">
                       <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                        className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                           ord.status === "paid"
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "border-[#9AC4AA] bg-[#EEF5F0] text-[#24563B]"
                             : ord.status === "pending"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-rose-100 text-rose-800"
+                              ? "border-[#B5935B]/50 bg-[#FAF7F2] text-[#9E7B42]"
+                              : "border-rose-200 bg-rose-50 text-rose-800"
                         }`}
                       >
                         {ord.status}
                       </span>
                     </td>
-                    <td className="py-3">
+                    <td className="block md:table-cell md:py-3">
                       <a
                         href={`/dashboard/orders/${encodeURIComponent(ord.orderCode)}`}
-                        className="font-semibold text-amber-700 hover:underline"
+                        className="inline-flex min-h-[44px] items-center font-semibold text-[#9E7B42] hover:underline md:min-h-0"
                       >
                         Lihat Detail &rarr;
                       </a>

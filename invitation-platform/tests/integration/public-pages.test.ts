@@ -136,6 +136,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
 
     expect(html).toContain("Chyntia");
     expect(html).toContain("Rian");
+    expect(html).toContain('<meta property="og:site_name" content="splend.id"');
     expect(html).toContain('<meta property="og:title"');
     expect(html).toContain('<meta property="og:image"');
     expect(html).toContain("/templates/boarding-pass/css/");

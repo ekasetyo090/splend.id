@@ -22,6 +22,11 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
   await expect(
     page.getByRole("heading", { name: /Undangan Pernikahan Digital/i }),
   ).toBeVisible();
+  await expect(page).toHaveTitle(/splend\.id/);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+    "content",
+    "splend.id",
+  );
 
   const thumbnailImages = page.locator("#template-catalog-grid article img");
   await expect(thumbnailImages).toHaveCount(6);
@@ -49,7 +54,7 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
   // 2. Click "Gunakan Template" -> redirects to /login?redirect=...
   await page.locator('a[href="/dashboard?template=the-wedding-times"]').click();
   await expect(page).toHaveURL(/\/login\?redirect=/);
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
 
   // 3. Login with Email OTP (reading OTP from mock email outbox endpoint)
   await page.locator("#login-email").fill(testEmail);
@@ -75,12 +80,12 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
 
   // 4. Dashboard: create draft invitation with the selected template
   await expect(page).toHaveURL(/\/dashboard\?template=the-wedding-times/);
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
   await page.locator("#create-slug").fill(testSlug);
   await page.getByRole("button", { name: "Buat & Buka Editor" }).click();
 
   await expect(page).toHaveURL(/\/dashboard\/invitations\/[^/]+\/edit$/);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   const editUrl = page.url();
   const invitationIdMatch = editUrl.match(/\/dashboard\/invitations\/([^/]+)\/edit$/);
   expect(invitationIdMatch?.[1]).toBeTruthy();
@@ -125,12 +130,12 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
   // 6. Activate 6-month plan -> MockPaymentAdapter checkout -> Simulate PAID -> Published
   await page.getByRole("button", { name: "Aktifkan & Bayar" }).click();
   await expect(
-    page.getByRole("heading", { name: "Aktifkan Undangan Digital" }),
+    page.getByRole("heading", { name: "Aktifkan Undangan splend.id" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: /Bayar Rp/i }).click();
   await expect(page).toHaveURL(/\/dashboard\/orders\/INV-/);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 
   await expect(page.getByText("Menunggu Pembayaran")).toBeVisible();
   await page
@@ -144,7 +149,7 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
 
   // 7. Open public invitation `/u/[slug]?to=Budi+Santoso` -> verify guest name -> submit RSVP
   await page.goto(`/u/${testSlug}?to=Budi+Santoso`);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await expect(page.locator("#guest-name")).toHaveText(guestDisplayName);
   await expect(page.locator("#cover-couple-name")).toContainText(customBrideNick);
 
@@ -162,15 +167,74 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
 
   // 8. Return to Client Dashboard and verify invitation is Published & RSVP appears in table
   await page.goto("/dashboard");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await expect(page.getByRole("article").getByText(`/u/${testSlug}`)).toBeVisible();
   await expect(page.getByText("Aktif (Published)").first()).toBeVisible();
 
   await page.goto(`/dashboard/invitations/${invitationId}/guests`);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await page.getByRole("button", { name: /RSVP & Ucapan/i }).click();
 
   await expect(page.getByText(guestDisplayName, { exact: true })).toBeVisible();
   await expect(page.getByText("Hadir (2 tamu)", { exact: true })).toBeVisible();
   await expect(page.getByText(rsvpMessage, { exact: true })).toBeVisible();
+});
+
+test("mobile viewport (390x844): no horizontal overflow on /, /login, and /dashboard", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // 1. Showcase (`/`) mobile responsiveness & hamburger menu
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: /Undangan Pernikahan Digital/i }),
+  ).toBeVisible();
+  const showcaseOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(showcaseOverflow).toBe(true);
+
+  const landingMenuBtn = page.locator("#btn-landing-mobile-menu");
+  await expect(landingMenuBtn).toBeVisible();
+  await landingMenuBtn.click();
+  await expect(page.locator("#landing-mobile-drawer")).toBeVisible();
+
+  // 2. Login (`/login`) mobile responsiveness + authenticate for `/dashboard`
+  const suffix = Date.now().toString(36);
+  const mobileEmail = `mobile-${suffix}@example.com`;
+  await page.goto("/login");
+  await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
+  const loginOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(loginOverflow).toBe(true);
+
+  await page.locator("#login-email").fill(mobileEmail);
+  await page.locator("#login-name").fill("Mobile Tester");
+  await page.getByRole("button", { name: "Kirim Kode OTP" }).click();
+  await expect(page.locator("#login-otp")).toBeVisible();
+
+  const outboxRes = await page.request.get(
+    `/api/auth/mock-outbox?email=${encodeURIComponent(mobileEmail)}`,
+  );
+  expect(outboxRes.ok()).toBe(true);
+  const outboxJson = (await outboxRes.json()) as {
+    ok: boolean;
+    data: { email: { text?: string } };
+  };
+  const otpMatch = outboxJson.data.email.text?.match(/\b(\d{6})\b/);
+  expect(otpMatch?.[1]).toBeTruthy();
+
+  await page.locator("#login-otp").fill(otpMatch![1]);
+  await page.getByRole("button", { name: "Masuk ke Dashboard" }).click();
+
+  // 3. Dashboard (`/dashboard`) mobile responsiveness & hamburger menu
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.waitForLoadState("load");
+  const dashboardOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(dashboardOverflow).toBe(true);
+  await expect(page.locator("#btn-dashboard-mobile-menu")).toBeVisible();
 });

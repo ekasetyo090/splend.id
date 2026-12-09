@@ -5,9 +5,13 @@ import type { AuthUser } from "@/services/auth/service";
 export interface Props {
   title: string;
   user: AuthUser | null;
+  fullWidth?: boolean;
 }
 
-const { title, user } = Astro.props;
+const { title, user, fullWidth = false } = Astro.props;
+const containerClass = fullWidth
+  ? "mx-auto w-full max-w-[1800px] px-5 sm:px-8 lg:px-12 xl:px-16"
+  : "mx-auto w-full max-w-[1800px] px-5 sm:px-8 lg:px-12 xl:px-16";
 ---
 
 <!doctype html>
@@ -15,37 +19,93 @@ const { title, user } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta property="og:site_name" content="splend.id" />
     <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body class="min-h-screen bg-stone-50 text-stone-900 antialiased">
-    <header class="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-6">
-          <a href="/dashboard" class="flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-stone-900 text-xs font-bold text-amber-100">
-              UD
-            </span>
-            <span>Undangan Digital</span>
+  <body class="min-h-screen w-full overflow-x-hidden bg-[#FAF7F2] text-[#1A1816] antialiased">
+    <header class="sticky top-0 z-30 w-full border-b border-[#E6DDD0] bg-[#FAF7F2]/95 backdrop-blur-md">
+      <div class={`${containerClass} flex items-center justify-between py-3`}>
+        <div class="flex items-center gap-8">
+          <a
+            href="/dashboard"
+            class="font-serif text-2xl font-semibold tracking-tight text-[#1A1816]"
+          >
+            splend<span class="text-[#B5935B]">.</span>id
           </a>
-          <nav class="hidden items-center gap-4 text-sm font-medium text-stone-600 sm:flex">
-            <a href="/dashboard" class="transition hover:text-stone-900">Dashboard</a>
-            <a href="/" class="transition hover:text-stone-900">Katalog Template</a>
+          <nav class="hidden items-center gap-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B6257] md:flex">
+            <a href="/dashboard" class="transition hover:text-[#1A1816]">Dashboard</a>
+            <a href="/" class="transition hover:text-[#1A1816]">Katalog Template</a>
           </nav>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-4">
           {
             user && (
-              <div class="hidden text-right sm:block">
-                <p class="text-sm font-medium text-stone-800">{user.name}</p>
-                <p class="text-xs text-stone-500">{user.email}</p>
+              <div class="hidden text-right md:block">
+                <p class="text-xs font-semibold text-[#1A1816]">{user.name}</p>
+                <p class="text-[11px] text-[#6B6257]">{user.email}</p>
               </div>
             )
           }
           <button
             id="btn-dashboard-logout"
             type="button"
-            class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+            class="hidden min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-4 text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B] hover:bg-[#F3EDE2] md:inline-flex"
+          >
+            Keluar
+          </button>
+
+          <button
+            id="btn-dashboard-mobile-menu"
+            type="button"
+            aria-label="Buka menu navigasi"
+            aria-expanded="false"
+            aria-controls="dashboard-mobile-drawer"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white text-[#1A1816] transition hover:border-[#B5935B] md:hidden"
+          >
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div
+        id="dashboard-mobile-drawer"
+        class="hidden border-t border-[#E6DDD0] bg-[#FAF7F2] px-4 py-4 md:hidden"
+      >
+        <div class="flex flex-col gap-2">
+          {
+            user && (
+              <div class="mb-2 border-b border-[#E6DDD0] pb-3">
+                <p class="text-xs font-semibold text-[#1A1816]">{user.name}</p>
+                <p class="text-[11px] text-[#6B6257]">{user.email}</p>
+              </div>
+            )
+          }
+          <a
+            href="/dashboard"
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Dashboard Undangan
+          </a>
+          <a
+            href="/"
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Katalog Template
+          </a>
+          <button
+            id="btn-dashboard-logout-mobile"
+            type="button"
+            class="mt-1 flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-4 text-xs font-semibold text-[#1A1816] transition hover:border-[#B5935B]"
           >
             Keluar
           </button>
@@ -57,15 +117,29 @@ const { title, user } = Astro.props;
 
     <script is:inline>
       (function () {
-        const btn = document.getElementById("btn-dashboard-logout");
-        if (!btn) return;
-        btn.addEventListener("click", function () {
+        function doLogout() {
           fetch("/api/auth/logout", { method: "POST" })
             .catch(function () {})
             .finally(function () {
               window.location.href = "/login";
             });
-        });
+        }
+
+        const btn = document.getElementById("btn-dashboard-logout");
+        if (btn) btn.addEventListener("click", doLogout);
+
+        const btnMobile = document.getElementById("btn-dashboard-logout-mobile");
+        if (btnMobile) btnMobile.addEventListener("click", doLogout);
+
+        const toggle = document.getElementById("btn-dashboard-mobile-menu");
+        const drawer = document.getElementById("dashboard-mobile-drawer");
+        if (toggle && drawer) {
+          toggle.addEventListener("click", function () {
+            const isOpen = !drawer.classList.contains("hidden");
+            drawer.classList.toggle("hidden", isOpen);
+            toggle.setAttribute("aria-expanded", String(!isOpen));
+          });
+        }
       })();
     </script>
   </body>

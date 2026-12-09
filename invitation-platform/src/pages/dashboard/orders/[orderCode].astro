@@ -31,10 +31,10 @@ const isMockProvider = (runtimeEnv.PAYMENT_PROVIDER ?? "mock") === "mock";
 ---
 
 <DashboardLayout
-  title={`Status Pembayaran ${result.data.order.orderCode} — Dashboard`}
+  title={`Status Pembayaran ${result.data.order.orderCode} — Dashboard splend.id`}
   user={user}
 >
-  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+  <main class="mx-auto w-full max-w-[1800px] px-5 py-6 sm:px-8 sm:py-8 lg:px-12 xl:px-16">
     <OrderStatusClient
       client:load
       initialOrder={result.data.order}

@@ -8,7 +8,9 @@ export interface Props {
 const {
   isPreview = false,
   isDraft = false,
-  label = isDraft ? "DRAFT PREVIEW — BELUM DIPUBLIKASIKAN" : "LIVE DEMO PREVIEW",
+  label = isDraft
+    ? "splend.id • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN"
+    : "splend.id • LIVE DEMO PREVIEW",
 } = Astro.props;
 
 const isLiveDemoPage = isPreview && Astro.url.pathname.startsWith("/demo/");
@@ -46,13 +48,13 @@ const demoTemplateId = isLiveDemoPage ? (Astro.params.template ?? "") : "";
           style="position:fixed;inset:0;z-index:199999;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-around;overflow:hidden;opacity:0.16;"
         >
           <span style="transform:rotate(-24deg);font-family:system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:0.18em;color:#0f172a;white-space:nowrap;">
-            DRAFT PREVIEW
+            splend.id • DRAFT PREVIEW
           </span>
           <span style="transform:rotate(-24deg);font-family:system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:0.18em;color:#0f172a;white-space:nowrap;">
             BELUM DIPUBLIKASIKAN
           </span>
           <span style="transform:rotate(-24deg);font-family:system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:0.18em;color:#0f172a;white-space:nowrap;">
-            DRAFT PREVIEW
+            splend.id • DRAFT PREVIEW
           </span>
         </div>
       )}

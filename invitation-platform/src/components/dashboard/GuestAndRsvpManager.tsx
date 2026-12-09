@@ -286,33 +286,33 @@ export default function GuestAndRsvpManager({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="w-full space-y-6">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href={`/dashboard/invitations/${invitationId}/edit`}
-              className="rounded-lg border border-stone-300 px-3 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-4 text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B]"
             >
               &larr; Kembali ke Editor
             </a>
-            <span className="font-mono text-xs text-stone-500">
+            <span className="font-mono text-xs text-[#6B6257]">
               /u/{slug}
             </span>
           </div>
-          <h1 className="mt-2 text-xl font-bold text-stone-900">
-            Manajemen Tamu &amp; Buku Tamu (RSVP)
+          <h1 className="mt-3 font-serif text-2xl font-medium tracking-tight text-[#1A1816]">
+            Manajemen Tamu &amp; <span className="italic text-[#9E7B42]">Buku Tamu (RSVP)</span>
           </h1>
         </div>
 
-        <div className="flex rounded-xl border border-stone-200 bg-stone-50 p-1">
+        <div className="flex w-full rounded-full border border-[#E6DDD0] bg-[#FAF7F2] p-1 sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab("guests")}
-            className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            className={`min-h-[44px] flex-1 rounded-full px-4 text-xs font-semibold transition sm:flex-none ${
               activeTab === "guests"
-                ? "bg-stone-900 text-white"
-                : "text-stone-600 hover:text-stone-900"
+                ? "bg-[#1A1816] text-[#FAF7F2]"
+                : "text-[#6B6257] hover:text-[#1A1816]"
             }`}
           >
             Daftar Tamu ({guestsList.length})
@@ -320,10 +320,10 @@ export default function GuestAndRsvpManager({
           <button
             type="button"
             onClick={() => setActiveTab("rsvps")}
-            className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            className={`min-h-[44px] flex-1 rounded-full px-4 text-xs font-semibold transition sm:flex-none ${
               activeTab === "rsvps"
-                ? "bg-stone-900 text-white"
-                : "text-stone-600 hover:text-stone-900"
+                ? "bg-[#1A1816] text-[#FAF7F2]"
+                : "text-[#6B6257] hover:text-[#1A1816]"
             }`}
           >
             RSVP &amp; Ucapan ({summary.total})
@@ -347,35 +347,35 @@ export default function GuestAndRsvpManager({
       {activeTab === "guests" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Total Tamu</p>
-              <p className="mt-1 text-2xl font-bold text-stone-900">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">Total Tamu</p>
+              <p className="mt-1.5 font-serif text-3xl font-medium text-[#1A1816]">
                 {guestsList.length}
               </p>
             </div>
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Sudah Dikirim</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">Sudah Dikirim</p>
+              <p className="mt-1.5 font-serif text-3xl font-medium text-emerald-700">
                 {sentCount}
               </p>
             </div>
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Belum Dikirim</p>
-              <p className="mt-1 text-2xl font-bold text-amber-700">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">Belum Dikirim</p>
+              <p className="mt-1.5 font-serif text-3xl font-medium text-[#9E7B42]">
                 {guestsList.length - sentCount}
               </p>
             </div>
           </div>
 
-          <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-stone-900">
+              <h2 className="font-serif text-xl font-medium text-[#1A1816]">
                 {showBulkForm ? "Impor Daftar Tamu Massal" : "Tambah Tamu Baru"}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowBulkForm((prev) => !prev)}
-                className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-4 text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B]"
               >
                 {showBulkForm ? "Mode Input Satuan" : "Mode Impor Massal"}
               </button>
@@ -390,12 +390,12 @@ export default function GuestAndRsvpManager({
                   placeholder={
                     "Satu tamu per baris. Format: Nama, Nomor WA (opsional), Grup (opsional)\nBudi Santoso, 081234567890, Kantor\nSari & Keluarga, , Keluarga"
                   }
-                  className="w-full rounded-xl border border-stone-300 p-3 text-sm"
+                  className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] p-3 text-sm text-[#1A1816] focus:border-[#B5935B] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={loadingAction}
-                  className="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A] disabled:opacity-50"
                 >
                   {loadingAction ? "Mengimpor..." : "Simpan Semua Tamu"}
                 </button>
@@ -403,7 +403,7 @@ export default function GuestAndRsvpManager({
             ) : (
               <form
                 onSubmit={handleAddSingleGuest}
-                className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4"
+                className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
               >
                 <input
                   type="text"
@@ -412,7 +412,7 @@ export default function GuestAndRsvpManager({
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder="Nama Tamu (cth: Budi & Keluarga)"
-                  className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] px-3 py-2.5 text-sm text-[#1A1816] focus:border-[#B5935B] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -420,7 +420,7 @@ export default function GuestAndRsvpManager({
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   placeholder="No. WA opsional (0812...)"
-                  className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] px-3 py-2.5 text-sm text-[#1A1816] focus:border-[#B5935B] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -428,12 +428,12 @@ export default function GuestAndRsvpManager({
                   value={guestGroup}
                   onChange={(e) => setGuestGroup(e.target.value)}
                   placeholder="Grup opsional (Keluarga/Kantor)"
-                  className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] px-3 py-2.5 text-sm text-[#1A1816] focus:border-[#B5935B] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={loadingAction}
-                  className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                  className="min-h-[44px] rounded-full bg-[#1A1816] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A] disabled:opacity-50"
                 >
                   + Tambah Tamu
                 </button>
@@ -441,9 +441,9 @@ export default function GuestAndRsvpManager({
             )}
           </section>
 
-          <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:p-6">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-base font-bold text-stone-900">
+              <h2 className="font-serif text-xl font-medium text-[#1A1816]">
                 Daftar Tamu Undangan
               </h2>
               <input
@@ -451,65 +451,68 @@ export default function GuestAndRsvpManager({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama, nomor, atau grup..."
-                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm sm:w-64"
+                className="min-h-[44px] w-full rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2 text-sm text-[#1A1816] focus:border-[#B5935B] focus:outline-none sm:w-72"
               />
             </div>
 
             {filteredGuests.length === 0 ? (
-              <p className="py-6 text-center text-sm text-stone-500">
+              <p className="py-8 text-center text-sm text-[#6B6257]">
                 Belum ada tamu yang sesuai.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-stone-200 text-xs uppercase tracking-wider text-stone-500">
+              <div className="w-full overflow-x-auto">
+                <table className="block w-full border-collapse text-left text-sm md:table">
+                  <thead className="hidden md:table-header-group">
+                    <tr className="border-b border-[#E6DDD0] text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">
                       <th className="py-2.5 pr-4">Nama Tamu</th>
                       <th className="py-2.5 pr-4">Grup / WA</th>
                       <th className="py-2.5 pr-4">Status</th>
                       <th className="py-2.5 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody className="block space-y-3 md:table-row-group md:divide-y md:divide-[#E6DDD0]/60 md:space-y-0">
                     {filteredGuests.map((guest) => (
-                      <tr key={guest.id}>
-                        <td className="py-3 pr-4">
-                          <p className="font-semibold text-stone-900">
+                      <tr
+                        key={guest.id}
+                        className="block rounded-xl border border-[#E6DDD0] bg-[#FAF7F2]/50 p-3.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                      >
+                        <td className="block pb-2 md:table-cell md:py-3.5 md:pr-4">
+                          <p className="font-semibold text-[#1A1816]">
                             {guest.name}
                           </p>
-                          <p className="max-w-xs truncate font-mono text-[11px] text-stone-400">
+                          <p className="truncate font-mono text-[11px] text-[#6B6257] md:max-w-xs">
                             {guest.personalLink}
                           </p>
                         </td>
-                        <td className="py-3 pr-4 text-xs text-stone-600">
+                        <td className="block pb-2 text-xs text-[#6B6257] md:table-cell md:py-3.5 md:pr-4">
                           {guest.groupLabel && (
-                            <span className="mr-2 rounded-full bg-stone-100 px-2 py-0.5 font-medium">
+                            <span className="mr-2 rounded-full border border-[#E6DDD0] bg-[#F3EDE2] px-2.5 py-0.5 font-medium text-[#1A1816]">
                               {guest.groupLabel}
                             </span>
                           )}
                           {guest.phone ?? "-"}
                         </td>
-                        <td className="py-3 pr-4">
+                        <td className="block pb-3 md:table-cell md:py-3.5 md:pr-4">
                           <button
                             type="button"
                             onClick={() =>
                               void handleToggleGuestSent(guest, !guest.isSent)
                             }
-                            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            className={`inline-flex min-h-[36px] items-center rounded-full border px-3 text-xs font-semibold ${
                               guest.isSent
                                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                : "border-stone-200 bg-stone-50 text-stone-600"
+                                : "border-[#E6DDD0] bg-[#FAF7F2] text-[#6B6257]"
                             }`}
                           >
                             {guest.isSent ? "Terkirim" : "Belum"}
                           </button>
                         </td>
-                        <td className="py-3 text-right">
-                          <div className="inline-flex items-center gap-2">
+                        <td className="block md:table-cell md:py-3.5 md:text-right">
+                          <div className="flex flex-wrap items-center gap-2 md:inline-flex">
                             <button
                               type="button"
                               onClick={() => void handleCopyPersonalLink(guest)}
-                              className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50"
+                              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-3.5 text-xs font-medium text-[#1A1816] hover:border-[#B5935B] md:min-h-[38px] md:flex-none"
                             >
                               {copiedGuestId === guest.id
                                 ? "Tersalin!"
@@ -524,14 +527,14 @@ export default function GuestAndRsvpManager({
                                   void handleToggleGuestSent(guest, true);
                                 }
                               }}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 md:min-h-[38px] md:flex-none"
                             >
                               Kirim WA
                             </a>
                             <button
                               type="button"
                               onClick={() => void handleDeleteGuest(guest.id)}
-                              className="rounded-lg border border-rose-200 px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"
+                              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-rose-200 px-3.5 text-xs text-rose-600 hover:bg-rose-50 md:min-h-[38px]"
                             >
                               Hapus
                             </button>
@@ -551,55 +554,55 @@ export default function GuestAndRsvpManager({
       {activeTab === "rsvps" && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Total RSVP</p>
-              <p className="mt-1 text-2xl font-bold text-stone-900">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">Total RSVP</p>
+              <p className="mt-1.5 font-serif text-3xl font-medium text-[#1A1816]">
                 {summary.total}
               </p>
             </div>
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">
                 Hadir ({summary.totalGuestsAttending} orang)
               </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
+              <p className="mt-1.5 font-serif text-3xl font-medium text-emerald-700">
                 {summary.hadir}
               </p>
             </div>
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Masih Ragu</p>
-              <p className="mt-1 text-2xl font-bold text-amber-700">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">Masih Ragu</p>
+              <p className="mt-1.5 font-serif text-3xl font-medium text-[#9E7B42]">
                 {summary.ragu}
               </p>
             </div>
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Tidak Hadir</p>
-              <p className="mt-1 text-2xl font-bold text-rose-700">
+            <div className="rounded-2xl border border-[#E6DDD0] bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B6257]">Tidak Hadir</p>
+              <p className="mt-1.5 font-serif text-3xl font-medium text-rose-700">
                 {summary.tidakHadir}
               </p>
             </div>
           </div>
 
-          <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <section className="rounded-2xl border border-[#E6DDD0] bg-white p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DDD0] pb-4">
               <div>
-                <h2 className="text-base font-bold text-stone-900">
+                <h2 className="font-serif text-xl font-medium text-[#1A1816]">
                   Moderasi Ucapan &amp; Kehadiran
                 </h2>
-                <p className="text-xs text-stone-500">
+                <p className="mt-0.5 text-xs text-[#6B6257]">
                   Ucapan yang disembunyikan tidak akan tampil di halaman undangan
                   publik.
                 </p>
               </div>
               <a
                 href={`/api/dashboard/invitations/${invitationId}/rsvps?format=csv`}
-                className="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800"
+                className="rounded-full bg-[#1A1816] px-4 py-2 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A]"
               >
                 Export CSV
               </a>
             </div>
 
             {rsvpsList.length === 0 ? (
-              <p className="py-6 text-center text-sm text-stone-500">
+              <p className="py-8 text-center text-sm text-[#6B6257]">
                 Belum ada tamu yang mengisi RSVP atau ucapan.
               </p>
             ) : (
@@ -611,32 +614,32 @@ export default function GuestAndRsvpManager({
                       key={rsvp.id}
                       className={`flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${
                         rsvp.isHidden
-                          ? "border-stone-200 bg-stone-100 opacity-70"
-                          : "border-stone-200 bg-white"
+                          ? "border-[#E6DDD0] bg-[#FAF7F2] opacity-70"
+                          : "border-[#E6DDD0] bg-white"
                       }`}
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-stone-900">
+                          <span className="font-semibold text-[#1A1816]">
                             {rsvp.guestName}
                           </span>
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}
                           >
                             {badge.label} ({rsvp.guestCount} tamu)
                           </span>
                           {rsvp.isHidden && (
-                            <span className="rounded-full bg-stone-300 px-2 py-0.5 text-[10px] font-bold uppercase text-stone-700">
+                            <span className="rounded-full bg-[#F3EDE2] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B6257]">
                               Disembunyikan
                             </span>
                           )}
                         </div>
                         {rsvp.message && (
-                          <p className="text-sm text-stone-700">
+                          <p className="text-sm text-[#1A1816]">
                             {rsvp.message}
                           </p>
                         )}
-                        <p className="text-[11px] text-stone-400">
+                        <p className="text-[11px] text-[#6B6257]">
                           {new Date(rsvp.createdAt).toLocaleString("id-ID")}
                         </p>
                       </div>
@@ -644,10 +647,10 @@ export default function GuestAndRsvpManager({
                       <button
                         type="button"
                         onClick={() => void handleToggleRsvpHidden(rsvp)}
-                        className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                        className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
                           rsvp.isHidden
                             ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
+                            : "border-[#E6DDD0] bg-[#FAF7F2] text-[#1A1816] hover:border-[#B5935B]"
                         }`}
                       >
                         {rsvp.isHidden ? "Tampilkan Kembali" : "Sembunyikan"}

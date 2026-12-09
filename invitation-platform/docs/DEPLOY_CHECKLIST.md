@@ -82,10 +82,10 @@ npm run cf-typegen
 
 1. **Cloudflare Turnstile:**
    - Buka **Cloudflare Dashboard** → **Turnstile** → **Add widget**.
-   - Masukkan hostname produksi Anda (misal `undangan.domainanda.com`) dan mode **Managed**.
+   - Masukkan hostname produksi `splend.id` (dan subdomain terkait bila perlu) dengan mode **Managed**.
    - Catat **Site Key** (`PUBLIC_TURNSTILE_SITE_KEY`) dan **Secret Key** (`TURNSTILE_SECRET_KEY`).
 2. **Resend (Email Transaksional OTP & Invoice):**
-   - Buka **Resend Dashboard** → **Domains** → verifikasi DNS (`DKIM` + `SPF`) untuk domain pengirim (misal `noreply@domainanda.com`).
+   - Buka **Resend Dashboard** → **Domains** → tambahkan & verifikasi DNS (`DKIM` + `SPF`) untuk domain `splend.id` (alamat pengirim: `no-reply@splend.id`).
    - Buat **API Key** (`RESEND_API_KEY`) dengan izin *Sending access*.
 
 ---
@@ -101,7 +101,7 @@ Jalankan satu per satu dari direktori `invitation-platform/`:
 ```bash
 # 1. URL & Session
 npx wrangler secret put APP_BASE_URL
-# Isi: https://undangan.domainanda.com (atau URL *.workers.dev saat uji Sandbox)
+# Isi: https://splend.id (atau URL *.workers.dev saat uji Sandbox)
 
 npx wrangler secret put SESSION_SECRET
 # Isi: string acak >= 32 karakter (contoh generate: openssl rand -hex 32)
@@ -114,7 +114,7 @@ npx wrangler secret put RESEND_API_KEY
 # Isi: re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 npx wrangler secret put EMAIL_FROM
-# Isi: Undangan Digital <noreply@domainanda.com>
+# Isi: splend.id <no-reply@splend.id>
 
 # 3. Cloudflare Turnstile
 npx wrangler secret put PUBLIC_TURNSTILE_SITE_KEY
@@ -155,8 +155,9 @@ npx wrangler deploy
    - Buka **Merchant** → **Pengaturan / Edit Merchant**.
    - Isi **Callback URL** dengan:
      ```text
-     https://<DOMAIN_WORKER_ANDA>/api/payments/webhooks/tripay
+     https://splend.id/api/payments/webhooks/tripay
      ```
+     (Atau `https://<SUBDOMAIN_WORKER>.workers.dev/api/payments/webhooks/tripay` jika menguji sebelum custom domain `splend.id` diarahkan.)
    - Pastikan metode pembayaran yang diuji aktif di akun merchant (`QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`, `SHOPEEPAY`, `DANA`, `OVO`).
 
 2. **Buka Live Log Streaming di Terminal:**
@@ -165,7 +166,7 @@ npx wrangler deploy
    ```
 
 3. **Lakukan Uji Transaksi Nyata di Tripay Sandbox:**
-   - Buka aplikasi di browser (`https://<DOMAIN_WORKER_ANDA>`).
+   - Buka aplikasi di browser (`https://splend.id` atau URL preview `*.workers.dev`).
    - Login menggunakan OTP email (pastikan email dari Resend masuk ke inbox).
    - Buat 1 draft undangan, buka Editor, upload 1 foto (verifikasi foto ter-upload ke R2 & tampil via `/api/media/...`).
    - Klik **Aktifkan & Bayar** → pilih **Paket 6 Bulan** dan metode **QRIS** atau **BRIVA**.
@@ -214,13 +215,13 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    - Salin **Merchant Code**, **API Key**, dan **Private Key** mode **Production** (bukan `DEV-`).
    - Daftarkan Callback URL produksi di dashboard Tripay Production:
      ```text
-     https://<DOMAIN_PRODUKSI_ANDA>/api/payments/webhooks/tripay
+     https://splend.id/api/payments/webhooks/tripay
      ```
 
 2. **Update Secret Production via `wrangler secret put`:**
    ```bash
    npx wrangler secret put APP_BASE_URL
-   # Isi: https://<DOMAIN_PRODUKSI_ANDA>
+   # Isi: https://splend.id
 
    npx wrangler secret put TRIPAY_ENV
    # Isi: production
@@ -247,5 +248,5 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    npm run build
    npx wrangler deploy
    ```
-   - [ ] Buka `https://<DOMAIN_PRODUKSI_ANDA>/` dan pastikan Showcase & Live Demo berjalan normal.
+   - [ ] Buka `https://splend.id/` dan pastikan Showcase & Live Demo berjalan normal.
    - [ ] Cek `npx wrangler tail` selama 5 menit pertama untuk memastikan tidak ada error `5xx` atau kegagalan binding.

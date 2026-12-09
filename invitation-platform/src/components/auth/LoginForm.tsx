@@ -34,11 +34,16 @@ export default function LoginForm({
     turnstileSiteKey === "mock" ? "mock-turnstile-token" : "",
   );
   const [loading, setLoading] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   const widgetRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     if (turnstileSiteKey === "mock" || !turnstileSiteKey) {
@@ -139,24 +144,28 @@ export default function LoginForm({
   }
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+    <div className="border border-[#E6DDD0] bg-white p-7 sm:p-8">
       {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <div className="mb-5 border border-rose-200 bg-rose-50/80 px-4 py-3 text-sm text-rose-800">
           {error}
         </div>
       )}
       {info && (
-        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <div className="mb-5 border border-[#B5935B]/40 bg-[#FAF7F2] px-4 py-3 text-sm text-[#1A1816]">
           {info}
         </div>
       )}
 
       {step === "email" ? (
-        <form onSubmit={handleRequestOtp} className="space-y-4">
+        <form
+          onSubmit={handleRequestOtp}
+          data-hydrated={hydrated ? "true" : "false"}
+          className="space-y-5"
+        >
           <div>
             <label
               htmlFor="login-email"
-              className="block text-sm font-medium text-stone-700"
+              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
             >
               Alamat Email
             </label>
@@ -167,16 +176,19 @@ export default function LoginForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nama@email.com"
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-stone-900 focus:outline-none"
+              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="login-name"
-              className="block text-sm font-medium text-stone-700"
+              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
             >
-              Nama Lengkap <span className="text-stone-400">(opsional untuk akun baru)</span>
+              Nama Lengkap{" "}
+              <span className="font-normal normal-case tracking-normal text-[#9B9185]">
+                (opsional untuk akun baru)
+              </span>
             </label>
             <input
               id="login-name"
@@ -185,7 +197,7 @@ export default function LoginForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Andi & Siti"
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-stone-900 focus:outline-none"
+              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -195,18 +207,18 @@ export default function LoginForm({
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50"
+            disabled={loading || !hydrated}
+            className="min-h-[48px] w-full rounded-full bg-[#1A1816] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26] disabled:opacity-50"
           >
             {loading ? "Mengirim OTP..." : "Kirim Kode OTP"}
           </button>
         </form>
       ) : (
-        <form onSubmit={handleVerifyOtp} className="space-y-4">
+        <form onSubmit={handleVerifyOtp} className="space-y-5">
           <div>
             <label
               htmlFor="login-otp"
-              className="block text-sm font-medium text-stone-700"
+              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
             >
               Kode OTP (6 Digit)
             </label>
@@ -220,14 +232,14 @@ export default function LoginForm({
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               placeholder="123456"
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-center text-lg font-bold tracking-[0.35em] focus:border-stone-900 focus:outline-none"
+              className="mt-2 min-h-[52px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-3 text-center font-serif text-2xl font-semibold tracking-[0.35em] text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading || code.length !== 6}
-            className="w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50"
+            className="min-h-[48px] w-full rounded-full bg-[#1A1816] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26] disabled:opacity-50"
           >
             {loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
           </button>
@@ -239,7 +251,7 @@ export default function LoginForm({
               setCode("");
               setError(null);
             }}
-            className="w-full rounded-lg border border-stone-300 px-4 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            className="min-h-[44px] w-full rounded-full border border-[#E6DDD0] bg-white px-4 py-2.5 text-xs font-medium text-[#6B6257] transition hover:border-[#B5935B] hover:text-[#1A1816]"
           >
             Ganti Email / Kirim Ulang OTP
           </button>

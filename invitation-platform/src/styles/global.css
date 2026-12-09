@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans:
+    "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --color-ivory: #faf7f2;
+  --color-linen: #f3ede2;
+  --color-hairline: #e6ddd0;
+  --color-charcoal: #1a1816;
+  --color-stone-warm: #6b6257;
+  --color-champagne: #b5935b;
+  --color-champagne-deep: #9e7b42;
+  --color-ink-dark: #161412;
+}
+
+@layer base {
+  html {
+    background-color: #faf7f2;
+    color: #1a1816;
+    font-family:
+      "Plus Jakarta Sans",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+  }
+
+  body {
+    background-color: #faf7f2;
+    color: #1a1816;
+    -webkit-font-smoothing: antialiased;
+  }
+}

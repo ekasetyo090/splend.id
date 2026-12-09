@@ -19,21 +19,108 @@ const turnstileSiteKey =
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Masuk — Platform Undangan Digital</title>
+    <meta
+      name="description"
+      content="Masuk ke dashboard klien splend.id menggunakan kode OTP email tanpa password."
+    />
+    <meta property="og:site_name" content="splend.id" />
+    <meta property="og:title" content="Masuk — splend.id" />
+    <title>Masuk — splend.id</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body class="min-h-screen bg-stone-50 text-stone-900">
-    <main class="mx-auto max-w-md px-6 py-16">
-      <div class="mb-6 text-center">
-        <h1 class="text-2xl font-bold tracking-tight">Masuk ke Dashboard</h1>
-        <p class="mt-2 text-sm text-stone-600">
-          Masuk tanpa password menggunakan kode OTP yang dikirim ke email Anda.
-        </p>
-      </div>
-      <LoginForm
-        client:load
-        redirectTo={redirectTo}
-        turnstileSiteKey={turnstileSiteKey}
-      />
-    </main>
+  <body class="min-h-screen w-full overflow-x-hidden bg-[#FAF7F2] text-[#1A1816] antialiased">
+    <div class="grid min-h-screen w-full grid-cols-1 lg:grid-cols-12">
+      <!-- Left Editorial Showcase Panel (Desktop lg+ only) -->
+      <aside class="hidden flex-col justify-between border-r border-[#E6DDD0] bg-[#F3EDE2] p-12 lg:col-span-6 lg:flex">
+        <div>
+          <a
+            href="/"
+            class="font-serif text-3xl font-semibold tracking-tight text-[#1A1816]"
+          >
+            splend<span class="text-[#B5935B]">.</span>id
+          </a>
+        </div>
+
+        <div class="mx-auto w-full max-w-md space-y-6">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+            EDITORIAL ATELIER
+          </p>
+          <blockquote class="font-serif text-3xl leading-[1.2] font-normal text-[#1A1816]">
+            &ldquo;Setiap kisah cinta pantas hadir dalam{" "}
+            <em class="italic text-[#9E7B42]">edisi yang tenang</em> dan tak
+            lekang oleh waktu.&rdquo;
+          </blockquote>
+
+          <div class="border border-[#E6DDD0] bg-white p-3">
+            <div class="aspect-[4/3] overflow-hidden border border-[#E6DDD0] bg-[#FAF7F2]">
+              <img
+                src="/templates/the-wedding-times/thumbnail.png"
+                alt="Preview edisi editorial splend.id"
+                class="h-full w-full object-cover"
+              />
+            </div>
+            <div class="mt-2.5 flex items-center justify-between px-1">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9E7B42]">
+                VOL. I · CURATED EDITION
+              </span>
+              <span class="font-serif text-sm text-[#1A1816]">
+                The Wedding Times
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-[#E6DDD0] pt-5 text-xs text-[#6B6257]">
+          <span>Akses instan tanpa password via OTP email</span>
+          <a href="/" class="font-medium text-[#1A1816] hover:text-[#9E7B42]">
+            &larr; Kembali ke Katalog
+          </a>
+        </div>
+      </aside>
+
+      <!-- Right OTP Login Form -->
+      <main class="flex w-full items-center justify-center px-4 py-10 sm:px-8 lg:col-span-6 lg:px-12">
+        <div class="w-full max-w-md">
+          <div class="mb-8">
+            <div class="mb-6 flex items-center justify-between lg:hidden">
+              <a
+                href="/"
+                class="font-serif text-2xl font-semibold tracking-tight text-[#1A1816]"
+              >
+                splend<span class="text-[#B5935B]">.</span>id
+              </a>
+              <a
+                href="/"
+                class="inline-flex min-h-[44px] items-center text-xs font-medium text-[#6B6257] hover:text-[#1A1816]"
+              >
+                &larr; Katalog
+              </a>
+            </div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+              CLIENT PORTAL
+            </p>
+            <h1 class="mt-2 font-serif text-4xl font-normal tracking-tight text-[#1A1816]">
+              Masuk ke{" "}
+              <em class="italic text-[#9E7B42]">Dashboard</em>
+            </h1>
+            <p class="mt-2 text-sm leading-relaxed text-[#6B6257]">
+              Masuk tanpa password menggunakan kode OTP 6 digit yang dikirim
+              langsung ke email Anda.
+            </p>
+          </div>
+
+          <LoginForm
+            client:load
+            redirectTo={redirectTo}
+            turnstileSiteKey={turnstileSiteKey}
+          />
+        </div>
+      </main>
+    </div>
   </body>
 </html>

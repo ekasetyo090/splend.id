@@ -1,5 +1,5 @@
 # Salin file ini ke .dev.vars untuk pengembangan lokal (JANGAN commit .dev.vars)
-APP_BASE_URL="http://localhost:4321"
+APP_BASE_URL="https://splend.id"
 
 # Auth & Session (isi dengan string acak minimal 32 karakter)
 SESSION_SECRET="replace-with-random-32-plus-char-secret"
@@ -7,7 +7,7 @@ SESSION_SECRET="replace-with-random-32-plus-char-secret"
 # Email Provider ("mock" untuk lokal/test, "resend" untuk produksi)
 EMAIL_PROVIDER="mock"
 RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-EMAIL_FROM="Undangan Digital <noreply@example.com>"
+EMAIL_FROM="splend.id <no-reply@splend.id>"
 
 # Cloudflare Turnstile (gunakan Cloudflare test keys di lokal)
 # Test Site Key (always passes): 1x00000000000000000000AA

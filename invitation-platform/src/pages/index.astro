@@ -58,38 +58,47 @@ try {
   // Fallback to registry & seed constants if DB is unavailable during static inspection
 }
 
-const categories = ["semua", ...Array.from(new Set(catalogTemplates.map((t) => t.category)))];
+const categories = [
+  "semua",
+  ...Array.from(new Set(catalogTemplates.map((t) => t.category))),
+];
 
 const features = [
   {
-    title: "6 Desain Editorial Eksklusif",
+    number: "01",
+    title: "6 Edisi Desain Kurasi",
     description:
-      "Pilih gaya koran klasik, surat pos vintage, boarding pass, scrapbook, hingga modern feed. Ganti template 1 klik tanpa mengetik ulang data.",
+      "Dari koran klasik bergaya Vogue hingga surat pos udara vintage. Ganti tema kapan saja dalam satu klik tanpa mengetik ulang data.",
   },
   {
+    number: "02",
     title: "Live Preview Real-Time",
     description:
-      "Edit nama mempelai, jadwal akad & resepsi, cerita cinta, dan galeri foto sambil melihat hasil tampilan undangan secara langsung.",
+      "Sunting nama mempelai, jadwal akad & resepsi, cerita cinta, dan galeri foto sambil meninjau pratinjau langsung di layar ponsel.",
   },
   {
-    title: "Kirim Tamu WhatsApp Personal",
+    number: "03",
+    title: "Distribusi WhatsApp Personal",
     description:
-      "Kelola daftar tamu, hasilkan link personal (?to=Nama+Tamu) otomatis, dan kirim pesan undangan langsung ke WhatsApp.",
+      "Kelola daftar tamu terstruktur, hasilkan tautan personal (?to=Nama+Tamu) otomatis, dan kirim pesan undangan langsung ke WhatsApp.",
   },
   {
-    title: "RSVP & Buku Tamu Anti-Spam",
+    number: "04",
+    title: "RSVP & Buku Tamu Terproteksi",
     description:
-      "Tamu dapat mengirim konfirmasi kehadiran dan ucapan doa dengan perlindungan Cloudflare Turnstile serta moderasi penuh dari dashboard.",
+      "Tamu dapat mengirim konfirmasi kehadiran dan doa restu dengan perlindungan anti-spam Turnstile serta moderasi penuh dari dashboard.",
   },
   {
-    title: "Galeri WebP Cepat & Amplop Digital",
+    number: "05",
+    title: "Galeri WebP & Amplop Digital",
     description:
-      "Foto otomatis dikompres ke WebP agar ringan dibuka di HP tamu. Sertakan rekening bank atau e-wallet dengan tombol salin instan.",
+      "Foto otomatis dikompresi ke WebP agar ringan dibuka di jaringan seluler, lengkap dengan daftar rekening bank dan e-wallet.",
   },
   {
-    title: "Publikasi Instan & Pembayaran Otomatis",
+    number: "06",
+    title: "Aktivasi Seketika QRIS & VA",
     description:
-      "Bayar mudah via QRIS, Virtual Account (BCA, BRI, Mandiri, BNI), atau E-Wallet. Undangan langsung tayang detik itu juga.",
+      "Pembayaran otomatis via QRIS, Virtual Account, maupun e-wallet. Undangan langsung tayang detik itu juga setelah terkonfirmasi.",
   },
 ];
 
@@ -103,36 +112,53 @@ function formatRupiah(amount: number): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Undangan Digital — Platform Undangan Pernikahan Elegan &amp; Instan</title>
+    <title>splend.id — Platform Undangan Pernikahan Digital Elegan &amp; Instan</title>
     <meta
       name="description"
-      content="Buat undangan pernikahan digital dengan 6 pilihan template editorial eksklusif, kirim link personal WhatsApp, RSVP anti-spam, dan publikasi instan."
+      content="Buat undangan pernikahan digital di splend.id dengan 6 pilihan template editorial eksklusif, kirim link personal WhatsApp, RSVP anti-spam, dan publikasi instan."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="splend.id" />
+    <meta property="og:url" content="https://splend.id/" />
+    <meta
+      property="og:title"
+      content="splend.id — Platform Undangan Pernikahan Digital Elegan &amp; Instan"
+    />
+    <meta
+      property="og:description"
+      content="Buat undangan pernikahan digital di splend.id dengan 6 pilihan template editorial eksklusif, kirim link personal WhatsApp, RSVP anti-spam, dan publikasi instan."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
     />
   </head>
-  <body class="min-h-screen bg-stone-50 text-stone-900 antialiased">
-    <!-- Header -->
-    <header class="sticky top-0 z-40 border-b border-stone-200/80 bg-white/90 backdrop-blur">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <a href="/" class="flex items-center gap-2.5 text-lg font-bold tracking-tight text-stone-900">
-          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-stone-900 text-xs font-bold text-amber-100">
-            UD
-          </span>
-          <span>Undangan Digital</span>
+  <body class="min-h-screen w-full overflow-x-hidden bg-[#FAF7F2] text-[#1A1816] antialiased selection:bg-[#E6DDD0] selection:text-[#1A1816]">
+    <!-- Editorial Navbar -->
+    <header class="sticky top-0 z-40 w-full border-b border-[#E6DDD0] bg-[#FAF7F2]/95 backdrop-blur-md">
+      <div class="mx-auto flex w-full max-w-[1800px] items-center justify-between px-5 py-4 sm:px-8 lg:px-12 xl:px-16">
+        <a
+          href="/"
+          class="font-serif text-2xl font-semibold tracking-tight text-[#1A1816] sm:text-[1.75rem]"
+        >
+          splend<span class="text-[#B5935B]">.</span>id
         </a>
 
-        <nav class="hidden items-center gap-6 text-sm font-medium text-stone-600 md:flex">
-          <a href="#katalog" class="transition hover:text-stone-900">Katalog Template</a>
-          <a href="#fitur" class="transition hover:text-stone-900">Fitur</a>
-          <a href="#harga" class="transition hover:text-stone-900">Paket Harga</a>
-          <a href="#cara-kerja" class="transition hover:text-stone-900">Cara Kerja</a>
+        <nav class="hidden items-center gap-8 text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B6257] md:flex">
+          <a href="#katalog" class="transition hover:text-[#1A1816]">Katalog</a>
+          <a href="#fitur" class="transition hover:text-[#1A1816]">Fitur</a>
+          <a href="#cara-kerja" class="transition hover:text-[#1A1816]">Cara Kerja</a>
+          <a href="#harga" class="transition hover:text-[#1A1816]">Paket Harga</a>
         </nav>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2 sm:gap-2.5">
           {
             user ? (
               <a
                 href="/dashboard"
-                class="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800 sm:text-sm"
+                class="hidden min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-medium tracking-wide text-[#FAF7F2] transition hover:bg-[#2F2B27] md:inline-flex"
               >
                 Buka Dashboard
               </a>
@@ -140,171 +166,345 @@ function formatRupiah(amount: number): string {
               <>
                 <a
                   href="/login"
-                  class="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 sm:text-sm"
+                  class="hidden min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-4 text-xs font-medium tracking-wide text-[#1A1816] transition hover:border-[#B5935B] hover:bg-[#F3EDE2] md:inline-flex"
                 >
                   Masuk
                 </a>
                 <a
                   href="/dashboard"
-                  class="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800 sm:text-sm"
+                  class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-4 text-xs font-medium tracking-wide text-[#FAF7F2] transition hover:bg-[#2F2B27] sm:px-5"
                 >
                   Buat Undangan
                 </a>
               </>
             )
           }
+
+          <button
+            id="btn-landing-mobile-menu"
+            type="button"
+            aria-label="Buka menu navigasi"
+            aria-expanded="false"
+            aria-controls="landing-mobile-drawer"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white text-[#1A1816] transition hover:border-[#B5935B] md:hidden"
+          >
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
         </div>
+      </div>
+
+      <!-- Mobile Dropdown Navigation -->
+      <div
+        id="landing-mobile-drawer"
+        class="hidden w-full border-t border-[#E6DDD0] bg-[#FAF7F2] px-4 py-4 md:hidden"
+      >
+        <nav class="flex flex-col gap-1.5" aria-label="Menu navigasi mobile">
+          <a
+            href="#katalog"
+            data-mobile-nav-link
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Katalog Desain
+          </a>
+          <a
+            href="#fitur"
+            data-mobile-nav-link
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Keunggulan Kurasi
+          </a>
+          <a
+            href="#cara-kerja"
+            data-mobile-nav-link
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Cara Kerja
+          </a>
+          <a
+            href="#harga"
+            data-mobile-nav-link
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Paket Harga
+          </a>
+          <div class="mt-2 flex flex-col gap-2 border-t border-[#E6DDD0] pt-3">
+            {
+              user ? (
+                <a
+                  href="/dashboard"
+                  class="flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2]"
+                >
+                  Buka Dashboard
+                </a>
+              ) : (
+                <>
+                  <a
+                    href="/login"
+                    class="flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1816]"
+                  >
+                    Masuk Client Portal
+                  </a>
+                  <a
+                    href="/dashboard"
+                    class="flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2]"
+                  >
+                    Buat Undangan Gratis
+                  </a>
+                </>
+              )
+            }
+          </div>
+        </nav>
       </div>
     </header>
 
-    <main>
-      <!-- Hero Section -->
-      <section class="relative overflow-hidden border-b border-stone-200 bg-gradient-to-b from-amber-50/70 via-stone-50 to-stone-50">
-        <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
-          <div class="mx-auto max-w-3xl text-center">
-            <span class="inline-flex items-center gap-2 rounded-full border border-amber-300/80 bg-amber-100/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-amber-900">
-              6 Template Editorial Siap Pakai • Aktivasi Otomatis QRIS &amp; VA
-            </span>
-            <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
-              Undangan Pernikahan Digital Elegan, Siap Dibagikan dalam Hitungan Menit
-            </h1>
-            <p class="mt-5 text-base leading-relaxed text-stone-600 sm:text-lg">
-              Susun sendiri undangan impian Anda lewat editor visual dengan Live Preview.
-              Ganti desain kapan saja tanpa mengetik ulang data, kelola tamu WhatsApp, dan pantau RSVP secara real-time.
+    <main class="w-full">
+      <!-- Hero Split-Layout (Full Viewport Desktop) -->
+      <section class="relative flex w-full items-center overflow-hidden border-b border-[#E6DDD0] bg-[#FAF7F2] lg:min-h-[calc(100svh-76px)]">
+        <div class="mx-auto grid w-full max-w-[1800px] grid-cols-1 items-center gap-12 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-12 lg:gap-14 lg:px-12 lg:py-16 xl:gap-16 xl:px-16">
+          <!-- Left Editorial Copy -->
+          <div class="lg:col-span-6">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+              CURATED DIGITAL INVITATIONS
             </p>
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <h1 class="mt-4 font-serif text-4xl leading-[1.04] font-normal tracking-tight text-[#1A1816] sm:text-5xl lg:text-[3.75rem] xl:text-6xl 2xl:text-7xl">
+              Undangan Pernikahan Digital{" "}
+              <em class="font-normal italic text-[#9E7B42]">dalam Edisi</em>{" "}
+              Editorial
+            </h1>
+            <p class="mt-6 max-w-2xl text-base leading-relaxed text-[#6B6257] lg:text-lg">
+              Rancang sendiri undangan pernikahan berkelas majalah dengan editor
+              visual dan pratinjau langsung. Ganti tema kapan saja tanpa mengetik
+              ulang data, kelola tamu WhatsApp, serta pantau RSVP seketika.
+            </p>
+
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <a
                 href="/dashboard"
-                class="rounded-xl bg-stone-900 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800"
+                class="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#1A1816] px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26]"
               >
-                Buat Undangan Gratis Dulu
+                Buat Undangan Gratis
               </a>
               <a
                 href="#katalog"
-                class="rounded-xl border border-stone-300 bg-white px-6 py-3.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
+                class="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1A1816] transition hover:border-[#B5935B] hover:bg-[#F3EDE2]"
               >
-                Lihat Katalog &amp; Live Demo
+                Lihat Katalog &amp; Demo
               </a>
             </div>
-            <p class="mt-4 text-xs text-stone-500">
-              Coba edit dan preview gratis tanpa batas waktu. Bayar hanya saat Anda siap mempublikasikan undangan.
-            </p>
+
+            <div class="mt-10 border-t border-[#E6DDD0] pt-5">
+              <p class="text-xs font-medium tracking-[0.04em] text-[#6B6257] lg:text-sm">
+                6 Tema Kurasi · Aktivasi Otomatis QRIS/VA · Coba Gratis
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Visual Composition: Larger Phone Mockup + Layered Editorial Cards -->
+          <div class="lg:col-span-6">
+            <div class="relative mx-auto flex w-full max-w-xl items-center justify-center py-2 sm:py-6 lg:max-w-2xl xl:max-w-[760px]">
+              <!-- Upper-left layered editorial card -->
+              <div
+                class="group absolute top-4 left-0 z-10 hidden w-48 border border-[#E6DDD0] bg-white p-2 transition duration-500 hover:-translate-y-1.5 hover:border-[#B5935B] sm:block lg:w-56 xl:w-64 xl:p-2.5"
+              >
+                <div class="aspect-[4/3] overflow-hidden bg-[#F3EDE2]">
+                  <img
+                    src="/templates/airmail-to-forever/thumbnail.png"
+                    alt="Preview Airmail to Forever"
+                    class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div class="mt-2 flex items-center justify-between px-1 pb-0.5">
+                  <span class="text-[10px] font-medium uppercase tracking-[0.16em] text-[#9E7B42]">
+                    No. 02
+                  </span>
+                  <span class="font-serif text-sm text-[#1A1816] xl:text-base">Airmail</span>
+                </div>
+              </div>
+
+              <!-- Central Phone Frame Mockup -->
+              <div class="relative z-20 w-[252px] rounded-[2.2rem] border-[7px] border-[#1A1816] bg-[#1A1816] p-2 transition duration-500 hover:-translate-y-1 sm:w-[296px] sm:rounded-[2.4rem] lg:w-[324px] xl:w-[360px] xl:rounded-[2.75rem] xl:border-[8px] xl:p-2.5">
+                <div class="mx-auto mb-2 h-1.5 w-14 rounded-full bg-[#332F2B]"></div>
+                <div class="overflow-hidden rounded-[1.7rem] border border-[#2D2925] bg-white sm:rounded-[1.8rem] xl:rounded-[2.1rem]">
+                  <div class="aspect-[4/3] w-full overflow-hidden bg-[#F3EDE2]">
+                    <img
+                      src="/templates/the-wedding-times/thumbnail.png"
+                      alt="Preview The Wedding Times di splend.id"
+                      class="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div class="border-t border-[#E6DDD0] bg-[#FAF7F2] px-4 py-3.5 text-center xl:px-5 xl:py-4">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+                      VOGUE SPECIAL EDITION
+                    </p>
+                    <p class="mt-1 font-serif text-xl font-medium text-[#1A1816] xl:text-2xl">
+                      The Wedding Times
+                    </p>
+                    <a
+                      href="#katalog"
+                      class="mt-2.5 inline-block border-b border-[#B5935B] pb-0.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#1A1816] transition hover:text-[#9E7B42]"
+                    >
+                      Lihat di Katalog &rarr;
+                    </a>
+                  </div>
+                </div>
+                <div class="mx-auto mt-2.5 h-1 w-20 rounded-full bg-[#3A3530]"></div>
+              </div>
+
+              <!-- Lower-right layered editorial card -->
+              <div
+                class="group absolute right-0 bottom-4 z-30 hidden w-48 border border-[#E6DDD0] bg-white p-2 transition duration-500 hover:-translate-y-1.5 hover:border-[#B5935B] sm:block lg:w-56 xl:w-64 xl:p-2.5"
+              >
+                <div class="aspect-[4/3] overflow-hidden bg-[#F3EDE2]">
+                  <img
+                    src="/templates/scrapbook-v2/thumbnail.png"
+                    alt="Preview Scrapbook v2"
+                    class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div class="mt-2 flex items-center justify-between px-1 pb-0.5">
+                  <span class="text-[10px] font-medium uppercase tracking-[0.16em] text-[#9E7B42]">
+                    No. 06
+                  </span>
+                  <span class="font-serif text-sm text-[#1A1816] xl:text-base">Scrapbook v2</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- Katalog Template Section -->
-      <section id="katalog" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-amber-700">
-              Katalog Desain
-            </p>
-            <h2 class="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-              Pilih Tema Undangan Favorit Anda
-            </h2>
-            <p class="mt-2 max-w-2xl text-sm text-stone-600">
-              Klik <strong>Live Demo</strong> untuk mencoba langsung tampilan interaktif di layar penuh, atau klik <strong>Gunakan Template</strong> untuk langsung mulai mengisi data.
-            </p>
+      <section id="katalog" class="w-full bg-[#FAF7F2]">
+        <div class="mx-auto w-full max-w-[1800px] px-5 py-14 sm:px-8 sm:py-20 lg:px-12 lg:py-24 xl:px-16">
+          <div class="flex flex-col gap-6 border-b border-[#E6DDD0] pb-8 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+                KOLEKSI DESAIN
+              </p>
+              <h2 class="mt-2 font-serif text-3xl font-normal tracking-tight text-[#1A1816] sm:text-4xl">
+                Pilih Edisi Undangan{" "}
+                <em class="italic text-[#9E7B42]">Favorit</em> Anda
+              </h2>
+              <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#6B6257]">
+                Tinjau tampilan interaktif penuh melalui{" "}
+                <span class="font-medium text-[#1A1816]">Live Demo</span> atau
+                langsung pilih{" "}
+                <span class="font-medium text-[#1A1816]">Gunakan Template</span>{" "}
+                untuk mulai menyunting konten Anda.
+              </p>
+            </div>
+
+            <div
+              id="template-category-filters"
+              class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
+              role="tablist"
+              aria-label="Filter kategori template"
+            >
+              {
+                categories.map((cat, idx) => (
+                  <button
+                    type="button"
+                    data-category-filter={cat}
+                    class={`min-h-[40px] shrink-0 rounded-full px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] transition ${
+                      idx === 0
+                        ? "border border-[#1A1816] bg-[#1A1816] text-[#FAF7F2]"
+                        : "border border-[#E6DDD0] bg-white text-[#6B6257] hover:border-[#B5935B] hover:text-[#1A1816]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))
+              }
+            </div>
           </div>
 
           <div
-            id="template-category-filters"
-            class="flex flex-wrap gap-2"
-            role="tablist"
-            aria-label="Filter kategori template"
+            id="template-catalog-grid"
+            class="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:gap-10"
           >
             {
-              categories.map((cat, idx) => (
-                <button
-                  type="button"
-                  data-category-filter={cat}
-                  class={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
-                    idx === 0
-                      ? "bg-stone-900 text-white"
-                      : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-                  }`}
+              catalogTemplates.map((tpl) => (
+                <article
+                  data-template-card
+                  data-category={tpl.category}
+                  class="group flex flex-col border border-[#E6DDD0] bg-white p-3 transition duration-300 hover:border-[#B5935B]"
                 >
-                  {cat}
-                </button>
+                  <div class="aspect-[16/10] w-full overflow-hidden border border-[#E6DDD0] bg-[#F3EDE2]">
+                    <img
+                      src={tpl.thumbnailUrl}
+                      alt={`Preview template ${tpl.name}`}
+                      loading="lazy"
+                      class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    />
+                  </div>
+
+                  <div class="flex flex-1 flex-col justify-between px-2 pt-4 pb-2">
+                    <div>
+                      <p class="text-[11px] font-medium uppercase tracking-[0.18em] text-[#9E7B42]">
+                        {tpl.category}
+                      </p>
+                      <h3 class="mt-1.5 font-serif text-2xl font-medium tracking-tight text-[#1A1816]">
+                        {tpl.name}
+                      </h3>
+                      <p class="mt-2 text-sm leading-relaxed text-[#6B6257]">
+                        {tpl.description}
+                      </p>
+                    </div>
+
+                    <div class="mt-5 flex items-center gap-2.5 border-t border-[#E6DDD0] pt-4">
+                      <a
+                        href={`/demo/${tpl.id}`}
+                        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2 text-center text-xs font-medium tracking-wide text-[#1A1816] transition hover:border-[#B5935B] hover:bg-[#F3EDE2]"
+                      >
+                        Live Demo
+                      </a>
+                      <a
+                        href={`/dashboard?template=${tpl.id}`}
+                        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#1A1816] px-3.5 py-2 text-center text-xs font-medium tracking-wide text-[#FAF7F2] transition hover:bg-[#2F2B27]"
+                      >
+                        Gunakan Template
+                      </a>
+                    </div>
+                  </div>
+                </article>
               ))
             }
           </div>
         </div>
-
-        <div
-          id="template-catalog-grid"
-          class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {
-            catalogTemplates.map((tpl) => (
-              <article
-                data-template-card
-                data-category={tpl.category}
-                class="group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div class="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
-                  <img
-                    src={tpl.thumbnailUrl}
-                    alt={`Preview template ${tpl.name}`}
-                    loading="lazy"
-                    class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                  <span class="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-stone-800 shadow-sm backdrop-blur">
-                    {tpl.category}
-                  </span>
-                </div>
-
-                <div class="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <h3 class="text-lg font-bold text-stone-900">{tpl.name}</h3>
-                    <p class="mt-1.5 text-sm leading-relaxed text-stone-600">
-                      {tpl.description}
-                    </p>
-                  </div>
-
-                  <div class="mt-5 flex items-center gap-2.5 border-t border-stone-100 pt-4">
-                    <a
-                      href={`/demo/${tpl.id}`}
-                      class="flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-center text-xs font-semibold text-stone-800 transition hover:bg-stone-100"
-                    >
-                      Live Demo
-                    </a>
-                    <a
-                      href={`/dashboard?template=${tpl.id}`}
-                      class="flex-1 rounded-xl bg-stone-900 px-3.5 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-stone-800"
-                    >
-                      Gunakan Template
-                    </a>
-                  </div>
-                </div>
-              </article>
-            ))
-          }
-        </div>
       </section>
 
-      <!-- Fitur Section -->
-      <section id="fitur" class="border-y border-stone-200 bg-white py-16 sm:py-20">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6">
+      <!-- Fitur Section (Soft Linen Hairline Grid) -->
+      <section id="fitur" class="w-full border-y border-[#E6DDD0] bg-[#F3EDE2] py-16 sm:py-24">
+        <div class="mx-auto w-full max-w-[1800px] px-5 sm:px-8 lg:px-12 xl:px-16">
           <div class="mx-auto max-w-2xl text-center">
-            <p class="text-xs font-bold uppercase tracking-widest text-amber-700">
-              Fitur Lengkap
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+              KEUNGGULAN KURASI
             </p>
-            <h2 class="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-              Semua yang Anda Butuhkan untuk Undangan Modern
+            <h2 class="mt-2 font-serif text-3xl font-normal tracking-tight text-[#1A1816] sm:text-4xl">
+              Dirancang Tenang, Ringan &amp;{" "}
+              <em class="italic text-[#9E7B42]">Siap Tayang</em>
             </h2>
-            <p class="mt-2 text-sm text-stone-600">
-              Dirancang agar cepat dibuka tamu di jaringan seluler, aman dari spam, dan mudah dikelola sendiri oleh calon mempelai.
+            <p class="mt-3 text-sm leading-relaxed text-[#6B6257]">
+              Setiap detail arsitektur dirancang agar cepat dibuka di jaringan
+              seluler tamu, aman dari spam, dan mudah dikelola sendiri oleh calon
+              mempelai.
             </p>
           </div>
 
-          <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div class="mt-12 grid grid-cols-1 border-t border-l border-[#E6DDD0] bg-[#FAF7F2] md:grid-cols-2 lg:grid-cols-3">
             {
               features.map((feat) => (
-                <div class="rounded-2xl border border-stone-200 bg-stone-50/70 p-6">
-                  <h3 class="text-base font-bold text-stone-900">{feat.title}</h3>
-                  <p class="mt-2 text-sm leading-relaxed text-stone-600">
+                <div class="border-r border-b border-[#E6DDD0] p-7 sm:p-8">
+                  <span class="font-serif text-2xl italic text-[#B5935B]">
+                    {feat.number}
+                  </span>
+                  <h3 class="mt-3 font-serif text-2xl font-medium text-[#1A1816]">
+                    {feat.title}
+                  </h3>
+                  <p class="mt-2.5 text-sm leading-relaxed text-[#6B6257]">
                     {feat.description}
                   </p>
                 </div>
@@ -315,121 +515,143 @@ function formatRupiah(amount: number): string {
       </section>
 
       <!-- Cara Kerja Section -->
-      <section id="cara-kerja" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div class="mx-auto max-w-2xl text-center">
-          <p class="text-xs font-bold uppercase tracking-widest text-amber-700">
-            Alur Mudah
-          </p>
-          <h2 class="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-            3 Langkah Menuju Undangan Tayang
-          </h2>
-        </div>
+      <section id="cara-kerja" class="w-full bg-[#FAF7F2]">
+        <div class="mx-auto w-full max-w-[1800px] px-5 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16">
+          <div class="mx-auto max-w-2xl text-center">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+              ALUR EDITORIAL
+            </p>
+            <h2 class="mt-2 font-serif text-3xl font-normal tracking-tight text-[#1A1816] sm:text-4xl">
+              Tiga Langkah Menuju{" "}
+              <em class="italic text-[#9E7B42]">Undangan Tayang</em>
+            </h2>
+          </div>
 
-        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white">
-              1
-            </span>
-            <h3 class="mt-4 text-base font-bold text-stone-900">Pilih Template &amp; Buat Draft</h3>
-            <p class="mt-2 text-sm text-stone-600">
-              Masuk dengan OTP email tanpa password, pilih desain favorit, lalu tentukan link cantik seperti <code class="rounded bg-stone-100 px-1.5 py-0.5 text-xs">/u/nama-pasangan</code>.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white">
-              2
-            </span>
-            <h3 class="mt-4 text-base font-bold text-stone-900">Lengkapi Data &amp; Live Preview</h3>
-            <p class="mt-2 text-sm text-stone-600">
-              Isi detail mempelai, acara, foto galeri, kisah cinta, dan rekening amplop digital sambil melihat preview real-time.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white">
-              3
-            </span>
-            <h3 class="mt-4 text-base font-bold text-stone-900">Bayar &amp; Sebar ke Tamu WA</h3>
-            <p class="mt-2 text-sm text-stone-600">
-              Pilih paket 6 atau 12 bulan, bayar via QRIS/VA/E-Wallet, undangan aktif seketika dan siap disebar dengan nama tamu personal.
-            </p>
+          <div class="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div class="border-t border-[#E6DDD0] pt-6">
+              <span class="font-serif text-4xl font-normal italic text-[#B5935B]">
+                01
+              </span>
+              <h3 class="mt-3 font-serif text-2xl font-medium text-[#1A1816]">
+                Pilih Edisi &amp; Buat Draft
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#6B6257]">
+                Masuk dengan OTP email tanpa password, pilih desain favorit, lalu
+                tentukan tautan personal seperti{" "}
+                <code class="border border-[#E6DDD0] bg-white px-1.5 py-0.5 text-xs text-[#1A1816]">
+                  splend.id/u/nama-pasangan
+                </code>
+                .
+              </p>
+            </div>
+            <div class="border-t border-[#E6DDD0] pt-6">
+              <span class="font-serif text-4xl font-normal italic text-[#B5935B]">
+                02
+              </span>
+              <h3 class="mt-3 font-serif text-2xl font-medium text-[#1A1816]">
+                Lengkapi Data &amp; Live Preview
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#6B6257]">
+                Sunting detail mempelai, jadwal acara, galeri foto WebP, kisah
+                cinta, dan amplop digital sambil melihat pratinjau langsung di
+                bingkai ponsel.
+              </p>
+            </div>
+            <div class="border-t border-[#E6DDD0] pt-6">
+              <span class="font-serif text-4xl font-normal italic text-[#B5935B]">
+                03
+              </span>
+              <h3 class="mt-3 font-serif text-2xl font-medium text-[#1A1816]">
+                Aktifkan &amp; Sebar ke Tamu WA
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#6B6257]">
+                Pilih paket 6 atau 12 bulan, bayar otomatis via QRIS/VA/E-Wallet,
+                dan undangan langsung tayang siap disebar dengan nama tamu personal.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- Harga Section -->
-      <section id="harga" class="border-t border-stone-200 bg-stone-900 py-16 text-white sm:py-20">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6">
+      <section id="harga" class="w-full border-t border-[#E6DDD0] bg-[#F3EDE2] py-16 sm:py-24">
+        <div class="mx-auto w-full max-w-[1800px] px-5 sm:px-8 lg:px-12 xl:px-16">
           <div class="mx-auto max-w-2xl text-center">
-            <p class="text-xs font-bold uppercase tracking-widest text-amber-300">
-              Harga Transparan
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+              HARGA TRANSPARAN
             </p>
-            <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              Sekali Bayar, Aktif 6 atau 12 Bulan
+            <h2 class="mt-2 font-serif text-3xl font-normal tracking-tight text-[#1A1816] sm:text-4xl">
+              Sekali Bayar, Aktif 6 atau{" "}
+              <em class="italic text-[#9E7B42]">12 Bulan</em>
             </h2>
-            <p class="mt-2 text-sm text-stone-300">
-              Tidak ada biaya berlangganan bulanan otomatis. Perpanjang masa aktif kapan saja dari dashboard.
+            <p class="mt-3 text-sm leading-relaxed text-[#6B6257]">
+              Tanpa langganan otomatis bulanan. Anda dapat memperpanjang masa
+              aktif kapan saja dari dashboard klien.
             </p>
           </div>
 
-          <div class="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
+          <div class="mt-12 grid w-full grid-cols-1 gap-8 sm:grid-cols-2 xl:gap-10">
             {
               activePlans.map((plan) => {
                 const isPopular = plan.durationMonths >= 12;
                 return (
                   <div
-                    class={`relative flex flex-col justify-between rounded-2xl border p-7 ${
+                    class={`relative flex flex-col justify-between border bg-white p-8 ${
                       isPopular
-                        ? "border-amber-400 bg-stone-800/90 shadow-lg ring-1 ring-amber-400/40"
-                        : "border-stone-700 bg-stone-800/50"
+                        ? "border-[#B5935B] ring-1 ring-[#B5935B]/30"
+                        : "border-[#E6DDD0]"
                     }`}
                   >
                     <div>
-                      <div class="flex items-center justify-between gap-2">
-                        <h3 class="text-xl font-bold text-white">{plan.name}</h3>
+                      <div class="flex items-center justify-between gap-2 border-b border-[#E6DDD0] pb-4">
+                        <h3 class="font-serif text-2xl font-medium text-[#1A1816]">
+                          {plan.name}
+                        </h3>
                         {isPopular && (
-                          <span class="rounded-full bg-amber-400 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-950">
-                            Paling Hemat
+                          <span class="rounded-full border border-[#B5935B]/40 bg-[#FAF7F2] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9E7B42]">
+                            Paling Populer
                           </span>
                         )}
                       </div>
-                      <p class="mt-4 flex items-baseline gap-1.5">
-                        <span class="text-4xl font-extrabold tracking-tight text-white">
+
+                      <p class="mt-6 flex items-baseline gap-2">
+                        <span class="font-serif text-4xl font-semibold tracking-tight text-[#1A1816] sm:text-5xl">
                           {formatRupiah(plan.priceIdr)}
                         </span>
-                        <span class="text-sm text-stone-400">
+                        <span class="text-xs uppercase tracking-[0.12em] text-[#6B6257]">
                           / {plan.durationMonths} bulan
                         </span>
                       </p>
 
-                      <ul class="mt-6 space-y-2.5 text-sm text-stone-200">
-                        <li class="flex items-center gap-2">
-                          <span class="text-emerald-400">&#10003;</span>
-                          <span>Akses seluruh 6 template (ganti kapan saja)</span>
+                      <ul class="mt-7 space-y-3 border-t border-[#E6DDD0] pt-6 text-sm text-[#1A1816]">
+                        <li class="flex items-center gap-2.5">
+                          <span class="text-[#9E7B42]">&#10003;</span>
+                          <span>Akses seluruh 6 edisi template (ganti kapan saja)</span>
                         </li>
-                        <li class="flex items-center gap-2">
-                          <span class="text-emerald-400">&#10003;</span>
+                        <li class="flex items-center gap-2.5">
+                          <span class="text-[#9E7B42]">&#10003;</span>
                           <span>Masa aktif {plan.durationMonths} bulan penuh</span>
                         </li>
-                        <li class="flex items-center gap-2">
-                          <span class="text-emerald-400">&#10003;</span>
+                        <li class="flex items-center gap-2.5">
+                          <span class="text-[#9E7B42]">&#10003;</span>
                           <span>Hingga {plan.maxPhotos} foto galeri terkompresi WebP</span>
                         </li>
-                        <li class="flex items-center gap-2">
-                          <span class={plan.allowCustomMusic ? "text-emerald-400" : "text-stone-500"}>
+                        <li class="flex items-center gap-2.5">
+                          <span class={plan.allowCustomMusic ? "text-[#9E7B42]" : "text-[#B5AEA4]"}>
                             {plan.allowCustomMusic ? "✓" : "–"}
                           </span>
-                          <span class={plan.allowCustomMusic ? "" : "text-stone-400"}>
+                          <span class={plan.allowCustomMusic ? "" : "text-[#6B6257]"}>
                             {plan.allowCustomMusic
                               ? "Upload musik latar MP3 custom"
                               : "Musik latar bawaan template"}
                           </span>
                         </li>
-                        <li class="flex items-center gap-2">
-                          <span class="text-emerald-400">&#10003;</span>
+                        <li class="flex items-center gap-2.5">
+                          <span class="text-[#9E7B42]">&#10003;</span>
                           <span>Unlimited tamu WhatsApp (?to=...) &amp; RSVP buku tamu</span>
                         </li>
-                        <li class="flex items-center gap-2">
-                          <span class="text-emerald-400">&#10003;</span>
+                        <li class="flex items-center gap-2.5">
+                          <span class="text-[#9E7B42]">&#10003;</span>
                           <span>Grace period 30 hari &amp; perpanjangan fleksibel</span>
                         </li>
                       </ul>
@@ -437,10 +659,10 @@ function formatRupiah(amount: number): string {
 
                     <a
                       href={`/dashboard?plan=${encodeURIComponent(plan.id)}`}
-                      class={`mt-8 block rounded-xl px-5 py-3 text-center text-sm font-semibold transition ${
+                      class={`mt-8 flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 text-center text-xs font-semibold uppercase tracking-[0.14em] transition ${
                         isPopular
-                          ? "bg-amber-400 text-stone-950 hover:bg-amber-300"
-                          : "bg-white text-stone-900 hover:bg-stone-100"
+                          ? "bg-[#1A1816] text-[#FAF7F2] hover:bg-[#2F2B27]"
+                          : "border border-[#1A1816] bg-white text-[#1A1816] hover:bg-[#1A1816] hover:text-[#FAF7F2]"
                       }`}
                     >
                       Pilih {plan.name}
@@ -451,14 +673,14 @@ function formatRupiah(amount: number): string {
             }
           </div>
 
-          <div class="mx-auto mt-10 max-w-3xl text-center">
-            <p class="text-xs font-medium uppercase tracking-wider text-stone-400">
+          <div class="mx-auto mt-12 max-w-3xl text-center">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6B6257]">
               Metode Pembayaran Otomatis Didukung Tripay
             </p>
-            <div class="mt-3 flex flex-wrap justify-center gap-2">
+            <div class="mt-3.5 flex flex-wrap justify-center gap-2">
               {
                 SUPPORTED_PAYMENT_METHODS.map((pm) => (
-                  <span class="rounded-lg border border-stone-700 bg-stone-800 px-3 py-1 text-xs font-medium text-stone-300">
+                  <span class="rounded-full border border-[#E6DDD0] bg-white px-3.5 py-1 text-[11px] font-medium tracking-wider text-[#6B6257]">
                     {pm.code}
                   </span>
                 ))
@@ -469,21 +691,45 @@ function formatRupiah(amount: number): string {
       </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="border-t border-stone-200 bg-white py-8">
-      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-stone-500 sm:flex-row sm:px-6">
-        <p>&copy; 2026 Platform Undangan Digital. Dibangun di atas Cloudflare Workers &amp; D1.</p>
-        <div class="flex items-center gap-5">
-          <a href="#katalog" class="hover:text-stone-900">Katalog</a>
-          <a href="#harga" class="hover:text-stone-900">Harga</a>
-          <a href="/login" class="hover:text-stone-900">Masuk</a>
-          <a href="/dashboard" class="hover:text-stone-900">Dashboard</a>
+    <!-- Editorial Dark Footer -->
+    <footer class="w-full border-t border-[#2A2622] bg-[#161412] py-12 text-[#FAF7F2]">
+      <div class="mx-auto flex w-full max-w-[1800px] flex-col items-center justify-between gap-6 px-5 sm:flex-row sm:px-8 lg:px-12 xl:px-16">
+        <div class="text-center sm:text-left">
+          <a href="/" class="font-serif text-2xl font-semibold tracking-tight text-[#FAF7F2]">
+            splend<span class="text-[#B5935B]">.</span>id
+          </a>
+          <p class="mt-1.5 text-xs text-[#A89E91]">
+            &copy; 2026 splend.id. Platform Undangan Pernikahan Digital di atas Cloudflare Workers &amp; D1.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#B8AFA2]">
+          <a href="#katalog" class="transition hover:text-[#FAF7F2]">Katalog</a>
+          <a href="#fitur" class="transition hover:text-[#FAF7F2]">Fitur</a>
+          <a href="#harga" class="transition hover:text-[#FAF7F2]">Harga</a>
+          <a href="/login" class="transition hover:text-[#FAF7F2]">Masuk</a>
+          <a href="/dashboard" class="transition hover:text-[#B5935B]">Dashboard</a>
         </div>
       </div>
     </footer>
 
     <script is:inline>
       (function () {
+        const menuToggle = document.getElementById("btn-landing-mobile-menu");
+        const menuDrawer = document.getElementById("landing-mobile-drawer");
+        if (menuToggle && menuDrawer) {
+          menuToggle.addEventListener("click", function () {
+            const isOpen = !menuDrawer.classList.contains("hidden");
+            menuDrawer.classList.toggle("hidden", isOpen);
+            menuToggle.setAttribute("aria-expanded", String(!isOpen));
+          });
+          menuDrawer.querySelectorAll("[data-mobile-nav-link]").forEach(function (link) {
+            link.addEventListener("click", function () {
+              menuDrawer.classList.add("hidden");
+              menuToggle.setAttribute("aria-expanded", "false");
+            });
+          });
+        }
+
         const filterWrap = document.getElementById("template-category-filters");
         const grid = document.getElementById("template-catalog-grid");
         if (!filterWrap || !grid) return;
@@ -498,8 +744,8 @@ function formatRupiah(amount: number): string {
             buttons.forEach(function (b) {
               const active = b === btn;
               b.className = active
-                ? "rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition bg-stone-900 text-white"
-                : "rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition border border-stone-300 bg-white text-stone-700 hover:bg-stone-100";
+                ? "min-h-[40px] shrink-0 rounded-full px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] transition border border-[#1A1816] bg-[#1A1816] text-[#FAF7F2]"
+                : "min-h-[40px] shrink-0 rounded-full px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] transition border border-[#E6DDD0] bg-white text-[#6B6257] hover:border-[#B5935B] hover:text-[#1A1816]";
             });
 
             cards.forEach(function (card) {

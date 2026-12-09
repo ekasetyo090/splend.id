@@ -495,47 +495,47 @@ export default function InvitationEditor({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4 sm:space-y-5">
       {/* Top Workspace Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <a
             href="/dashboard"
-            className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-4 text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B]"
           >
             &larr; Dashboard
           </a>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-stone-900">
-                Editor Undangan
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-serif text-xl font-medium tracking-tight text-[#1A1816]">
+                Editor <span className="italic text-[#9E7B42]">Undangan</span>
               </h1>
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${
                   invitation.status === "published"
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-amber-100 text-amber-800"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-[#E6DDD0] bg-[#F3EDE2] text-[#9E7B42]"
                 }`}
               >
                 {invitation.status}
               </span>
               {dirty && (
-                <span className="text-xs font-medium text-amber-700">
-                  • Belum disimpan
+                <span className="text-xs font-medium text-[#9E7B42]">
+                  &bull; Belum disimpan
                 </span>
               )}
             </div>
-            <p className="text-xs text-stone-500">
-              Slug: <code className="font-mono">/u/{slug}</code> • Kuota foto:{" "}
-              {imageAssets.length}/{limits.maxPhotos} ({limits.planName})
+            <p className="mt-0.5 truncate text-xs text-[#6B6257]">
+              Slug: <code className="font-mono text-[#1A1816]">/u/{slug}</code> &middot; Kuota foto:{" "}
+              <span className="font-medium text-[#1A1816]">{imageAssets.length}/{limits.maxPhotos}</span> ({limits.planName})
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <a
             href={`/dashboard/invitations/${invitation.id}/guests`}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-center text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B]"
           >
             Kelola Tamu &amp; RSVP
           </a>
@@ -543,15 +543,15 @@ export default function InvitationEditor({
             href={`/dashboard/invitations/${invitation.id}/preview`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-center text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B]"
           >
-            Preview Penuh ↗
+            Preview Penuh &nearr;
           </a>
           <button
             type="button"
             disabled={saving}
             onClick={() => void saveChanges()}
-            className="rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50"
+            className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-4 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A] disabled:opacity-50 sm:col-span-1"
           >
             {saving ? "Menyimpan..." : "Simpan Perubahan"}
           </button>
@@ -559,7 +559,7 @@ export default function InvitationEditor({
             <button
               type="button"
               onClick={() => setShowCheckoutModal(true)}
-              className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+              className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#B5935B] bg-[#B5935B] px-4 text-xs font-semibold text-white transition hover:bg-[#9E7B42] sm:col-span-1"
             >
               {invitation.status === "draft"
                 ? "Aktifkan & Bayar"
@@ -581,51 +581,51 @@ export default function InvitationEditor({
         </div>
       )}
 
-      {/* Mobile Pane Toggle */}
-      <div className="flex rounded-xl border border-stone-200 bg-white p-1 lg:hidden">
+      {/* Sticky Mobile & Tablet Pane Switcher (< lg) */}
+      <div className="sticky top-[69px] z-20 flex w-full rounded-full border border-[#E6DDD0] bg-[#FAF7F2]/95 p-1 backdrop-blur-md lg:hidden">
         <button
           type="button"
           onClick={() => setMobilePane("editor")}
-          className={`flex-1 rounded-lg py-2 text-xs font-semibold ${
+          className={`min-h-[44px] flex-1 rounded-full text-xs font-semibold transition ${
             mobilePane === "editor"
-              ? "bg-stone-900 text-white"
-              : "text-stone-600"
+              ? "bg-[#1A1816] text-[#FAF7F2]"
+              : "text-[#6B6257]"
           }`}
         >
-          Form Editor
+          Edit Data
         </button>
         <button
           type="button"
           onClick={() => setMobilePane("preview")}
-          className={`flex-1 rounded-lg py-2 text-xs font-semibold ${
+          className={`min-h-[44px] flex-1 rounded-full text-xs font-semibold transition ${
             mobilePane === "preview"
-              ? "bg-stone-900 text-white"
-              : "text-stone-600"
+              ? "bg-[#1A1816] text-[#FAF7F2]"
+              : "text-[#6B6257]"
           }`}
         >
           Live Preview
         </button>
       </div>
 
-      {/* Main Split Workspace */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Main Full-Bleed Split Workspace */}
+      <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Form Editor */}
         <div
-          className={`space-y-4 lg:col-span-7 ${
+          className={`min-w-0 space-y-4 lg:col-span-7 ${
             mobilePane === "preview" ? "hidden lg:block" : ""
           }`}
         >
           {/* Section Tabs */}
-          <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
+          <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-[#E6DDD0] bg-white p-2">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium transition ${
                   activeTab === tab.id
-                    ? "bg-stone-900 text-white"
-                    : "text-stone-600 hover:bg-stone-100"
+                    ? "bg-[#1A1816] text-[#FAF7F2]"
+                    : "text-[#6B6257] hover:bg-[#FAF7F2] hover:text-[#1A1816]"
                 }`}
               >
                 {tab.label}
@@ -633,7 +633,7 @@ export default function InvitationEditor({
             ))}
           </div>
 
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:p-6">
             {/* TAB: 1-Click Template Switcher */}
             {activeTab === "template" && (
               <div className="space-y-4">
@@ -1671,31 +1671,31 @@ export default function InvitationEditor({
             mobilePane === "editor" ? "hidden lg:block" : ""
           }`}
         >
-          <div className="sticky top-20 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
+          <div className="sticky top-20 overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E6DDD0] px-4 py-3.5">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
                   Live Preview
                 </span>
                 {invitation.status === "draft" && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                  <span className="rounded-full border border-[#E6DDD0] bg-[#F3EDE2] px-2.5 py-0.5 text-[10px] font-semibold text-[#9E7B42]">
                     Watermark Draft
                   </span>
                 )}
                 {previewLoading && (
-                  <span className="text-[11px] text-stone-400">
+                  <span className="text-[11px] text-[#6B6257]">
                     Memperbarui...
                   </span>
                 )}
               </div>
-              <div className="flex rounded-lg border border-stone-200 p-0.5 text-[11px] font-semibold">
+              <div className="flex rounded-full border border-[#E6DDD0] bg-[#FAF7F2] p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setPreviewViewport("mobile")}
-                  className={`rounded-md px-2 py-1 ${
+                  className={`rounded-full px-3 py-1 transition ${
                     previewViewport === "mobile"
-                      ? "bg-stone-900 text-white"
-                      : "text-stone-600"
+                      ? "bg-[#1A1816] text-[#FAF7F2]"
+                      : "text-[#6B6257] hover:text-[#1A1816]"
                   }`}
                 >
                   Mobile
@@ -1703,37 +1703,55 @@ export default function InvitationEditor({
                 <button
                   type="button"
                   onClick={() => setPreviewViewport("desktop")}
-                  className={`rounded-md px-2 py-1 ${
+                  className={`rounded-full px-3 py-1 transition ${
                     previewViewport === "desktop"
-                      ? "bg-stone-900 text-white"
-                      : "text-stone-600"
+                      ? "bg-[#1A1816] text-[#FAF7F2]"
+                      : "text-[#6B6257] hover:text-[#1A1816]"
                   }`}
                 >
-                  Lebar
+                  Desktop
                 </button>
               </div>
             </div>
 
-            <div className="flex justify-center bg-stone-100 p-3">
-              <div
-                className={`overflow-hidden rounded-xl border border-stone-300 bg-white shadow-inner transition-all ${
-                  previewViewport === "mobile"
-                    ? "h-[680px] w-[375px] max-w-full"
-                    : "h-[680px] w-full"
-                }`}
-              >
-                <iframe
-                  title="Live Preview Undangan"
-                  srcDoc={previewHtml || undefined}
-                  src={
-                    previewHtml
-                      ? undefined
-                      : `/dashboard/invitations/${invitation.id}/preview`
-                  }
-                  sandbox="allow-scripts allow-same-origin"
-                  className="h-full w-full border-0"
-                />
-              </div>
+            <div className="flex justify-center bg-[#F3EDE2]/70 p-2.5 sm:p-4">
+              {previewViewport === "mobile" ? (
+                <div className="w-full max-w-[375px] rounded-[2.2rem] border-[7px] border-[#1A1816] bg-[#1A1816] p-1.5 shadow-[0_24px_50px_-24px_rgba(26,24,22,0.38)] sm:rounded-[2.6rem] sm:p-2">
+                  <div className="mb-2 flex items-center justify-center">
+                    <div className="h-1.5 w-16 rounded-full bg-[#322E2A]" />
+                  </div>
+                  <div className="h-[72vh] max-h-[680px] min-h-[540px] w-full overflow-hidden rounded-[1.8rem] bg-white sm:h-[640px] sm:rounded-[2rem]">
+                    <iframe
+                      title="Live Preview Undangan"
+                      srcDoc={previewHtml || undefined}
+                      src={
+                        previewHtml
+                          ? undefined
+                          : `/dashboard/invitations/${invitation.id}/preview`
+                      }
+                      sandbox="allow-scripts allow-same-origin"
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                  <div className="mt-2 flex items-center justify-center">
+                    <div className="h-1 w-24 rounded-full bg-[#322E2A]" />
+                  </div>
+                </div>
+              ) : (
+                <div className="h-[680px] w-full overflow-hidden rounded-xl border border-[#E6DDD0] bg-white transition-all">
+                  <iframe
+                    title="Live Preview Undangan"
+                    srcDoc={previewHtml || undefined}
+                    src={
+                      previewHtml
+                        ? undefined
+                        : `/dashboard/invitations/${invitation.id}/preview`
+                    }
+                    sandbox="allow-scripts allow-same-origin"
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
