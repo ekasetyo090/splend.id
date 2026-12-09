@@ -4,6 +4,25 @@ const httpsUrl = z
   .url()
   .refine((u) => u.startsWith("https://"), "URL harus menggunakan protokol https://");
 
+export const THEME_PRESET_IDS = [
+  "classic",
+  "oat-pearl",
+  "matcha-linen",
+  "blue-aura",
+  "persimmon-clay",
+  "jade-mineral",
+  "velvet-plum",
+  "mocha-suede",
+  "lilac-haze",
+  "ballet-blush",
+  "chrome-slate",
+  "honey-amber",
+] as const;
+
+export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
+export const ThemePresetSchema = z.enum(THEME_PRESET_IDS);
+export const ThemeModeSchema = z.enum(["light", "dark"]);
+
 export const PersonSchema = z.object({
   fullName: z.string().min(1).max(120),
   nickName: z.string().min(1).max(40),
@@ -55,6 +74,8 @@ export const InvitationDataSchema = z.object({
     shippingAddress: z.string().max(300).optional(),
   }),
   settings: z.object({
+    themePreset: ThemePresetSchema.optional(),
+    themeMode: ThemeModeSchema.optional(),
     rsvpEnabled: z.boolean().default(true),
     showWishes: z.boolean().default(true),
     whatsappMessageTemplate: z

@@ -41,6 +41,16 @@ const containerClass = fullWidth
           <nav class="hidden items-center gap-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B6257] md:flex">
             <a href="/dashboard" class="transition hover:text-[#1A1816]">Dashboard</a>
             <a href="/" class="transition hover:text-[#1A1816]">Katalog Template</a>
+            {
+              user?.role === "admin" && (
+                <a
+                  href="/admin"
+                  class="rounded-full border border-[#B5935B]/60 bg-[#F3EDE2] px-3 py-1 font-semibold text-[#9E7B42] transition hover:border-[#B5935B] hover:text-[#1A1816]"
+                >
+                  Admin Panel
+                </a>
+              )
+            }
           </nav>
         </div>
 
@@ -102,6 +112,16 @@ const containerClass = fullWidth
           >
             Katalog Template
           </a>
+          {
+            user?.role === "admin" && (
+              <a
+                href="/admin"
+                class="flex min-h-[44px] items-center rounded-xl bg-[#F3EDE2] px-3 text-sm font-semibold text-[#9E7B42] transition hover:text-[#1A1816]"
+              >
+                Admin Panel
+              </a>
+            )
+          }
           <button
             id="btn-dashboard-logout-mobile"
             type="button"

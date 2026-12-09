@@ -44,14 +44,51 @@
     window.setTimeout(() => toast.classList.add("hidden"), 2500);
   }
 
-  // Open invitation cover
+  // Open invitation cover & start background music if configured
   const btnOpen = document.getElementById("btn-open-invitation");
   const coverOverlay = document.getElementById("cover-overlay");
   const mainApp = document.getElementById("main-app");
+  const bgMusic = document.getElementById("bg-music");
+  const btnMusicToggle = document.getElementById("btn-music-toggle");
+
+  function syncMusicButtonState(playing) {
+    if (!btnMusicToggle) return;
+    btnMusicToggle.setAttribute("data-playing", playing ? "true" : "false");
+    btnMusicToggle.classList.toggle("is-playing", playing);
+    btnMusicToggle.setAttribute(
+      "aria-label",
+      playing ? "Jeda musik latar" : "Putar musik latar",
+    );
+  }
+
+  function tryPlayMusic() {
+    if (!(bgMusic instanceof window.HTMLAudioElement)) return;
+    const playPromise = bgMusic.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => syncMusicButtonState(true))
+        .catch(() => syncMusicButtonState(false));
+    } else {
+      syncMusicButtonState(!bgMusic.paused);
+    }
+  }
+
+  if (btnMusicToggle && bgMusic instanceof window.HTMLAudioElement) {
+    btnMusicToggle.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        tryPlayMusic();
+      } else {
+        bgMusic.pause();
+        syncMusicButtonState(false);
+      }
+    });
+  }
+
   if (btnOpen && coverOverlay && mainApp) {
     btnOpen.addEventListener("click", () => {
       coverOverlay.classList.add("closing");
       mainApp.classList.remove("hidden");
+      tryPlayMusic();
       window.setTimeout(() => {
         coverOverlay.classList.add("hidden");
       }, 500);
@@ -69,7 +106,9 @@
         slides = parsed.filter(
           (u) =>
             typeof u === "string" &&
-            (u.startsWith("https://") || u.startsWith("/templates/")),
+            (u.startsWith("https://") ||
+              u.startsWith("/templates/") ||
+              u.startsWith("/api/media/")),
         );
       }
     } catch {

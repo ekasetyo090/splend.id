@@ -122,7 +122,7 @@
 
 ## Fase 5 — Mini Admin Panel (`/admin`) & Operasional Customer
 
-### [ ] Task 5.1 — Middleware Role Admin & API `/api/admin/*`
+### [x] Task 5.1 — Middleware Role Admin & API `/api/admin/*`
 - Tambahkan middleware otorisasi untuk `/admin/*` dan `/api/admin/*` yang wajib memeriksa session valid DAN `user.role === 'admin'` (`401` jika belum login, `403` jika `client`).
 - Pastikan tidak ada endpoint publik/auth yang menerima field `role` dari input user (anti-privilege escalation).
 - Implementasikan endpoint:
@@ -134,12 +134,12 @@
   - `GET /api/admin/orders?status=...` (daftar transaksi terbaru & `gateway_ref`).
 - **DoD:** `npm run typecheck` dan `npm run lint` lulus tanpa error.
 
-### [ ] Task 5.2 — UI Mini Admin Panel (`/admin`)
+### [x] Task 5.2 — UI Mini Admin Panel (`/admin`)
 - Bangun halaman `/admin` dengan React Islands (tab: Ringkasan, Kelola Harga/Paket, Kelola Template, Pencarian Customer & Undangan, Daftar Transaksi).
 - Sertakan modal konfirmasi sebelum menyimpan perubahan harga atau melakukan override status/masa aktif undangan customer.
 - **DoD:** `npm run typecheck`, `npm run lint`, dan `npm run build` lulus 100%.
 
-### [ ] Task 5.3 — Integration Tests Admin (`tests/integration/admin.test.ts`)
+### [x] Task 5.3 — Integration Tests Admin (`tests/integration/admin.test.ts`)
 - Uji akses tanpa login (`401`) dan akses user `role = 'client'` (`403`) ke `/api/admin/*`.
 - Uji user `role = 'admin'` dapat update harga `plans` (order lama tetap menyimpan `amount_idr` lama), toggle template `is_active`, cari undangan via email/slug, dan override `expires_at`/`slug`.
 - Pastikan registrasi/verifikasi OTP tetap menolak/mengabaikan upaya injeksi `role: 'admin'`.

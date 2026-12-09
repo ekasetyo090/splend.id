@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
   InvitationDataSchema,
+  THEME_PRESET_IDS,
   type EventItemData,
   type GiftAccountData,
   type InvitationData,
   type PersonData,
   type StoryItemData,
+  type ThemePresetId,
 } from "@/core/schemas/invitation";
 import type {
   InvitationDto,
@@ -120,6 +122,8 @@ function stripEmptyOptionalStrings(data: InvitationData): InvitationData {
       shippingAddress: cleanOpt(data.gifts.shippingAddress),
     },
     settings: {
+      themePreset: data.settings.themePreset,
+      themeMode: data.settings.themeMode,
       rsvpEnabled: data.settings.rsvpEnabled,
       showWishes: data.settings.showWishes,
       whatsappMessageTemplate: data.settings.whatsappMessageTemplate,
@@ -688,6 +692,63 @@ export default function InvitationEditor({
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-stone-50 p-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="editor-theme-preset"
+                      className="block text-xs font-semibold text-stone-700"
+                    >
+                      Palet Tema Warna (Theme Preset)
+                    </label>
+                    <select
+                      id="editor-theme-preset"
+                      value={data.settings.themePreset ?? "classic"}
+                      onChange={(e) =>
+                        updateData((prev) => ({
+                          ...prev,
+                          settings: {
+                            ...prev.settings,
+                            themePreset: e.target.value as ThemePresetId,
+                          },
+                        }))
+                      }
+                      className="mt-1.5 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800"
+                    >
+                      {THEME_PRESET_IDS.map((preset) => (
+                        <option key={preset} value={preset}>
+                          {preset}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="editor-theme-mode"
+                      className="block text-xs font-semibold text-stone-700"
+                    >
+                      Mode Tampilan
+                    </label>
+                    <select
+                      id="editor-theme-mode"
+                      value={data.settings.themeMode ?? "light"}
+                      onChange={(e) =>
+                        updateData((prev) => ({
+                          ...prev,
+                          settings: {
+                            ...prev.settings,
+                            themeMode: e.target.value as "light" | "dark",
+                          },
+                        }))
+                      }
+                      className="mt-1.5 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800"
+                    >
+                      <option value="light">Light (Terang)</option>
+                      <option value="dark">Dark (Gelap)</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             )}

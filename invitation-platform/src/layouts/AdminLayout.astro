@@ -1,0 +1,174 @@
+---
+import "../styles/global.css";
+import type { AuthUser } from "@/services/auth/service";
+
+export interface Props {
+  title: string;
+  user: AuthUser;
+}
+
+const { title, user } = Astro.props;
+const containerClass =
+  "mx-auto w-full max-w-[1800px] px-5 sm:px-8 lg:px-12 xl:px-16";
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:site_name" content="splend.id" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="min-h-screen w-full overflow-x-hidden bg-[#FAF7F2] text-[#1A1816] antialiased"
+  >
+    <header
+      class="sticky top-0 z-30 w-full border-b border-[#E6DDD0] bg-[#FAF7F2]/95 backdrop-blur-md"
+    >
+      <div class={`${containerClass} flex items-center justify-between py-3`}>
+        <div class="flex items-center gap-6 sm:gap-8">
+          <div class="flex items-center gap-3">
+            <a
+              href="/admin"
+              class="font-serif text-2xl font-semibold tracking-tight text-[#1A1816]"
+            >
+              splend<span class="text-[#B5935B]">.</span>id
+            </a>
+            <span
+              class="rounded-full border border-[#B5935B]/60 bg-[#F3EDE2] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9E7B42]"
+            >
+              Admin
+            </span>
+          </div>
+
+          <nav
+            class="hidden items-center gap-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B6257] md:flex"
+          >
+            <a href="/admin" class="font-semibold text-[#1A1816]">
+              Panel Operasional
+            </a>
+            <a href="/dashboard" class="transition hover:text-[#1A1816]">
+              Dashboard Klien
+            </a>
+            <a href="/" class="transition hover:text-[#1A1816]">
+              Katalog Publik
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-4">
+          <div class="hidden text-right md:block">
+            <p class="text-xs font-semibold text-[#1A1816]">{user.name}</p>
+            <p class="text-[11px] text-[#6B6257]">{user.email}</p>
+          </div>
+
+          <button
+            id="btn-admin-logout"
+            type="button"
+            class="hidden min-h-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-4 text-xs font-medium text-[#1A1816] transition hover:border-[#B5935B] hover:bg-[#F3EDE2] md:inline-flex"
+          >
+            Keluar
+          </button>
+
+          <button
+            id="btn-admin-mobile-menu"
+            type="button"
+            aria-label="Buka menu navigasi admin"
+            aria-expanded="false"
+            aria-controls="admin-mobile-drawer"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#E6DDD0] bg-white text-[#1A1816] transition hover:border-[#B5935B] md:hidden"
+          >
+            <svg
+              class="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.6"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 7h16M4 12h16M4 17h16"
+              ></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="admin-mobile-drawer"
+        class="hidden border-t border-[#E6DDD0] bg-[#FAF7F2] px-5 py-4 md:hidden"
+      >
+        <div class="flex flex-col gap-2">
+          <div class="mb-2 border-b border-[#E6DDD0] pb-3">
+            <p class="text-xs font-semibold text-[#1A1816]">{user.name}</p>
+            <p class="text-[11px] text-[#6B6257]">{user.email}</p>
+          </div>
+          <a
+            href="/admin"
+            class="flex min-h-[44px] items-center rounded-xl bg-[#F3EDE2] px-3 text-sm font-semibold text-[#1A1816]"
+          >
+            Panel Operasional
+          </a>
+          <a
+            href="/dashboard"
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Dashboard Klien
+          </a>
+          <a
+            href="/"
+            class="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#1A1816] transition hover:bg-[#F3EDE2]"
+          >
+            Katalog Publik
+          </a>
+          <button
+            id="btn-admin-logout-mobile"
+            type="button"
+            class="mt-1 flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#E6DDD0] bg-white px-4 text-xs font-semibold text-[#1A1816] transition hover:border-[#B5935B]"
+          >
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <slot />
+
+    <script is:inline>
+      (function () {
+        function doLogout() {
+          fetch("/api/auth/logout", { method: "POST" })
+            .catch(function () {})
+            .finally(function () {
+              window.location.href = "/login";
+            });
+        }
+
+        const btn = document.getElementById("btn-admin-logout");
+        if (btn) btn.addEventListener("click", doLogout);
+
+        const btnMobile = document.getElementById("btn-admin-logout-mobile");
+        if (btnMobile) btnMobile.addEventListener("click", doLogout);
+
+        const toggle = document.getElementById("btn-admin-mobile-menu");
+        const drawer = document.getElementById("admin-mobile-drawer");
+        if (toggle && drawer) {
+          toggle.addEventListener("click", function () {
+            const isOpen = !drawer.classList.contains("hidden");
+            drawer.classList.toggle("hidden", isOpen);
+            toggle.setAttribute("aria-expanded", String(!isOpen));
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

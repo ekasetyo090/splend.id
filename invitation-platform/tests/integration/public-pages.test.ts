@@ -17,6 +17,9 @@ async function seedInvitation(options: {
   status: "draft" | "published" | "expired" | "archived";
   expiresAt?: string | null;
   openingQuote?: string;
+  themePreset?: "classic" | "honey-amber" | "oat-pearl";
+  themeMode?: "light" | "dark";
+  musicUrl?: string;
 }) {
   const db = createDb(env.DB);
   const now = new Date().toISOString();
@@ -25,6 +28,15 @@ async function seedInvitation(options: {
   );
   if (options.openingQuote !== undefined) {
     baseData.meta.openingQuote = options.openingQuote;
+  }
+  if (options.musicUrl !== undefined) {
+    baseData.meta.musicUrl = options.musicUrl;
+  }
+  if (options.themePreset !== undefined) {
+    baseData.settings.themePreset = options.themePreset;
+  }
+  if (options.themeMode !== undefined) {
+    baseData.settings.themeMode = options.themeMode;
   }
 
   await db.insert(invitations).values({
@@ -81,6 +93,10 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       expect(html).toContain(def.dummyData.couple.groom.nickName);
       expect(html).toContain("Budi &amp; Keluarga");
       expect(html).toContain(`/templates/${templateId}/css/`);
+      expect(html).toContain('/templates/shared/runtime.js');
+      expect(html).not.toContain("client-config.js");
+      expect(html).not.toContain("/js/app.js");
+      expect(html).not.toContain('id="bg-music"');
       expect(html).toContain('<meta property="og:title"');
       expect(html).toContain('<meta property="og:image"');
     }
@@ -251,5 +267,36 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       "plan-6m",
       "plan-12m",
     ]);
+  });
+
+  it("renders themePreset, themeMode, and musicUrl from D1 data without legacy client-config.js", async () => {
+    await seedInvitation({
+      id: "inv-theme-music-1",
+      userId: testUserId,
+      slug: "tema-dan-musik-d1",
+      templateId: "scrapbook-v2",
+      status: "published",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      themePreset: "honey-amber",
+      themeMode: "dark",
+      musicUrl: "https://cdn.example.com/audio/wedding-song.mp3",
+    });
+
+    const container = await AstroContainer.create();
+    const response = await container.renderToResponse(PublicInvitationPage, {
+      request: new Request("https://test.example.com/u/tema-dan-musik-d1"),
+      params: { slug: "tema-dan-musik-d1" },
+    });
+
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('data-color-theme="honey-amber"');
+    expect(html).toContain('data-default-theme="honey-amber"');
+    expect(html).toContain('data-default-mode="dark"');
+    expect(html).toContain('id="bg-music"');
+    expect(html).toContain("https://cdn.example.com/audio/wedding-song.mp3");
+    expect(html).toContain('id="btn-music-toggle"');
+    expect(html).not.toContain("client-config.js");
+    expect(html).not.toContain("/js/app.js");
   });
 });

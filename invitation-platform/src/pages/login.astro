@@ -4,12 +4,17 @@ import LoginForm from "@/components/auth/LoginForm";
 import type { AppEnv } from "@/services/config/env";
 import "../styles/global.css";
 
+const rawRedirect = Astro.url.searchParams.get("redirect") || "/dashboard";
+const redirectTo =
+  rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+    ? rawRedirect
+    : "/dashboard";
+
 if (Astro.locals.user) {
-  return Astro.redirect("/dashboard");
+  return Astro.redirect(redirectTo);
 }
 
 const runtimeEnv = env as AppEnv;
-const redirectTo = Astro.url.searchParams.get("redirect") || "/dashboard";
 const turnstileSiteKey =
   runtimeEnv.PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA";
 ---

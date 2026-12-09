@@ -1,5 +1,10 @@
-import type { EventItemData, InvitationData } from "@/core/schemas/invitation";
-import type { TemplateId } from "../registry";
+import {
+  THEME_PRESET_IDS,
+  type EventItemData,
+  type InvitationData,
+  type ThemePresetId,
+} from "@/core/schemas/invitation";
+import { TEMPLATE_REGISTRY, type TemplateId } from "../registry";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -61,6 +66,28 @@ const BANK_LOGO_MAP: Record<string, string> = {
   "PERMATA BANK": "permata.svg",
   QRIS: "qris.svg",
 };
+
+export function resolveThemeConfig(
+  templateId: TemplateId,
+  data: InvitationData,
+): {
+  themePreset: ThemePresetId;
+  themeMode: "light" | "dark";
+} {
+  const reg = TEMPLATE_REGISTRY[templateId];
+  const fallbackTheme: ThemePresetId = (
+    THEME_PRESET_IDS as readonly string[]
+  ).includes(reg.defaultTheme)
+    ? (reg.defaultTheme as ThemePresetId)
+    : "classic";
+  const themePreset = data.settings.themePreset ?? fallbackTheme;
+  const themeMode = data.settings.themeMode ?? reg.defaultMode;
+
+  return {
+    themePreset,
+    themeMode,
+  };
+}
 
 export function sanitizeDisplayUrl(url: string | undefined): string | null {
   if (!url) return null;

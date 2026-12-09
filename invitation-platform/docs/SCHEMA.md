@@ -206,6 +206,21 @@ export const InvitationDataSchema = z.object({
     shippingAddress: z.string().max(300).optional(),
   }),
   settings: z.object({
+    themePreset: z.enum([
+      "classic",
+      "oat-pearl",
+      "matcha-linen",
+      "blue-aura",
+      "persimmon-clay",
+      "jade-mineral",
+      "velvet-plum",
+      "mocha-suede",
+      "lilac-haze",
+      "ballet-blush",
+      "chrome-slate",
+      "honey-amber",
+    ]).optional(),
+    themeMode: z.enum(["light", "dark"]).optional(),
     rsvpEnabled: z.boolean().default(true),
     showWishes: z.boolean().default(true),
     whatsappMessageTemplate: z.string().max(1000).default(

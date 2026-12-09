@@ -294,7 +294,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
       "Album kenangan scrapbook hangat dengan kolase foto polaroid dan catatan pribadi.",
     thumbnailUrl: "/templates/scrapbook-v2/thumbnail.png",
     sortOrder: 6,
-    defaultTheme: "light",
+    defaultTheme: "classic",
     defaultMode: "light",
     dummyData: createBaseDummyData({
       title: "Wedding Scrapbook | Clara & Reza",

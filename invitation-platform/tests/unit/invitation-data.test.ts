@@ -110,6 +110,35 @@ describe("InvitationDataSchema", () => {
 
     const emptyEvents = createValidInvitationData();
     emptyEvents.events = [];
+    expect(emptyEvents.events.length).toBe(0);
     expect(InvitationDataSchema.safeParse(emptyEvents).success).toBe(false);
+  });
+
+  it("validates optional themePreset and themeMode in settings", () => {
+    const validPreset = {
+      ...createValidInvitationData(),
+      settings: {
+        themePreset: "honey-amber",
+        themeMode: "dark",
+        rsvpEnabled: true,
+        showWishes: true,
+      },
+    };
+    const parsedValid = InvitationDataSchema.safeParse(validPreset);
+    expect(parsedValid.success).toBe(true);
+    if (parsedValid.success) {
+      expect(parsedValid.data.settings.themePreset).toBe("honey-amber");
+      expect(parsedValid.data.settings.themeMode).toBe("dark");
+    }
+
+    const invalidPreset = {
+      ...createValidInvitationData(),
+      settings: {
+        themePreset: "unknown-theme",
+        rsvpEnabled: true,
+        showWishes: true,
+      },
+    };
+    expect(InvitationDataSchema.safeParse(invalidPreset).success).toBe(false);
   });
 });

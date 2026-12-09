@@ -12,10 +12,12 @@ import {
   getCouplePairName,
   getDisplayGuestName,
   resolveTemplateMedia,
+  resolveThemeConfig,
   sanitizeExternalHttpsUrl,
 } from "../shared/helpers";
 import GiftCardsList from "../shared/GiftCardsList.astro";
 import LightboxToast from "../shared/LightboxToast.astro";
+import MusicPlayer from "../shared/MusicPlayer.astro";
 import PreviewBanner from "../shared/PreviewBanner.astro";
 import SocialLinks from "../shared/SocialLinks.astro";
 import TemplateHeadMeta from "../shared/TemplateHeadMeta.astro";
@@ -47,6 +49,7 @@ const boardingTime = primaryEvent
   : "08:00";
 const countdownTarget = getCountdownTargetIso(primaryEvent);
 const media = resolveTemplateMedia(templateId, data);
+const theme = resolveThemeConfig(templateId, data);
 const og = buildOpenGraphMeta(data, templateId, Astro.url.origin);
 const originCity = primaryEvent?.address.split(",").pop()?.trim() || "Jakarta";
 const brideMrz = buildPassportMrz(
@@ -68,10 +71,11 @@ const groomMrz = buildPassportMrz(
 <!doctype html>
 <html
   lang="id"
-  data-theme="classic"
-  data-mode="light"
-  data-default-theme="classic"
-  data-default-mode="light"
+  data-theme={theme.themePreset}
+  data-color-theme={theme.themePreset}
+  data-mode={theme.themeMode}
+  data-default-theme={theme.themePreset}
+  data-default-mode={theme.themeMode}
 >
   <head>
     <TemplateHeadMeta
@@ -525,6 +529,7 @@ const groomMrz = buildPassportMrz(
       </nav>
     </div>
 
+    <MusicPlayer musicUrl={data.meta.musicUrl} />
     <LightboxToast />
   </body>
 </html>
