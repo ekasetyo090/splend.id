@@ -1,0 +1,449 @@
+---
+import {
+  buildOpenGraphMeta,
+  formatDateCompact,
+  formatDateIndoFull,
+  formatDateIndoLong,
+  formatDateShort,
+  getCountdownTargetIso,
+  getCouplePairName,
+  getDisplayGuestName,
+  resolveTemplateMedia,
+  sanitizeExternalHttpsUrl,
+} from "../shared/helpers";
+import GiftCardsList from "../shared/GiftCardsList.astro";
+import LightboxToast from "../shared/LightboxToast.astro";
+import PreviewBanner from "../shared/PreviewBanner.astro";
+import SocialLinks from "../shared/SocialLinks.astro";
+import TemplateHeadMeta from "../shared/TemplateHeadMeta.astro";
+import type { TemplateRenderProps } from "../shared/types";
+
+export type Props = TemplateRenderProps;
+
+const { data, guestName, isPreview = false } = Astro.props;
+const templateId = "airmail-to-forever" as const;
+const pairName = getCouplePairName(data);
+const displayGuest = getDisplayGuestName(guestName);
+const primaryEvent = data.events[0];
+const eventDateLong = primaryEvent
+  ? formatDateIndoLong(primaryEvent.dateIso)
+  : "";
+const eventDateCompact = primaryEvent
+  ? formatDateCompact(primaryEvent.dateIso)
+  : "";
+const eventDateShort = primaryEvent
+  ? formatDateShort(primaryEvent.dateIso)
+  : "01.12.26";
+const countdownTarget = getCountdownTargetIso(primaryEvent);
+const media = resolveTemplateMedia(templateId, data);
+const og = buildOpenGraphMeta(data, templateId, Astro.url.origin);
+const originCity = primaryEvent?.address.split(",").pop()?.trim() || "Jakarta";
+---
+
+<!doctype html>
+<html
+  lang="id"
+  data-theme="classic"
+  data-mode="light"
+  data-default-theme="classic"
+  data-default-mode="light"
+  style={`--stamp-postmark: "POSTMARK\\A ${eventDateShort}"; --stamp-forever: "FOREVER • ${eventDateShort}";`}
+>
+  <head>
+    <TemplateHeadMeta
+      title={og.title}
+      description={og.description}
+      imageUrl={og.imageUrl}
+      fontsHref="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap"
+      stylesheets={[
+        "/templates/airmail-to-forever/css/style.css",
+        "/templates/airmail-to-forever/css/themes.css",
+        "/templates/airmail-to-forever/css/custom-theme.css",
+      ]}
+    />
+  </head>
+  <body>
+    <PreviewBanner isPreview={isPreview} />
+
+    <!-- COVER / AIRMAIL COVER -->
+    <div id="cover-overlay" class="cover-overlay">
+      <div
+        class="cover-bg"
+        id="cover-bg"
+        style={`background-image: url('${media.coverImage}');`}
+      >
+      </div>
+      <div class="cover-paper-tint"></div>
+      <div class="cover-content">
+        <svg class="airmail-ornament airmail-plane-cover" viewBox="0 0 120 48" aria-hidden="true">
+          <path d="M4 38 Q42 36 74 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <path d="M78 22 L114 10 L96 34 L88 26 L106 14 L84 24 Z" fill="currentColor"/>
+        </svg>
+        <svg class="airmail-flower airmail-flower-cover-tl" viewBox="0 0 64 80" aria-hidden="true">
+          <path class="flower-stem" d="M32 30 Q30 52 34 74" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+          <path class="flower-leaf" d="M31 52 Q18 46 16 56 Q24 60 31 54 Z"/>
+          <path class="flower-leaf" d="M33 60 Q46 52 48 62 Q40 66 33 62 Z"/>
+          <g transform="translate(32,26)">
+            <ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(0)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(72)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(144)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(216)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="4.5" class="flower-center"/>
+          </g>
+        </svg>
+        <svg class="airmail-flower airmail-flower-cover-br" viewBox="0 0 64 80" aria-hidden="true">
+          <path class="flower-stem" d="M32 30 Q30 52 34 74" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+          <path class="flower-leaf" d="M31 52 Q18 46 16 56 Q24 60 31 54 Z"/>
+          <path class="flower-leaf" d="M33 60 Q46 52 48 62 Q40 66 33 62 Z"/>
+          <g transform="translate(32,26)">
+            <ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(0)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(72)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(144)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(216)"/><ellipse cx="0" cy="-12" rx="6.5" ry="11" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="4.5" class="flower-center"/>
+          </g>
+        </svg>
+
+        <div class="cover-polaroid">
+          <div class="washi-tape washi-top-center"></div>
+          <div class="cover-polaroid-img">
+            <img id="cover-avatar" src={media.coverImage} alt={pairName} />
+          </div>
+          <p class="cover-polaroid-caption" id="cover-date">{eventDateLong}</p>
+        </div>
+
+        <div class="cover-main">
+          <p class="cover-subtitle">AIRMAIL TO FOREVER &bull; SPECIAL DELIVERY</p>
+          <h1 class="cover-title" id="cover-couple-name">{pairName}</h1>
+          <div class="cover-guest-box">
+            <p class="guest-label">Kepada Yth. Bapak/Ibu/Saudara/i:</p>
+            <h2 class="guest-name" id="guest-name">{displayGuest}</h2>
+          </div>
+          <button type="button" id="btn-open-invitation" class="btn-scrapbook-open">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Buka Undangan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="main-app" class="app-shell hidden" data-reveal-scroll="true">
+      <header class="scrapbook-topbar">
+        <div class="scrapbook-brand">
+          <span class="scrapbook-logo-text">Airmail to Forever</span>
+        </div>
+        <div class="scrapbook-topbar-actions">
+          <a href="#rsvp-section" class="icon-btn" title="RSVP & Ucapan" aria-label="RSVP & Ucapan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </a>
+          <a href="#gift-section" class="icon-btn" title="Tanda Kasih" aria-label="Tanda Kasih">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section class="scrapbook-intro" id="profile-bio-section">
+        <div class="intro-paper-card">
+          <svg class="airmail-flower airmail-flower-card-bl" viewBox="0 0 64 64" aria-hidden="true">
+            <g transform="translate(32,32)">
+              <ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(0)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(72)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(144)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(216)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="5" class="flower-center"/>
+            </g>
+          </svg>
+          <div class="washi-tape washi-top-left"></div>
+          <div class="washi-tape washi-top-right"></div>
+          <div class="intro-top">
+            <div class="intro-polaroid-mini">
+              <img id="profile-avatar" src={media.profileAvatar} alt={pairName} />
+            </div>
+            <div class="intro-meta">
+              <span class="stamp-badge">AIRMAIL &bull; {eventDateCompact}</span>
+              <h2 class="bio-name" id="bio-couple-name">{pairName}</h2>
+              <p class="bio-text" id="bio-text">{eventDateLong} • {originCity}</p>
+            </div>
+          </div>
+          <div class="intro-actions">
+            <a href="#rsvp-section" class="btn-scrapbook-primary">Konfirmasi Hadir</a>
+            <a href="#gift-section" class="btn-scrapbook-secondary">Tanda Kasih</a>
+          </div>
+        </div>
+      </section>
+
+      <nav class="chapters-bar" aria-label="Daftar Isi">
+        <a href="#hero-post" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-1" src={media.navThumbs[0]} alt="Save The Date" /></div>
+          <span>Save Date</span>
+        </a>
+        <a href="#couple-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-2" src={media.navThumbs[1]} alt="Mempelai" /></div>
+          <span>Mempelai</span>
+        </a>
+        <a href="#story-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-3" src={media.navThumbs[2]} alt="Story" /></div>
+          <span>Story</span>
+        </a>
+        <a href="#event-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-4" src={media.navThumbs[3]} alt="Acara" /></div>
+          <span>Acara</span>
+        </a>
+        <a href="#gallery-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-5" src={media.navThumbs[4]} alt="Galeri" /></div>
+          <span>Galeri</span>
+        </a>
+        <a href="#rsvp-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-6" src={media.navThumbs[5]} alt="RSVP" /></div>
+          <span>RSVP</span>
+        </a>
+      </nav>
+
+      <main class="scrapbook-pages">
+        <article id="hero-post" class="scrapbook-card hero-card">
+          <div class="washi-tape washi-top-center"></div>
+          <div class="polaroid-frame">
+            <div class="polaroid-media">
+              <img id="hero-photo" src={media.coverImage} alt={pairName} class="polaroid-image" />
+              <div class="hero-overlay-badge">VIA AIRMAIL</div>
+            </div>
+            <div class="polaroid-caption">
+              <p class="handwritten-note" id="hero-date-loc">{eventDateLong} • {originCity}</p>
+              <p class="scrapbook-body-text">Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami.</p>
+            </div>
+          </div>
+        </article>
+
+        {
+          data.meta.openingQuote && (
+            <article class="scrapbook-card quote-card-wrap">
+              <div class="washi-tape washi-top-left"></div>
+              <div class="quote-card">
+                <p class="quote-translation" id="quote-translation">"{data.meta.openingQuote}"</p>
+              </div>
+            </article>
+          )
+        }
+
+        <article id="couple-section" class="scrapbook-card">
+          <svg class="airmail-flower airmail-flower-card-tr" viewBox="0 0 64 64" aria-hidden="true">
+            <g transform="translate(32,32)">
+              <ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(0)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(72)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(144)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(216)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="5" class="flower-center"/>
+            </g>
+          </svg>
+          <div class="section-heading">
+            <span class="section-kicker">Dispatch I</span>
+            <h2 class="section-title">Mempelai</h2>
+            <p class="section-subtitle">Bride &amp; Groom</p>
+          </div>
+
+          <div class="couple-cards">
+            <div class="couple-profile-card">
+              <div class="washi-tape washi-mini"></div>
+              <div class="couple-avatar-lg">
+                <img id="bride-photo" src={media.bridePhoto} alt={data.couple.bride.fullName} />
+              </div>
+              <div class="couple-info">
+                <span class="couple-role">The Bride</span>
+                <h3 id="bride-name">{data.couple.bride.fullName}</h3>
+                <p class="couple-parents" id="bride-parents">{data.couple.bride.parentsInfo}</p>
+                <SocialLinks instagram={data.couple.bride.instagram} id="bride-sosmed" />
+              </div>
+            </div>
+
+            <div class="couple-divider">&amp;</div>
+
+            <div class="couple-profile-card">
+              <div class="washi-tape washi-mini"></div>
+              <div class="couple-avatar-lg">
+                <img id="groom-photo" src={media.groomPhoto} alt={data.couple.groom.fullName} />
+              </div>
+              <div class="couple-info">
+                <span class="couple-role">The Groom</span>
+                <h3 id="groom-name">{data.couple.groom.fullName}</h3>
+                <p class="couple-parents" id="groom-parents">{data.couple.groom.parentsInfo}</p>
+                <SocialLinks instagram={data.couple.groom.instagram} id="groom-sosmed" />
+              </div>
+            </div>
+          </div>
+        </article>
+
+        {
+          data.stories.length > 0 && (
+            <article id="story-section" class="scrapbook-card">
+              <svg class="airmail-ornament airmail-compass-card" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/>
+                <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <polygon points="32,12 37,32 32,29 27,32" fill="currentColor"/>
+                <polygon points="32,52 37,32 32,35 27,32" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <div class="section-heading">
+                <span class="section-kicker">Dispatch II</span>
+                <h2 class="section-title">Our Love Story</h2>
+                <p class="section-subtitle">Geser untuk membaca kenangan kami &rarr;</p>
+              </div>
+              <div class="story-carousel" id="story-carousel">
+                {data.stories.map((story, idx) => (
+                  <div class="story-slide">
+                    <img src={media.storyPhotos[idx]} alt={story.title} loading="lazy" />
+                    <div class="story-slide-body">
+                      <span class="story-badge">{story.title}</span>
+                      <p class="story-date">{story.year}</p>
+                      <p class="story-text">{story.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </article>
+          )
+        }
+
+        <article id="event-section" class="scrapbook-card">
+          <svg class="airmail-flower airmail-flower-card-bl" viewBox="0 0 64 64" aria-hidden="true">
+            <g transform="translate(32,32)">
+              <ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(0)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(72)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(144)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(216)"/><ellipse cx="0" cy="-14" rx="7" ry="12" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="5" class="flower-center"/>
+            </g>
+          </svg>
+          <div class="washi-tape washi-top-right"></div>
+          <div class="section-heading">
+            <span class="section-kicker">Dispatch III</span>
+            <h2 class="section-title">Jadwal Acara</h2>
+            <p class="section-subtitle" id="event-main-date">{eventDateLong}</p>
+          </div>
+
+          <div class="countdown-box" data-countdown-target={countdownTarget}>
+            <div class="cd-item"><span id="cd-days">00</span><small>Hari</small></div>
+            <div class="cd-item"><span id="cd-hours">00</span><small>Jam</small></div>
+            <div class="cd-item"><span id="cd-mins">00</span><small>Menit</small></div>
+            <div class="cd-item"><span id="cd-secs">00</span><small>Detik</small></div>
+          </div>
+
+          <div class="events-list" id="events-list">
+            {
+              data.events.map((ev) => {
+                const mapsHref = sanitizeExternalHttpsUrl(ev.mapsUrl);
+                return (
+                  <div class="event-card">
+                    <h4>{ev.title}</h4>
+                    <p class="event-meta">📅 {formatDateIndoFull(ev.dateIso)}</p>
+                    <p class="event-meta">⏰ {ev.startTime}{ev.endTime ? ` - ${ev.endTime}` : ""}</p>
+                    <p class="event-meta">📍 <strong>{ev.venueName}</strong> — {ev.address}</p>
+                    {mapsHref && (
+                      <a href={mapsHref} target="_blank" rel="noopener noreferrer" class="btn-maps">
+                        Buka Google Maps
+                      </a>
+                    )}
+                  </div>
+                );
+              })
+            }
+          </div>
+        </article>
+
+        <article id="gallery-section" class="scrapbook-card">
+          <div class="section-heading">
+            <span class="section-kicker">Dispatch IV</span>
+            <h2 class="section-title">Galeri Foto</h2>
+            <p class="section-subtitle">Moments Together</p>
+          </div>
+          <div class="scrapbook-gallery" id="gallery-grid">
+            {
+              media.galleryImages.map((imgUrl, idx) => (
+                <div class="gallery-item">
+                  <img
+                    src={imgUrl}
+                    alt={`Galeri Foto • #${idx + 1}`}
+                    data-title={`Galeri Foto • #${idx + 1}`}
+                    data-caption="Moments Together"
+                    loading="lazy"
+                  />
+                </div>
+              ))
+            }
+          </div>
+        </article>
+
+        {
+          (data.settings.rsvpEnabled || data.settings.showWishes) && (
+            <article id="rsvp-section" class="scrapbook-card">
+              <svg class="airmail-ornament airmail-envelope-card" viewBox="0 0 64 48" aria-hidden="true">
+                <rect x="4" y="6" width="56" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+                <polyline points="4,8 32,27 60,8" fill="none" stroke="currentColor" stroke-width="2"/>
+              </svg>
+              <div class="washi-tape washi-top-left"></div>
+              <div class="section-heading">
+                <span class="section-kicker">Guestbook</span>
+                <h2 class="section-title">RSVP &amp; Ucapan</h2>
+                <p class="section-subtitle">Konfirmasi Kehadiran &amp; Doa Restu</p>
+              </div>
+
+              {data.settings.rsvpEnabled && (
+                <form id="rsvp-form" class="rsvp-form" data-preview={isPreview ? "true" : "false"}>
+                  <input type="text" id="rsvp-name" placeholder="Nama Lengkap" maxlength="100" required />
+                  <select id="rsvp-status" required>
+                    <option value="hadir">Hadir</option>
+                    <option value="ragu">Masih Ragu</option>
+                    <option value="tidak_hadir">Tidak Hadir</option>
+                  </select>
+                  <input type="number" id="rsvp-guests" min="1" max="10" value="1" placeholder="Jumlah Tamu" />
+                  <textarea id="rsvp-message" rows="2" maxlength="500" placeholder="Tulis ucapan & doa untuk mempelai..." required></textarea>
+                  <button type="submit" class="btn-scrapbook-primary">Kirim Ucapan</button>
+                </form>
+              )}
+
+              {data.settings.showWishes && <div class="comments-list" id="wishes-list"></div>}
+            </article>
+          )
+        }
+
+        {
+          data.gifts.enabled && (
+            <article id="gift-section" class="scrapbook-card">
+              <div class="section-heading">
+                <span class="section-kicker">Keepsake</span>
+                <h2 class="section-title">Tanda Kasih</h2>
+                <p class="section-subtitle">Wedding Gift</p>
+              </div>
+              <p class="gift-intro">Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika ingin memberikan tanda kasih, dapat melalui:</p>
+              <GiftCardsList templateId={templateId} accounts={data.gifts.accounts} />
+              {data.gifts.shippingAddress && (
+                <div class="gift-address" id="gift-address">
+                  <strong>Kirim Kado Fisik:</strong><br />
+                  Penerima: {pairName}<br />
+                  {data.gifts.shippingAddress}
+                </div>
+              )}
+            </article>
+          )
+        }
+      </main>
+
+      <footer class="scrapbook-footer" id="credit-branding">
+        <div class="credit-box">
+          <p class="credit-tagline">Sent with Love &bull; Airmail to Forever</p>
+          <p class="credit-desc" style="font-style: italic; margin-bottom: 6px;">Crafted with ❤️ for {pairName}</p>
+          <h2 class="credit-brand">Airmail to Forever</h2>
+        </div>
+      </footer>
+
+      <nav class="scrapbook-bottom-nav" aria-label="Bottom Navigation">
+        <a href="#hero-post" class="nav-item active" aria-label="Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.1l9 7.4V21a1 1 0 0 1-1 1h-6v-6h-4v6H4a1 1 0 0 1-1-1V9.5l9-7.4z"/></svg>
+          <span>Home</span>
+        </a>
+        <a href="#gallery-section" class="nav-item" aria-label="Gallery">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Galeri</span>
+        </a>
+        <a href="#story-section" class="nav-item" aria-label="Story">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Story</span>
+        </a>
+        <a href="#gift-section" class="nav-item" aria-label="Gift">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+          <span>Gift</span>
+        </a>
+        <a href="#rsvp-section" class="nav-item" aria-label="RSVP">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>RSVP</span>
+        </a>
+      </nav>
+    </div>
+
+    <LightboxToast />
+  </body>
+</html>

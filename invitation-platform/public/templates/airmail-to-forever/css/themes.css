@@ -1,0 +1,74 @@
+/* ==========================================================================
+   MODULAR THEME SYSTEM — LIGHT & DARK MODE
+   Atribut: [data-theme="<nama>"][data-mode="light|dark"], [data-color-theme="<nama>"][data-mode="light|dark"] pada <html>
+   ========================================================================== */
+
+/* Semantic Mapping Layer (menghubungkan variabel standar ke style.css) */
+:root,
+[data-theme][data-mode] {
+    --bg-paper: var(--bg-primary);
+    --bg-paper-alt: var(--bg-secondary);
+    --bg-card: var(--surface);
+    --bg-note: var(--bg-secondary);
+    --bg-bar: var(--surface);
+    --border-paper: var(--border);
+    --border-subtle: var(--border);
+    --accent-terracotta: var(--accent);
+    --accent-sage: var(--text-primary);
+    --accent-gold: var(--accent-soft);
+}
+
+/* 1. CLASSIC (Default Template: The Wedding Times x Vogue) */
+[data-theme="classic"][data-mode="light"], [data-color-theme="classic"][data-mode="light"] {
+    --bg-primary: #f6f2ea;
+    --bg-secondary: #eae3d5;
+    --surface: #fcfbf7;
+    --text-primary: #1a1816;
+    --text-secondary: #666058;
+    --accent: #7d2027;
+    --accent-soft: #a68653;
+    --border: #1a1816;
+    --btn-bg: #1a1816;
+    --btn-text: #f6f2ea;
+}
+[data-theme="classic"][data-mode="dark"], [data-color-theme="classic"][data-mode="dark"] {
+    --bg-primary: #141210;
+    --bg-secondary: #1d1a17;
+    --surface: #221f1b;
+    --text-primary: #f6f2ea;
+    --text-secondary: #b5aea4;
+    --accent: #b83b44;
+    --accent-soft: #c9a66b;
+    --border: #d9d1c3;
+    --btn-bg: #f6f2ea;
+    --btn-text: #141210;
+}
+
+/* Explicit Component Overrides with Safe Fallbacks */
+.stamp-badge,
+.hero-overlay-badge,
+.cover-issue-badge {
+    background: var(--accent, #7d2027) !important;
+    color: #ffffff !important;
+}
+
+.btn-scrapbook-open,
+.btn-scrapbook-primary {
+    background: var(--btn-bg, #1a1816) !important;
+    color: var(--btn-text, #f6f2ea) !important;
+    border: 1px solid var(--btn-bg, #1a1816) !important;
+}
+
+/* Dresscode Swatch Border follows Theme */
+.dresscode-swatch,
+.swatch-circle {
+    border-color: var(--border) !important;
+}
+
+/* WhatsApp Button follows Theme */
+.gift-wa-wrap a {
+    background: var(--btn-bg, #1a1816) !important;
+    color: var(--btn-text, #f6f2ea) !important;
+    border: 1px solid var(--btn-bg, #1a1816) !important;
+    border-radius: 0 !important;
+}

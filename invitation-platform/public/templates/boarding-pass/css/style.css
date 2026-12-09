@@ -1,0 +1,3401 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-paper-alt);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+}
+
+body {
+    min-height: 100vh;
+    background-color: var(--bg-paper-alt);
+    background-image: radial-gradient(rgba(117, 101, 88, 0.12) 1px, transparent 1px);
+    background-size: 22px 22px;
+    overflow-x: hidden;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ==========================================
+   WASHI TAPE DECORATIONS
+   ========================================== */
+.washi-tape {
+    position: absolute;
+    width: 88px;
+    height: 24px;
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--washi-beige),
+        var(--washi-beige) 8px,
+        rgba(255, 253, 249, 0.35) 8px,
+        rgba(255, 253, 249, 0.35) 16px
+    );
+    box-shadow: 0 2px 5px rgba(59, 47, 38, 0.12);
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0.9;
+}
+
+.washi-top-center {
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+}
+
+.washi-top-left {
+    top: -10px;
+    left: 18px;
+    transform: rotate(-8deg);
+    background: var(--washi-sage);
+}
+
+.washi-top-right {
+    top: -10px;
+    right: 18px;
+    transform: rotate(7deg);
+}
+
+.washi-mini {
+    top: -10px;
+    left: 50%;
+    width: 64px;
+    height: 18px;
+    transform: translateX(-50%) rotate(2deg);
+}
+
+/* ==========================================
+   1. COVER / SCRAPBOOK JOURNAL COVER
+   ========================================== */
+.cover-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #2f251e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+
+.cover-overlay.closing {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cover-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(8px) sepia(22%) brightness(0.55);
+    transform: scale(1.08);
+    transition: background-image 0.8s ease;
+}
+
+.cover-paper-tint {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(245, 239, 230, 0.14) 0%, rgba(36, 28, 22, 0.82) 100%);
+}
+
+.cover-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    padding: 32px 24px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    text-align: center;
+    color: #fffdf9;
+}
+
+.cover-polaroid {
+    position: relative;
+    background: var(--bg-card);
+    padding: 12px 12px 22px;
+    border-radius: 3px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+    transform: rotate(-2.5deg);
+    width: 220px;
+}
+
+.cover-polaroid-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #e8dfd2;
+}
+
+.cover-polaroid-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.cover-polaroid-caption {
+    font-family: var(--font-hand);
+    color: var(--text-primary);
+    font-size: 22px;
+    margin-top: 10px;
+    line-height: 1;
+}
+
+.cover-main {
+    width: 100%;
+    max-width: 340px;
+}
+
+.cover-subtitle {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #e9dccb;
+    margin-bottom: 6px;
+}
+
+.cover-title {
+    font-family: var(--font-serif);
+    font-size: 46px;
+    font-weight: 600;
+    line-height: 1.08;
+    margin-bottom: 18px;
+    color: #fffdf9;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.cover-guest-box {
+    background: rgba(255, 253, 249, 0.14);
+    border: 1px dashed rgba(255, 253, 249, 0.4);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+}
+
+.guest-label {
+    font-size: 12px;
+    color: #efe5d8;
+    margin-bottom: 4px;
+}
+
+.guest-name {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: #fffdf9;
+}
+
+.btn-scrapbook-open {
+    width: 100%;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent-terracotta);
+    color: #fffdf9;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(184, 107, 82, 0.4);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.btn-scrapbook-open:hover {
+    background: #a35a42;
+}
+
+.btn-scrapbook-open:active {
+    transform: scale(0.98);
+}
+
+/* ==========================================
+   2. APP SHELL (RESPONSIVE JOURNAL)
+   ========================================== */
+.app-shell {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--bg-paper);
+    background-image: radial-gradient(rgba(117, 101, 88, 0.09) 1px, transparent 1px);
+    background-size: 18px 18px;
+    border-left: 1px solid var(--border-paper);
+    border-right: 1px solid var(--border-paper);
+    padding-bottom: 84px;
+    box-shadow: 0 0 40px rgba(59, 47, 38, 0.08);
+    overflow-x: hidden;
+}
+
+/* TOPBAR */
+.scrapbook-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 54px;
+    padding: 0 16px;
+    background: color-mix(in srgb, var(--bg-paper) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px dashed var(--border-paper);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.scrapbook-logo-text {
+    font-family: var(--font-hand);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.3px;
+}
+
+.scrapbook-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-paper);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.icon-btn:hover {
+    background: var(--bg-note);
+    transform: translateY(-1px);
+}
+
+/* ==========================================
+   3. INTRO PAPER NOTE
+   ========================================== */
+.scrapbook-intro {
+    padding: 20px 16px 8px;
+}
+
+.intro-paper-card {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    padding: 20px 16px 16px;
+    box-shadow: var(--shadow-paper);
+}
+
+.intro-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.intro-polaroid-mini {
+    flex-shrink: 0;
+    width: 82px;
+    background: #fff;
+    padding: 5px 5px 12px;
+    border: 1px solid var(--border-paper);
+    box-shadow: 0 4px 12px rgba(59, 47, 38, 0.12);
+    transform: rotate(-3deg);
+}
+
+.intro-polaroid-mini img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+}
+
+.intro-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.stamp-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent-terracotta);
+    border: 1px solid rgba(184, 107, 82, 0.45);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+
+.bio-name {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.15;
+    margin-bottom: 4px;
+}
+
+.bio-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.intro-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-scrapbook-primary,
+.btn-scrapbook-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.btn-scrapbook-primary {
+    background: var(--accent-terracotta);
+    color: #fffdf9;
+}
+
+.btn-scrapbook-secondary {
+    background: var(--bg-paper-alt);
+    color: var(--text-primary);
+    border: 1px solid var(--border-paper);
+}
+
+/* ==========================================
+   4. CHAPTER BOOKMARKS BAR
+   ========================================== */
+.chapters-bar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 16px 8px;
+}
+
+.chapter-tab {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--text-primary);
+}
+
+.chapter-thumb {
+    width: clamp(48px, 13vw, 84px);
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    padding: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    box-shadow: 0 3px 8px rgba(59, 47, 38, 0.1);
+    transform: rotate(-2deg);
+    transition: transform 0.2s ease;
+}
+
+.chapter-tab:nth-child(even) .chapter-thumb {
+    transform: rotate(2deg);
+}
+
+.chapter-tab:hover .chapter-thumb {
+    transform: rotate(0deg) scale(1.04);
+}
+
+.chapter-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    border-radius: 3px;
+    display: block;
+}
+
+.chapter-tab span {
+    font-family: var(--font-hand);
+    font-size: clamp(14px, 3.2vw, 22px);
+    color: var(--text-secondary);
+}
+
+/* ==========================================
+   5. SCRAPBOOK PAGES & CARDS
+   ========================================== */
+.scrapbook-pages {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 10px 16px 20px;
+}
+
+.scrapbook-card {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    padding: 20px 16px;
+    box-shadow: var(--shadow-paper);
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.section-kicker {
+    display: inline-block;
+    font-family: var(--font-hand);
+    font-size: 18px;
+    color: var(--accent-terracotta);
+    margin-bottom: 2px;
+}
+
+.section-title {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.15;
+}
+
+.section-subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+}
+
+/* HERO POLAROID */
+.hero-card {
+    padding: 14px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.hero-card .washi-top-center {
+    top: 2px;
+}
+
+.polaroid-frame {
+    background: var(--bg-card);
+    padding: 12px 12px 18px;
+    border: 1px solid var(--border-paper);
+    border-radius: 4px;
+    box-shadow: var(--shadow-polaroid);
+    transform: rotate(-0.8deg);
+}
+
+.polaroid-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #e8dfd2;
+}
+
+.polaroid-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.hero-overlay-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(255, 253, 249, 0.9);
+    color: var(--accent-terracotta);
+    border: 1px solid var(--accent-terracotta);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.polaroid-caption {
+    padding-top: 14px;
+    text-align: center;
+}
+
+.handwritten-note {
+    font-family: var(--font-hand);
+    font-size: 24px;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+}
+
+.scrapbook-body-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+/* QUOTE CARD */
+.quote-card-wrap {
+    background: var(--bg-note);
+    border-style: dashed;
+}
+
+.quote-card {
+    text-align: center;
+    padding: 6px 4px;
+}
+
+.quote-arab {
+    font-family: var(--font-arab);
+    font-size: 22px;
+    line-height: 1.9;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    direction: rtl;
+}
+
+.quote-translation {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.quote-source {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-terracotta);
+}
+
+/* COUPLE CARDS */
+.couple-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.couple-profile-card {
+    position: relative;
+    background: var(--bg-note);
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    padding: 18px 14px;
+    text-align: center;
+}
+
+.couple-avatar-lg {
+    width: 150px;
+    aspect-ratio: 3 / 4;
+    margin: 0 auto 12px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid var(--border-paper);
+    box-shadow: 0 5px 14px rgba(59, 47, 38, 0.12);
+    transform: rotate(-2deg);
+    overflow: hidden;
+}
+
+.couple-avatar-lg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+.couple-role {
+    font-family: var(--font-hand);
+    font-size: 19px;
+    color: var(--accent-terracotta);
+}
+
+.couple-info h3 {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 2px 0 6px;
+}
+
+.couple-parents {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.couple-sosmed {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.couple-sosmed a.sosmed-pill {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    color: var(--accent-terracotta);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(59, 47, 38, 0.08);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.couple-sosmed a.sosmed-pill:hover {
+    background: var(--accent-terracotta);
+    color: #fffdf9;
+    transform: translateY(-2px);
+}
+
+.couple-divider {
+    text-align: center;
+    font-family: var(--font-serif);
+    font-size: 32px;
+    font-style: italic;
+    color: var(--accent-gold);
+    line-height: 1;
+}
+
+/* LOVE STORY CAROUSEL */
+.story-carousel {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+}
+
+.story-carousel::-webkit-scrollbar {
+    display: none;
+}
+
+.story-slide {
+    flex: 0 0 82%;
+    scroll-snap-align: center;
+    background: var(--bg-note);
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    padding: 10px 10px 14px;
+    box-shadow: 0 4px 12px rgba(59, 47, 38, 0.08);
+}
+
+.story-slide img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 3px;
+    margin-bottom: 10px;
+    display: block;
+}
+
+.story-badge {
+    display: inline-block;
+    font-family: var(--font-hand);
+    font-size: 17px;
+    color: var(--accent-terracotta);
+}
+
+.story-date {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+}
+
+.story-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+/* COUNTDOWN & EVENTS */
+.countdown-box {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.cd-item {
+    background: var(--bg-note);
+    border: 1px dashed var(--border-paper);
+    border-radius: 6px;
+    padding: 10px 4px;
+    text-align: center;
+}
+
+.cd-item span {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent-terracotta);
+    line-height: 1.1;
+}
+
+.cd-item small {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-card {
+    background: var(--bg-note);
+    border: 1px solid var(--border-paper);
+    border-left: 4px solid var(--accent-terracotta);
+    border-radius: 6px;
+    padding: 14px;
+}
+
+.event-card h4 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text-primary);
+}
+
+.event-meta {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.btn-maps {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 7px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-terracotta);
+    text-decoration: none;
+}
+
+/* DRESSCODE */
+.dresscode-box {
+    text-align: center;
+}
+
+.dresscode-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+
+.dresscode-swatches {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.swatch-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 72px;
+    text-align: center;
+}
+
+.swatch-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(59, 47, 38, 0.18);
+}
+
+.swatch-name {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+/* SCRAPBOOK GALLERY */
+.scrapbook-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.gallery-item {
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    padding: 6px 6px 14px;
+    border: 1px solid var(--border-paper);
+    box-shadow: 0 4px 12px rgba(59, 47, 38, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.gallery-item:nth-child(odd) {
+    transform: rotate(-1.2deg);
+}
+
+.gallery-item:nth-child(even) {
+    transform: rotate(1.2deg);
+}
+
+.gallery-item:hover {
+    transform: rotate(0deg) scale(1.02);
+}
+
+.gallery-item img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+}
+
+/* RSVP & WISHES */
+.rsvp-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.rsvp-form input,
+.rsvp-form select,
+.rsvp-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-paper);
+    border-radius: 6px;
+    background: var(--bg-note);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+}
+
+.rsvp-form input:focus,
+.rsvp-form select:focus,
+.rsvp-form textarea:focus {
+    outline: none;
+    border-color: var(--accent-terracotta);
+}
+
+.comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.comments-list::-webkit-scrollbar {
+    width: 5px;
+}
+
+.comments-list::-webkit-scrollbar-thumb {
+    background: var(--border-paper);
+    border-radius: 999px;
+}
+
+.comments-list > div,
+.wish-item {
+    background: var(--bg-note);
+    border: 1px solid var(--border-paper);
+    border-left: 3px solid var(--accent-terracotta);
+    border-radius: 8px;
+    padding: 12px 14px;
+    box-shadow: 0 2px 8px rgba(59, 47, 38, 0.05);
+}
+
+.comments-list > div > div:first-child,
+.wish-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.wish-name,
+.comments-list > div > div:first-child strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.wish-status,
+.comments-list > div > div:first-child span {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(122, 139, 116, 0.16);
+    color: var(--accent-sage);
+    white-space: nowrap;
+}
+
+.wish-message,
+.comments-list > div > p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+/* WEDDING GIFT */
+.gift-intro {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.gift-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.gift-card {
+    background: var(--bg-note);
+    border: 1px dashed var(--border-paper);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.gift-bank {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-terracotta);
+}
+
+.gift-number {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 2px 0;
+}
+
+.gift-owner {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.btn-copy {
+    padding: 7px 12px;
+    border: 1px solid var(--border-paper);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.gift-qris {
+    margin-top: 14px;
+    background: var(--bg-note);
+    border: 1px dashed var(--border-paper);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.gift-qris img {
+    max-width: 200px;
+    margin: 0 auto;
+    border-radius: 8px;
+    border: 4px solid #fff;
+    box-shadow: 0 4px 14px rgba(59, 47, 38, 0.12);
+}
+
+.gift-qris button,
+.gift-qris a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid var(--border-paper);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(59, 47, 38, 0.06);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.gift-qris button:hover,
+.gift-qris a:hover {
+    background: var(--bg-paper-alt);
+    transform: translateY(-1px);
+}
+
+.gift-address {
+    margin-top: 12px;
+    background: var(--bg-note);
+    border: 1px solid var(--border-paper);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.gift-wa-wrap {
+    margin-top: 14px;
+    text-align: center;
+}
+
+.gift-wa-wrap a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--accent-sage);
+    color: #fffdf9;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(122, 139, 116, 0.28);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.gift-wa-wrap a:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+/* FOOTER */
+.scrapbook-footer {
+    padding: 16px 16px 24px;
+}
+
+.credit-box {
+    background: var(--bg-card);
+    border: 1px dashed var(--border-paper);
+    border-radius: 6px;
+    padding: 20px 16px;
+    text-align: center;
+}
+
+.credit-tagline {
+    font-family: var(--font-hand);
+    font-size: 20px;
+    color: var(--accent-terracotta);
+    margin-bottom: 4px;
+}
+
+.credit-brand {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.credit-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+
+.credit-btn {
+    display: inline-block;
+    padding: 9px 16px;
+    background: var(--accent-terracotta);
+    color: #fffdf9;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* BOTTOM NAVIGATION */
+.scrapbook-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 960px;
+    height: 60px;
+    background: color-mix(in srgb, var(--bg-paper) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-paper);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 120;
+}
+
+.scrapbook-bottom-nav .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.scrapbook-bottom-nav .nav-item.active {
+    color: var(--accent-terracotta);
+}
+
+/* MUSIC FAB */
+.music-fab {
+    position: fixed;
+    right: 16px;
+    bottom: 74px;
+    z-index: 130;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border-paper);
+    background: var(--bg-card);
+    color: var(--accent-terracotta);
+    box-shadow: 0 4px 14px rgba(59, 47, 38, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* LIGHTBOX */
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(28, 22, 18, 0.94);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.lightbox.active {
+    display: flex;
+}
+
+.lightbox img {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 4px;
+    border: 6px solid #fffdf9;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-close,
+.lightbox-nav {
+    position: absolute;
+    background: rgba(255, 253, 249, 0.16);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.lightbox-close {
+    top: 16px;
+    right: 16px;
+}
+
+.lightbox-prev {
+    left: 12px;
+    display: none;
+}
+
+.lightbox-next {
+    right: 12px;
+    display: none;
+}
+
+.lightbox-prev.visible,
+.lightbox-next.visible {
+    display: block;
+}
+
+.lightbox-counter {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: #fff;
+    font-size: 12px;
+    display: none;
+}
+
+.lightbox-counter.visible {
+    display: block;
+}
+
+.lightbox-caption {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(28, 22, 18, 0.82);
+    backdrop-filter: blur(6px);
+    color: #fffdf9;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    max-width: 90%;
+    display: none;
+}
+
+.lightbox-caption.visible {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* TOAST */
+.toast {
+    position: fixed;
+    bottom: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text-primary);
+    color: #fffdf9;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    z-index: 99999;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* ==========================================
+   RESPONSIVE BREAKPOINTS
+   ========================================== */
+@media (min-width: 768px) {
+    .scrapbook-intro,
+    .chapters-bar,
+    .scrapbook-pages,
+    .scrapbook-footer {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+
+    .chapters-bar {
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .polaroid-frame {
+        max-width: 520px;
+        margin: 0 auto;
+    }
+
+    .couple-cards {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .story-slide {
+        flex: 0 0 46%;
+    }
+
+    .events-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .scrapbook-gallery {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .gift-cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .story-slide {
+        flex: 0 0 32%;
+    }
+
+    .scrapbook-gallery {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+
+/* ==========================================================================
+   AIRMAIL TO FOREVER ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â FULL VISUAL REDESIGN
+   Preserves all layout mechanisms, DOM hooks, dark mode & color themes.
+   ========================================================================== */
+
+:root {
+    --airmail-red: #c87d32;
+    --airmail-blue: #1e3a5f;
+    --airmail-ink: #1f2937;
+    --airmail-stripe: repeating-linear-gradient(
+        135deg,
+        var(--airmail-blue) 0 14px,
+        #fffdf9 14px 20px,
+        var(--airmail-red) 20px 30px,
+        #fffdf9 30px 36px
+    );
+}
+
+[data-mode="dark"] {
+    --airmail-red: #e39d54;
+    --airmail-blue: #6ea0d6;
+    --airmail-ink: #e8e2d9;
+}
+
+/* Clean Boarding Pass Grid Background */
+body {
+    background-image:
+        linear-gradient(to right, rgba(30, 58, 95, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 58, 95, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+
+/* Cover Overlay -> Boarding Pass Ticket (Landscape / Memanjang) */
+.cover-content {
+    background: var(--bg-card);
+    border: 2px solid var(--airmail-blue);
+    border-radius: 14px;
+    min-height: auto;
+    padding: 58px 28px 54px;
+    box-shadow: 0 24px 56px rgba(30, 58, 95, 0.26);
+    position: relative;
+    overflow: hidden;
+    width: 92%;
+    max-width: 740px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    text-align: left;
+}
+
+.cover-polaroid {
+    flex: 0 0 210px;
+}
+
+.cover-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cover-guest-box {
+    width: 100%;
+}
+
+@media (max-width: 580px) {
+    .cover-content {
+        flex-direction: column;
+        text-align: center;
+        padding: 42px 20px 26px;
+        gap: 18px;
+    }
+
+    .cover-polaroid {
+        flex: none;
+        width: 170px;
+    }
+
+    .cover-main {
+        align-items: center;
+    }
+}
+
+.cover-content::before {
+    content: "\2708  BOARDING PASS \2022  FIRST CLASS";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 38px;
+    background: var(--airmail-blue);
+    color: var(--surface);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    z-index: 2;
+}
+
+.cover-content::after {
+    content: "FLIGHT CR-0112 ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ GATE 01";
+    position: absolute;
+    top: 0;
+    right: 20px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #f6d58e;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* Cover Photo Stub (Left side of Boarding Pass) */
+.cover-polaroid {
+    margin-top: 0;
+    padding: 8px 22px 10px 8px;
+    border-right: 2px dashed var(--border-paper) !important;
+    border-radius: 10px 0 0 10px !important;
+    background: var(--bg-card);
+    transform: none;
+}
+
+.cover-subtitle {
+    letter-spacing: 0.2em;
+    color: var(--airmail-blue);
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+/* Guest Box -> Ruled Postal Address Label */
+.cover-guest-box {
+    border: 1px dashed var(--airmail-blue);
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0 26px,
+            rgba(53, 92, 125, 0.12) 26px 27px
+        ),
+        var(--bg-note);
+    border-radius: 6px;
+    padding: 12px 16px;
+}
+
+/* Open Button -> Airmail Dispatch Wax/Stamp CTA */
+.btn-scrapbook-open {
+    background: linear-gradient(135deg, var(--airmail-red), #9a3833);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 8px 20px rgba(184, 74, 69, 0.3);
+    letter-spacing: 0.06em;
+    border-radius: 999px;
+}
+
+/* Topbar with Boarding Pass Header Border */
+.scrapbook-topbar {
+    border-bottom: 2px solid var(--airmail-blue);
+    backdrop-filter: blur(10px);
+}
+
+.scrapbook-logo-text {
+    font-family: var(--font-serif) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+/* Hilangkan gaya Polaroid miring pada Intro -> Jadikan Prangko Lurus */
+.intro-polaroid-mini {
+    transform: none !important;
+    padding: 4px !important;
+    border: 2px dashed var(--airmail-blue) !important;
+    border-radius: 3px !important;
+    background: var(--bg-card) !important;
+    box-shadow: 0 0 0 3px var(--bg-card), 0 4px 12px rgba(44, 53, 64, 0.12) !important;
+}
+
+.intro-polaroid-mini img {
+    border-radius: 2px !important;
+}
+
+/* Intro Card -> Kartu Pos Airmail (bukan layout profil Instagram) */
+.intro-top {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding-top: 10px;
+    border-bottom: 1px dashed var(--border-paper);
+    padding-bottom: 16px;
+}
+
+.intro-meta {
+    flex: 1;
+    padding-right: 16px;
+    border-right: 1px dashed var(--border-paper);
+}
+
+.intro-actions {
+    display: flex;
+    justify-content: flex-start;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.intro-actions .btn-scrapbook-primary,
+.intro-actions .btn-scrapbook-secondary {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Hilangkan gaya Story Circle Instagram -> Jadikan Tab Prangko Pos */
+.chapters-bar {
+    gap: 10px;
+}
+
+.chapter-thumb {
+    border-radius: 4px !important;
+    border: 2px dashed var(--airmail-blue) !important;
+    padding: 3px !important;
+    background: var(--bg-card);
+}
+
+.chapter-thumb img {
+    border-radius: 2px !important;
+}
+.intro-paper-card,
+.scrapbook-card {
+    position: relative;
+    border-radius: 8px;
+    border: 1px solid var(--border-paper) !important;
+    border-image: none !important;
+    box-shadow: 0 10px 28px rgba(44, 53, 64, 0.08);
+    overflow: hidden;
+}
+
+.intro-paper-card::before {
+    content: "\2708  BOARDING PASS \2022  INVITATION";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 32px;
+    background: linear-gradient(90deg, var(--airmail-blue) 0%, var(--airmail-blue) 78%, var(--airmail-red) 78%, var(--airmail-red) 100%);
+    color: var(--surface);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    z-index: 1;
+}
+
+/* Hapus ornamen scrapbook (washi tape) */
+.washi-tape {
+    display: none !important;
+}
+
+/* Perbaiki kontras tipografi pada Cover agar mudah terbaca */
+.cover-content {
+    color: #232a32;
+}
+
+.cover-title {
+    color: #1c242b !important;
+    text-shadow: none !important;
+    text-transform: capitalize;
+}
+
+.bio-name,
+#bride-name,
+#groom-name {
+    text-transform: capitalize;
+}
+
+.cover-subtitle {
+    color: var(--airmail-blue) !important;
+    font-weight: 800;
+}
+
+.cover-guest-box .guest-label {
+    color: #4a5562 !important;
+    font-weight: 600;
+}
+
+.cover-guest-box .guest-name {
+    color: #1c242b !important;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.cover-polaroid-caption {
+    color: #2c3540 !important;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+}
+
+[data-mode="dark"] .cover-content,
+[data-mode="dark"] .cover-title,
+[data-mode="dark"] .cover-guest-box .guest-name,
+[data-mode="dark"] .cover-polaroid-caption {
+    color: #f5f0e6 !important;
+}
+
+[data-mode="dark"] .cover-guest-box .guest-label {
+    color: #c8c0b4 !important;
+}
+
+/* Bingkai Foto Boarding Pass pada Cover & Intro */
+.cover-polaroid,
+.intro-polaroid-mini {
+    position: relative;
+    border: 2px solid var(--border-paper) !important;
+    border-radius: 10px !important;
+    outline: none;
+    box-shadow: 0 8px 20px rgba(30, 58, 95, 0.14) !important;
+}
+
+.cover-polaroid::after {
+    content: "SEAT 12A ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ GATE 01";
+    display: block;
+    margin-top: 4px;
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--airmail-red);
+    text-align: center;
+}
+.intro-paper-card::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: auto;
+    width: auto;
+    height: 0;
+    border: none;
+    border-top: 2px dashed var(--border-paper);
+    outline: none;
+    transform: none;
+    box-shadow: none;
+    background: transparent;
+    z-index: 1;
+}
+
+.intro-paper-card {
+    background: #fcf9f0;
+    padding-top: 48px !important;
+    padding-bottom: 24px !important;
+    border-radius: 12px !important;
+    -webkit-mask-image:
+        radial-gradient(circle at 0 50%, transparent 11px, #000 11.5px),
+        radial-gradient(circle at 100% 50%, transparent 11px, #000 11.5px);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        radial-gradient(circle at 0 50%, transparent 11px, #000 11.5px),
+        radial-gradient(circle at 100% 50%, transparent 11px, #000 11.5px);
+    mask-composite: intersect;
+}
+
+.scrapbook-card {
+    border-radius: 12px !important;
+    -webkit-mask-image:
+        radial-gradient(circle at 0 44px, transparent 10px, #000 10.5px),
+        radial-gradient(circle at 100% 44px, transparent 10px, #000 10.5px);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        radial-gradient(circle at 0 44px, transparent 10px, #000 10.5px),
+        radial-gradient(circle at 100% 44px, transparent 10px, #000 10.5px);
+    mask-composite: intersect;
+}
+
+[data-mode="dark"] .intro-paper-card {
+    background: var(--bg-card);
+}
+
+/* Badge Gate Boarding Pass pada Hero & RSVP (tanpa menutupi foto) */
+.hero-card::after,
+#rsvp-section::after {
+    content: "GATE 01\A \2708  BOARDING";
+    white-space: pre;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 68px;
+    height: 54px;
+    border: 1.5px solid var(--airmail-blue);
+    border-radius: 8px;
+    background: var(--bg-note);
+    color: var(--airmail-blue);
+    font-size: 0.52rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(30, 58, 95, 0.1);
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Cap Stempel Pos Melingkar pada Polaroid Hero */
+.polaroid-frame {
+    position: relative;
+    border: 2px dashed var(--border-paper);
+    border-radius: 6px;
+    box-shadow: 0 0 0 6px var(--bg-card), 0 8px 22px rgba(44, 53, 64, 0.1);
+    padding-bottom: 36px;
+}
+
+.polaroid-frame::after {
+    content: attr(data-stamp-date);
+    position: absolute;
+    bottom: 10px;
+    right: 16px;
+    padding: 4px 10px;
+    border: 1.5px dashed var(--airmail-red);
+    border-radius: 999px;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--airmail-red);
+    transform: rotate(-4deg);
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+/* Rubber-Stamp Badges */
+.stamp-badge,
+.hero-overlay-badge {
+    border: 1.5px dashed var(--airmail-red);
+    color: var(--airmail-red);
+    background: rgba(255, 253, 249, 0.92);
+    letter-spacing: 0.14em;
+    font-weight: 700;
+    text-transform: uppercase;
+    border-radius: 4px;
+}
+
+[data-mode="dark"] .stamp-badge,
+[data-mode="dark"] .hero-overlay-badge {
+    background: rgba(39, 34, 30, 0.92);
+}
+
+/* Section Kicker -> Postmark Dispatch Pill */
+.section-kicker {
+    display: inline-block;
+    padding: 3px 12px;
+    border: 1px solid var(--airmail-blue);
+    color: var(--airmail-blue);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+/* Couple Profile Cards -> Postal ID / Passport Frame */
+.couple-profile-card {
+    border: 1px dashed var(--border-paper);
+    background: var(--bg-note);
+    border-radius: 10px;
+}
+
+/* Countdown Items -> Postal Date Stamps */
+.cd-item {
+    border: 1.5px dashed var(--airmail-blue);
+    background: var(--bg-note);
+    border-radius: 8px;
+}
+
+.cd-item span {
+    color: var(--airmail-red);
+}
+
+/* Chapter Tabs -> Postal Stamp Thumbnails */
+.chapter-thumb {
+    border: 2px dashed var(--airmail-blue);
+    padding: 2px;
+}
+
+/* Bottom Nav -> Clean Boarding Pass Dock */
+.scrapbook-bottom-nav {
+    border-top: 2px solid var(--airmail-blue);
+}
+
+
+/* Ornamen Boarding Pass, Pesawat, Barcode, Tiket & Kompas */
+.bp-ornament {
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.18;
+    color: var(--airmail-blue);
+}
+
+.bp-plane-cover {
+    top: 48px;
+    right: 22px;
+    left: auto;
+    transform: rotate(-6deg);
+    width: 44px;
+    height: 34px;
+    color: var(--airmail-red);
+    opacity: 0.45;
+}
+
+.bp-barcode-cover {
+    bottom: 14px;
+    right: 24px;
+    width: 116px;
+    height: 24px;
+    color: var(--airmail-blue);
+    opacity: 0.45;
+}
+
+.bp-barcode-intro {
+    bottom: 18px;
+    right: 22px;
+    width: 96px;
+    height: 24px;
+    color: var(--airmail-blue);
+    opacity: 0.42;
+}
+
+.bp-ticket-card {
+    top: 16px;
+    right: 16px;
+    width: 56px;
+    height: 42px;
+    color: var(--airmail-blue);
+    transform: rotate(8deg);
+}
+
+.bp-compass-card {
+    top: 14px;
+    right: 16px;
+    width: 52px;
+    height: 52px;
+}
+
+.bp-stamp-card {
+    bottom: 14px;
+    right: 16px;
+    width: 52px;
+    height: 52px;
+    color: var(--airmail-red);
+    transform: rotate(-12deg);
+}
+
+.bp-barcode-card {
+    bottom: 14px;
+    right: 16px;
+    width: 84px;
+    height: 26px;
+    color: var(--airmail-blue);
+    opacity: 0.2;
+}
+
+
+/* ==========================================================================
+   PASSPORT PAGE DESIGN FOR COUPLE SECTION (#couple-section)
+   ========================================================================== */
+#couple-section {
+    -webkit-mask-image: none;
+    mask-image: none;
+    border: 2px solid var(--airmail-blue) !important;
+    border-top: 8px solid var(--airmail-blue) !important;
+    background-image: radial-gradient(rgba(30, 58, 95, 0.035) 1px, transparent 1px);
+    background-size: 16px 16px;
+}
+
+#couple-section .couple-profile-card {
+    position: relative;
+    border: 1.5px solid rgba(30, 58, 95, 0.25);
+    border-radius: 10px;
+    padding-bottom: 34px;
+    background: var(--bg-card);
+    overflow: hidden;
+}
+
+#couple-section .couple-profile-card::after {
+    content: "P<IDN<<PASSPORT<<FOREVER<<01122026<<<<<<<<<<";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 6px 10px;
+    background: rgba(30, 58, 95, 0.05);
+    border-top: 1px dashed rgba(30, 58, 95, 0.2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.54rem;
+    letter-spacing: 0.1em;
+    color: var(--airmail-blue);
+    opacity: 0.72;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+#couple-section .couple-avatar-lg {
+    transform: none !important;
+    border: 2px solid var(--airmail-blue);
+    border-radius: 6px;
+    padding: 4px;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.12);
+}
+
+#couple-section .couple-divider {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--airmail-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto;
+    color: var(--airmail-red);
+}
+
+/* Animasi Lazy Load (Fade In saat Scroll) */
+.reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+    will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+
+/* =========================================================
+   BOARDING PASS / AIR TRAVEL TICKET DESIGN SYSTEM
+   ========================================================= */
+.cover-overlay {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 12px !important;
+    overflow: hidden !important;
+}
+
+.cover-content {
+    width: 100%;
+    max-width: 400px;
+    margin: auto !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cover-content::before,
+.cover-content::after {
+    display: none !important;
+}
+
+.cover-paper-tint {
+    background: linear-gradient(160deg, rgba(15, 37, 55, 0.82) 0%, rgba(19, 60, 85, 0.72) 55%, rgba(15, 37, 55, 0.9) 100%) !important;
+}
+
+.bp-ticket-cover {
+    width: 100%;
+    max-width: 390px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(6, 18, 30, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    text-align: center;
+}
+
+.bp-airline-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+    color: var(--surface);
+    padding: 12px 18px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.bp-airline-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bp-class-tag {
+    background: rgba(200, 155, 60, 0.22);
+    color: #f3d078;
+    border: 1px solid rgba(200, 155, 60, 0.5);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+}
+
+.bp-cover-body {
+    padding: 14px 18px 10px;
+}
+
+.bp-ticket-cover .cover-polaroid {
+    margin: 0 auto 10px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid var(--border-paper);
+    border-radius: 10px;
+    transform: none;
+    box-shadow: 0 6px 18px rgba(15, 37, 55, 0.1);
+    max-width: 128px;
+    position: relative;
+}
+
+.bp-ticket-cover .cover-polaroid::after {
+    display: none !important;
+}
+
+.bp-ticket-cover .cover-polaroid-img {
+    border-radius: 6px;
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+}
+
+.bp-stamp-date {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--accent-terracotta);
+    border: 1.5px dashed var(--accent-gold);
+    padding: 3px 4px;
+    border-radius: 4px;
+}
+
+.bp-route-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    margin: 10px 0 12px;
+    background: var(--bg-note);
+    border: 1px solid var(--border-paper);
+    border-radius: 12px;
+}
+
+.bp-airport {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 64px;
+}
+
+.bp-code {
+    font-family: var(--font-mono);
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.bp-city {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.bp-flight-path {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.bp-flight-no {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    letter-spacing: 0.12em;
+}
+
+.bp-path-line {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-terracotta);
+}
+
+.bp-path-line::before,
+.bp-path-line::after {
+    content: "";
+    flex: 1;
+    border-top: 2px dashed var(--border-paper);
+}
+
+.bp-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-terracotta);
+}
+
+.bp-plane-icon {
+    transform: rotate(90deg);
+    flex-shrink: 0;
+}
+
+.bp-ticket-cover .cover-subtitle {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.bp-ticket-cover .cover-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+/* Ticket Perforated Tear-Off Divider */
+.ticket-perforation {
+    position: relative;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    margin: 4px 0;
+}
+
+.ticket-perforation::before,
+.ticket-perforation::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg-paper);
+    border: 1px solid var(--border-paper);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+}
+
+.bp-ticket-cover .ticket-perforation::before,
+.bp-ticket-cover .ticket-perforation::after {
+    background: #102a40;
+    border-color: transparent;
+}
+
+.ticket-perforation::before {
+    left: -11px;
+}
+
+.ticket-perforation::after {
+    right: -11px;
+}
+
+.ticket-perforation {
+    background-image: linear-gradient(to right, var(--border-paper) 55%, transparent 45%);
+    background-position: center;
+    background-size: 12px 2px;
+    background-repeat: repeat-x;
+}
+
+.bp-cover-stub {
+    padding: 10px 20px 18px;
+    background: var(--bg-note);
+}
+
+.bp-cover-stub .cover-guest-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+
+.bp-cover-stub .guest-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+}
+
+.bp-cover-stub .guest-name {
+    font-size: 1.15rem;
+    color: var(--text-primary);
+    margin-top: 2px;
+}
+
+.bp-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.bp-meta-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-paper);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.bp-meta-item span {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+}
+
+.bp-meta-item strong {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    margin-top: 2px;
+}
+
+.bp-cover-stub .btn-scrapbook-open {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+    color: var(--surface);
+    border: none;
+    box-shadow: 0 6px 16px rgba(15, 37, 55, 0.25);
+}
+
+.bp-barcode-strip {
+    display: block;
+    width: 100%;
+    max-width: 220px;
+    height: 26px;
+    margin: 14px auto 0;
+    color: var(--text-primary);
+    opacity: 0.75;
+}
+
+/* Main App Ticket Cards */
+.bp-ticket,
+.scrapbook-card {
+    border-radius: 16px;
+    border: 1px solid var(--border-paper);
+    box-shadow: var(--shadow-paper);
+    overflow: hidden;
+}
+
+.bp-ticket {
+    padding: 0 !important;
+}
+
+.bp-ticket .intro-top,
+.bp-ticket .intro-actions {
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.bp-ticket .intro-top {
+    padding-top: 18px;
+}
+
+.bp-ticket .intro-actions {
+    padding-bottom: 18px;
+}
+
+.hero-card.bp-ticket .polaroid-frame {
+    border: none;
+    box-shadow: none;
+    padding: 16px;
+    background: transparent;
+}
+
+.section-kicker {
+    font-family: var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.stamp-badge {
+    font-family: var(--font-mono);
+    letter-spacing: 0.1em;
+}
+
+
+/* =========================================================
+   FULL AVIATION / BOARDING PASS OVERRIDES FOR INNER CONTENT
+   ========================================================= */
+body,
+.app-shell {
+    background-color: var(--bg-primary) !important;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px) !important;
+    background-size: 20px 20px !important;
+    color: var(--text-primary) !important;
+}
+
+/* Theme variables are defined in the 5 Aviation Color Themes section below */
+
+/* Topbar & Bottom Nav */
+.scrapbook-topbar {
+    background: var(--text-primary) !important;
+    color: var(--surface) !important;
+    border-bottom: 2px solid var(--accent-gold) !important;
+}
+
+.scrapbook-logo-text {
+    font-family: var(--font-mono) !important;
+    font-size: 0.85rem !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    color: var(--surface) !important;
+}
+
+.scrapbook-topbar .icon-btn {
+    color: #f3d078 !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.scrapbook-bottom-nav {
+    background: var(--text-primary) !important;
+    border-top: 2px solid var(--accent-gold) !important;
+}
+
+.scrapbook-bottom-nav .nav-item {
+    color: #94a3b8 !important;
+}
+
+.scrapbook-bottom-nav .nav-item.active {
+    color: #f3d078 !important;
+}
+
+/* Chapter Tabs -> Airport Terminal Gate Pills */
+.chapters-bar {
+    gap: 10px !important;
+}
+
+.chapter-tab {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    padding: 6px 8px !important;
+    box-shadow: 0 3px 10px rgba(15, 37, 55, 0.06) !important;
+}
+
+.chapter-thumb {
+    border-radius: 6px !important;
+    border: 1px solid var(--border) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.chapter-tab span {
+    font-family: var(--font-mono) !important;
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    color: var(--text-primary) !important;
+}
+
+/* Remove overlapping floating badge on hero */
+.hero-card::after,
+.hero-card::before {
+    display: none !important;
+}
+
+.hero-overlay-badge {
+    background: var(--text-primary) !important;
+    color: #f3d078 !important;
+    border: 1px solid var(--accent-gold) !important;
+    font-family: var(--font-mono) !important;
+    letter-spacing: 0.12em !important;
+}
+
+/* All Section Cards -> Boarding Pass Ticket Cards */
+.scrapbook-card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-top: 5px solid var(--text-primary) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 10px 28px rgba(15, 37, 55, 0.08) !important;
+}
+
+.section-kicker {
+    background: var(--text-primary) !important;
+    color: #f3d078 !important;
+    border: 1px solid var(--accent-gold) !important;
+    padding: 4px 12px !important;
+    border-radius: 4px !important;
+    font-family: var(--font-mono) !important;
+    font-size: 0.68rem !important;
+    letter-spacing: 0.16em !important;
+}
+
+/* Buttons */
+.btn-scrapbook-primary {
+    background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%) !important;
+    color: var(--surface) !important;
+    border: none !important;
+    font-family: var(--font-mono) !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    font-size: 0.78rem !important;
+}
+
+.btn-scrapbook-secondary {
+    background: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+    font-family: var(--font-mono) !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    font-size: 0.78rem !important;
+}
+
+/* Countdown -> Airport Departure Split-Flap Board */
+.cd-item {
+    background: linear-gradient(180deg, var(--text-primary) 0%, #163650 100%) !important;
+    border: 1px solid var(--accent-gold) !important;
+    border-radius: 10px !important;
+    color: var(--surface) !important;
+    box-shadow: 0 6px 14px rgba(15, 37, 55, 0.18) !important;
+}
+
+.cd-item span {
+    font-family: var(--font-mono) !important;
+    color: #f3d078 !important;
+    font-weight: 700 !important;
+}
+
+.cd-item small {
+    font-family: var(--font-mono) !important;
+    color: var(--border) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.1em !important;
+    font-size: 0.62rem !important;
+}
+
+/* Event Cards -> Flight Itinerary Segments */
+.event-card {
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border) !important;
+    border-left: 4px solid var(--text-primary) !important;
+    border-radius: 10px !important;
+}
+
+.event-card h3,
+.couple-role {
+    color: var(--text-primary) !important;
+}
+
+/* Story Cards */
+.story-card {
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+}
+
+.story-date,
+.story-chapter {
+    font-family: var(--font-mono) !important;
+    color: var(--accent) !important;
+}
+
+.story-card h3,
+.story-card h4,
+.story-chapter {
+    min-height: 2.8em;
+    display: flex;
+    align-items: flex-start;
+}
+
+
+.wish-note::before,
+.wish-note::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* Aviation-styled Download QRIS button */
+.gift-qris-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1.5px dashed var(--accent-gold, #c89b3c);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(15, 37, 55, 0.12);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.gift-qris-download:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 37, 55, 0.18);
+    opacity: 0.94;
+}
+
+.gift-qris-download:active {
+    transform: translateY(0);
+}
+   ========================================================= */
+.couple-profile-card.passport-card {
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg-primary) 100%) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    text-align: left !important;
+    box-shadow: 0 8px 22px rgba(15, 37, 55, 0.08) !important;
+}
+
+.couple-profile-card.passport-card::before,
+.couple-profile-card.passport-card::after {
+    display: none !important;
+}
+
+.passport-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--text-primary);
+    color: #f3d078;
+    padding: 8px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    border-bottom: 2px solid var(--accent-gold);
+}
+
+.passport-body {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+}
+
+.passport-card .couple-avatar-lg {
+    width: 108px !important;
+    height: 136px !important;
+    border-radius: 6px !important;
+    border: 2px solid var(--text-primary) !important;
+    flex-shrink: 0;
+    margin: 0 !important;
+    overflow: hidden;
+    background: var(--bg-secondary);
+}
+
+.passport-card .couple-info {
+    flex: 1;
+    min-width: 0;
+    text-align: left !important;
+}
+
+.passport-card .couple-role {
+    display: inline-block;
+    font-family: var(--font-mono) !important;
+    font-size: 0.62rem !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    color: var(--accent) !important;
+    background: var(--bg-secondary);
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+
+.passport-card .couple-info h3 {
+    font-size: 1.25rem !important;
+    margin-bottom: 4px !important;
+    color: var(--text-primary) !important;
+}
+
+.passport-card .couple-parents {
+    font-size: 0.82rem !important;
+    color: var(--text-secondary) !important;
+    margin-bottom: 10px !important;
+}
+
+.passport-card .couple-sosmed {
+    justify-content: flex-start !important;
+}
+
+.passport-mrz {
+    background: #e9eff5;
+    border-top: 1px dashed #94a3b8;
+    padding: 8px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    line-height: 1.45;
+    letter-spacing: 0.1em;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .passport-body {
+        flex-direction: column;
+        text-align: center;
+    }
+    .passport-card .couple-info {
+        text-align: center !important;
+    }
+    .passport-card .couple-sosmed {
+        justify-content: center !important;
+    }
+}
+
+
+/* =========================================================
+   INNER INVITATION LAYOUT REDESIGN (FLIGHT ITINERARY)
+   ========================================================= */
+.app-shell {
+    max-width: 780px;
+    margin: 0 auto;
+    padding-bottom: 84px;
+}
+
+.scrapbook-pages {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 12px 16px 24px;
+}
+
+.scrapbook-intro {
+    padding: 16px 16px 4px;
+}
+
+.chapters-bar {
+    padding: 8px 16px;
+    justify-content: flex-start;
+}
+
+/* Horizontal Boarding Pass Layout for Hero on Tablet/Desktop */
+@media (min-width: 640px) {
+    .hero-card.bp-ticket .polaroid-frame {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 20px;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .hero-card.bp-ticket .ticket-perforation {
+        display: none;
+    }
+
+    .hero-card.bp-ticket .polaroid-caption {
+        text-align: left;
+        padding: 0;
+    }
+
+    .hero-card.bp-ticket .handwritten-note {
+        font-size: 0.95rem;
+        margin-bottom: 8px;
+    }
+}
+
+/* Clean Airline Gate Section Headings */
+.scrapbook-card .section-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+}
+
+/* Events Grid */
+.events-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+/* Online Check-In RSVP Form Layout */
+@media (min-width: 600px) {
+    .rsvp-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .rsvp-form #rsvp-name {
+        grid-column: 1 / -1;
+    }
+
+    .rsvp-form #rsvp-message,
+    .rsvp-form button[type="submit"] {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Fix intro-paper-card double header & background color */
+.intro-paper-card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+}
+
+.intro-paper-card::before,
+.intro-paper-card::after {
+    display: none !important;
+}
+
+/* =========================================================
+   AVIATION DECORATIVE ORNAMENTS
+   ========================================================= */
+.scrapbook-card {
+    position: relative;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 24 24' fill='%230f2537' fill-opacity='0.03'%3E%3Cpath d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 16px bottom 16px !important;
+    background-size: 96px 96px !important;
+    box-shadow: inset 0 2px 0 var(--accent-gold), 0 10px 28px rgba(15, 37, 55, 0.08) !important;
+}
+
+.bp-ornament {
+    color: var(--accent) !important;
+    opacity: 0.22 !important;
+}
+
+.scrapbook-card .section-heading {
+    position: relative;
+}
+
+.scrapbook-card .section-heading::after {
+    content: "\2708";
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    padding: 0 10px;
+    font-size: 0.85rem;
+    color: var(--accent-gold);
+}
+
+/* Equal height for both passport cards */
+.couple-cards {
+    align-items: stretch !important;
+}
+
+.couple-divider {
+    align-self: center !important;
+}
+
+.couple-profile-card.passport-card {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+}
+
+.passport-body {
+    flex: 1 !important;
+}
+
+/* =========================================================
+   5 AVIATION COLOR THEMES (LIGHT & DARK MODE SUPPORT)
+   ========================================================= */
+:root,
+[data-color-theme="aviation-navy"] {
+    --bp-primary: var(--text-primary);
+    --bp-secondary: var(--accent);
+    --bp-gold: var(--accent-gold);
+    --bp-gold-light: #f3d078;
+    --bg-paper: var(--bg-primary);
+    --bg-card: var(--surface);
+    --bg-note: var(--bg-secondary);
+    --text-primary: var(--text-primary);
+    --text-secondary: var(--text-secondary);
+    --border-paper: var(--border);
+}
+
+[data-mode="dark"][data-color-theme="aviation-navy"] {
+    --bp-primary: #091724;
+    --bp-secondary: #15364d;
+    --bp-gold: #d4a84f;
+    --bp-gold-light: #f7dc94;
+    --bg-paper: #0b131b;
+    --bg-card: #13202c;
+    --bg-note: #1a2a38;
+    --text-primary: var(--bg-primary);
+    --text-secondary: #94a3b8;
+    --border-paper: #273a4c;
+}
+
+/* 2. SKY AZURE */
+[data-color-theme="sky-azure"] {
+    --bp-primary: #143d66;
+    --bp-secondary: #2563eb;
+    --bp-gold: #38bdf8;
+    --bp-gold-light: #bae6fd;
+    --bg-paper: #eff6ff;
+    --bg-card: var(--surface);
+    --bg-note: #f0f9ff;
+    --text-primary: #0f2942;
+    --text-secondary: #476b8c;
+    --border-paper: #bfdbfe;
+}
+
+[data-mode="dark"][data-color-theme="sky-azure"] {
+    --bp-primary: #0c243d;
+    --bp-secondary: #1d4ed8;
+    --bp-gold: #38bdf8;
+    --bp-gold-light: #bae6fd;
+    --bg-paper: #09121d;
+    --bg-card: #111e2e;
+    --bg-note: #17273b;
+    --text-primary: #eff6ff;
+    --text-secondary: #93c5fd;
+    --border-paper: #1e3a5f;
+}
+
+/* 3. EMERALD LOUNGE */
+[data-color-theme="emerald-lounge"] {
+    --bp-primary: #0f362a;
+    --bp-secondary: #1b5e48;
+    --bp-gold: #d4af37;
+    --bp-gold-light: #f3e5ab;
+    --bg-paper: #edf5f1;
+    --bg-card: var(--surface);
+    --bg-note: #f3faf6;
+    --text-primary: #0f2e24;
+    --text-secondary: #4a6b5e;
+    --border-paper: #c2dfd2;
+}
+
+[data-mode="dark"][data-color-theme="emerald-lounge"] {
+    --bp-primary: #082018;
+    --bp-secondary: #134434;
+    --bp-gold: #e0be53;
+    --bp-gold-light: #f7e9b7;
+    --bg-paper: #081410;
+    --bg-card: #10241d;
+    --bg-note: #163027;
+    --text-primary: #ecfdf5;
+    --text-secondary: #86efac;
+    --border-paper: #1e4235;
+}
+
+/* 4. BURGUNDY VIP */
+[data-color-theme="burgundy-vip"] {
+    --bp-primary: #4a1525;
+    --bp-secondary: #7c243e;
+    --bp-gold: #d4a359;
+    --bp-gold-light: #f7dcb4;
+    --bg-paper: #f7eff2;
+    --bg-card: var(--surface);
+    --bg-note: #fcf5f7;
+    --text-primary: #3b101d;
+    --text-secondary: #78505c;
+    --border-paper: #e3cbd3;
+}
+
+[data-mode="dark"][data-color-theme="burgundy-vip"] {
+    --bp-primary: #2e0c16;
+    --bp-secondary: #59182b;
+    --bp-gold: #e2b46d;
+    --bp-gold-light: #fae3be;
+    --bg-paper: #17090e;
+    --bg-card: #241017;
+    --bg-note: #30151e;
+    --text-primary: #fdf2f5;
+    --text-secondary: #d4a5b3;
+    --border-paper: #47202d;
+}
+
+/* 5. MOCHA PASSPORT */
+[data-color-theme="mocha-passport"] {
+    --bp-primary: #3d2b1f;
+    --bp-secondary: #6b4c35;
+    --bp-gold: #c89b54;
+    --bp-gold-light: #f3dbb3;
+    --bg-paper: #f5f0eb;
+    --bg-card: var(--surface);
+    --bg-note: #faf6f2;
+    --text-primary: #2e2017;
+    --text-secondary: #6e5a4d;
+    --border-paper: #dfd3c7;
+}
+
+[data-mode="dark"][data-color-theme="mocha-passport"] {
+    --bp-primary: #241810;
+    --bp-secondary: #4a3323;
+    --bp-gold: #d9ad66;
+    --bp-gold-light: #f7e3c1;
+    --bg-paper: #140e0a;
+    --bg-card: #211711;
+    --bg-note: #2b1f17;
+    --text-primary: #faf5f0;
+    --text-secondary: #cbb8a9;
+    --border-paper: #423024;
+}
+
+/* Bind Aviation Components to Theme Variables */
+body,
+.app-shell {
+    background-color: var(--bg-paper) !important;
+    background-image: radial-gradient(var(--border-paper) 1px, transparent 1px) !important;
+    color: var(--text-primary) !important;
+}
+
+.scrapbook-topbar,
+.scrapbook-bottom-nav,
+.bp-airline-bar,
+.passport-header {
+    background: linear-gradient(135deg, var(--bp-primary) 0%, var(--bp-secondary) 100%) !important;
+    border-color: var(--bp-gold) !important;
+}
+
+.scrapbook-card,
+.intro-paper-card,
+.bp-ticket-cover,
+.chapter-tab {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-paper) !important;
+    color: var(--text-primary) !important;
+}
+
+.scrapbook-card {
+    border-top-color: var(--bp-primary) !important;
+    box-shadow: inset 0 2px 0 var(--bp-gold), 0 10px 28px rgba(0, 0, 0, 0.08) !important;
+}
+
+.bp-cover-stub,
+.bp-route-row,
+.event-card,
+.story-card,
+.passport-mrz,
+.btn-scrapbook-secondary {
+    background: var(--bg-note) !important;
+    border-color: var(--border-paper) !important;
+    color: var(--text-primary) !important;
+}
+
+.cd-item,
+.btn-scrapbook-primary,
+.bp-cover-stub .btn-scrapbook-open,
+.section-kicker,
+.hero-overlay-badge {
+    background: linear-gradient(135deg, var(--bp-primary) 0%, var(--bp-secondary) 100%) !important;
+    border-color: var(--bp-gold) !important;
+    color: var(--bp-gold-light) !important;
+}
+
+.scrapbook-card .section-heading::after {
+    background: var(--bg-card) !important;
+    color: var(--bp-gold) !important;
+}
+
+/* =========================================================
+   DARK MODE FIXES ACROSS ALL 5 AVIATION THEMES
+   ========================================================= */
+[data-mode="dark"] .couple-profile-card.passport-card {
+    background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-note) 100%) !important;
+    border-color: var(--border-paper) !important;
+}
+
+[data-mode="dark"] .passport-card .couple-info h3,
+[data-mode="dark"] .event-card h3,
+[data-mode="dark"] .bio-name,
+[data-mode="dark"] .section-title,
+[data-mode="dark"] .chapter-tab span,
+[data-mode="dark"] .bp-ticket-cover .cover-title,
+[data-mode="dark"] .bp-code,
+[data-mode="dark"] .bp-cover-stub .guest-name,
+[data-mode="dark"] .bp-meta-item strong {
+    color: var(--text-primary) !important;
+}
+
+[data-mode="dark"] .passport-card .couple-parents,
+[data-mode="dark"] .section-subtitle,
+[data-mode="dark"] .bio-text,
+[data-mode="dark"] .scrapbook-body-text,
+[data-mode="dark"] .quote-translation,
+[data-mode="dark"] .quote-source,
+[data-mode="dark"] .gift-intro,
+[data-mode="dark"] .bp-city,
+[data-mode="dark"] .bp-cover-stub .guest-label,
+[data-mode="dark"] .bp-meta-item span {
+    color: var(--text-secondary) !important;
+}
+
+[data-mode="dark"] .passport-card .couple-role {
+    background: var(--bg-note) !important;
+    color: var(--bp-gold-light) !important;
+    border: 1px solid var(--border-paper);
+}
+
+[data-mode="dark"] .rsvp-form input,
+[data-mode="dark"] .rsvp-form select,
+[data-mode="dark"] .rsvp-form textarea,
+[data-mode="dark"] .bp-cover-stub .cover-guest-box,
+[data-mode="dark"] .bp-meta-item,
+[data-mode="dark"] .bp-ticket-cover .cover-polaroid {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-paper) !important;
+}
+
+[data-mode="dark"] .bp-barcode-strip {
+    color: var(--text-primary) !important;
+}
+
+/* Ensure all remaining components follow active theme variables */
+.chapter-tab span,
+.credit-brand,
+.gift-card h4,
+.wish-name {
+    color: var(--text-primary) !important;
+}
+
+.credit-tagline,
+.credit-desc,
+.wish-message,
+.wish-time,
+.story-text {
+    color: var(--text-secondary) !important;
+}
+
+.scrapbook-card .section-heading {
+    border-bottom-color: var(--border-paper) !important;
+}
+
+.event-card {
+    border-left: 4px solid var(--bp-primary) !important;
+}
+
+.story-date,
+.story-chapter,
+.bp-flight-no {
+    color: var(--bp-gold) !important;
+}
+
+.bp-ornament {
+    color: var(--bp-secondary) !important;
+}
+
+.scrapbook-footer .credit-box,
+.gift-card,
+.wish-item {
+    background: var(--bg-card) !important;
+    border-color: var(--border-paper) !important;
+    color: var(--text-primary) !important;
+}
+
+.credit-btn {
+    background: linear-gradient(135deg, var(--bp-primary) 0%, var(--bp-secondary) 100%) !important;
+    color: var(--bp-gold-light) !important;
+    border: 1px solid var(--bp-gold) !important;
+}
+
+/* Ensure Cover follows active theme & light/dark mode */
+.cover-paper-tint {
+    background: var(--bp-primary) !important;
+    opacity: 0.86 !important;
+}
+
+.bp-ticket-cover .ticket-perforation::before,
+.bp-ticket-cover .ticket-perforation::after {
+    background: var(--bp-primary) !important;
+}
+
+.bp-stamp-date {
+    color: var(--bp-gold) !important;
+    border-color: var(--bp-gold) !important;
+}
+
+.bp-path-line {
+    color: var(--bp-gold) !important;
+}
+
+.bp-dot {
+    background: var(--bp-gold) !important;
+}
+
+/* Fix remaining cover border & subtitle color */
+.bp-ticket-cover {
+    border: 1px solid var(--border-paper) !important;
+}
+
+.bp-ticket-cover .cover-subtitle {
+    color: var(--text-secondary) !important;
+}
+
+.bp-ticket-cover .ticket-perforation {
+    background-image: linear-gradient(to right, var(--border-paper) 55%, transparent 45%) !important;
+}
+
+.scrapbook-card {
+    border-top: 5px solid var(--bp-primary) !important;
+}
+
+/* Final border-image, outline & avatar border theme fix */
+.scrapbook-card,
+.bp-ticket-cover,
+.intro-paper-card {
+    border-image: none !important;
+    outline: none !important;
+    border: 1px solid var(--border-paper) !important;
+}
+
+.scrapbook-card {
+    border-top: 5px solid var(--bp-primary) !important;
+}
+
+.passport-card .couple-avatar-lg {
+    border-color: var(--bp-gold) !important;
+}
+
+/* Explicit theme binding for bp-airline-bar, bp-class-tag, and bp-ornament */
+.bp-airline-bar {
+    background: linear-gradient(135deg, var(--bp-primary) 0%, var(--bp-secondary) 100%) !important;
+    color: var(--bp-gold-light) !important;
+    border-bottom: 2px solid var(--bp-gold) !important;
+}
+
+.bp-class-tag {
+    color: var(--bp-gold-light) !important;
+    border-color: var(--bp-gold) !important;
+    background: rgba(0, 0, 0, 0.22) !important;
+}
+
+.bp-ornament,
+.bp-ornament.bp-ticket-card {
+    color: var(--bp-gold) !important;
+}
+
+/* Remove hardcoded navy SVG watermark on scrapbook-card */
+.scrapbook-card {
+    background-image: none !important;
+}
+
+/* Override #couple-section high-specificity rules */
+#couple-section {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-paper) !important;
+    border-top: 5px solid var(--bp-primary) !important;
+}
+
+/* Override [data-mode="dark"] .cover-content high-specificity rules */
+.cover-content,
+[data-mode="dark"] .cover-content {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Hide floating GATE 01 BOARDING badge on hero & rsvp */
+.hero-card::after,
+#rsvp-section::after {
+    display: none !important;
+}
+
+/* Bind WhatsApp confirmation button to active theme */
+.gift-wa-wrap a {
+    background: linear-gradient(135deg, var(--bp-primary) 0%, var(--bp-secondary) 100%) !important;
+    color: var(--bp-gold-light) !important;
+    border: 1px solid var(--bp-gold) !important;
+}
+
+/* Fix chapters-bar & chapter-tab overflow on mobile */
+.chapters-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px !important;
+}
+
+.chapters-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.chapter-tab {
+    flex: 0 0 auto !important;
+    min-width: 68px !important;
+    padding: 6px 8px !important;
+}
+
+.chapter-tab span {
+    font-size: 0.58rem !important;
+    letter-spacing: 0.03em !important;
+    white-space: nowrap !important;
+}
+
+/* =========================================================
+   FLUID RESPONSIVE SIZING WITH CLAMP()
+   ========================================================= */
+.bp-ticket-cover .cover-title {
+    font-size: clamp(1.45rem, 5vw, 2.05rem) !important;
+}
+
+.bp-code {
+    font-size: clamp(1.15rem, 4vw, 1.5rem) !important;
+}
+
+.section-title {
+    font-size: clamp(1.35rem, 4vw, 1.85rem) !important;
+}
+
+.bio-name,
+.passport-card .couple-info h3 {
+    font-size: clamp(1.1rem, 3.2vw, 1.35rem) !important;
+}
+
+.cd-item span {
+    font-size: clamp(1.2rem, 4.5vw, 1.75rem) !important;
+}
+
+.scrapbook-pages {
+    gap: clamp(14px, 3vw, 22px) !important;
+    padding: clamp(10px, 2.5vw, 18px) clamp(12px, 3vw, 20px) 24px !important;
+}
+
+.scrapbook-card {
+    padding: clamp(16px, 4vw, 24px) !important;
+}
+
+.chapter-tab {
+    min-width: clamp(62px, 16vw, 84px) !important;
+}
+
+.chapter-tab span {
+    font-size: clamp(0.55rem, 1.8vw, 0.68rem) !important;
+}
+
+.chapter-tab {
+    flex: 1 0 clamp(62px, 15vw, 100px) !important;
+}

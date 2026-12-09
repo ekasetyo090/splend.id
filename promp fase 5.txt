@@ -1,0 +1,28 @@
+Lanjutkan proyek di folder `invitation-platform/`.
+Baca kembali `invitation-platform/docs/ARCHITECTURE.md`, `SCHEMA.md`, `TESTING_STRATEGY.md`, dan `TASKS.md`.
+
+Tugasmu pada sesi ini HANYA mengerjakan **Fase 5 — Mini Admin Panel (`/admin`)**:
+1. **Middleware & Keamanan Role Admin:**
+   - Tambahkan middleware otorisasi khusus untuk `/admin/*` dan `/api/admin/*` yang WAJIB memverifikasi session aktif DAN `user.role === 'admin'` (kembalikan `401` jika belum login, `403` jika login sebagai `client`).
+   - Pastikan tidak ada endpoint publik/auth yang menerima field `role` dari input user (mencegah privilege escalation).
+2. **Endpoint API Admin (`/api/admin/*`):**
+   - `GET /api/admin/overview`: ringkasan metrik (total user, total undangan aktif/draft/expired, total order `paid` & omzet IDR).
+   - `GET /api/admin/plans` & `PATCH /api/admin/plans/:id`: update `price_idr`, `duration_months`, `max_photos`, `allow_custom_music`, `is_active` (tervalidasi Zod; tidak mengubah `amount_idr` pada order lama).
+   - `GET /api/admin/templates` & `PATCH /api/admin/templates/:id`: toggle `is_active` dan `sort_order`.
+   - `GET /api/admin/invitations?q=...`: cari undangan berdasarkan `slug` atau `email` pemilik.
+   - `PATCH /api/admin/invitations/:id/override`: aksi CS untuk membantu customer (ubah `slug`, ubah `status`, atau perpanjang/aktifkan `expires_at` secara manual).
+   - `GET /api/admin/orders?status=...`: daftar transaksi terbaru beserta status & `gateway_ref`.
+3. **UI Mini Admin Panel (`/admin`):**
+   - Bangun halaman `/admin` dengan React Islands (tabs: Ringkasan, Kelola Harga/Paket, Kelola Template, Pencarian Customer & Undangan, Daftar Transaksi).
+   - Sertakan konfirmasi modal sebelum aksi perubahan harga atau override status/masa aktif undangan customer.
+4. **Integration Tests (`tests/integration/admin.test.ts`):**
+   - User belum login mengakses `/api/admin/*` -> `401`.
+   - User dengan `role = 'client'` mengakses `/api/admin/*` -> `403`.
+   - User dengan `role = 'admin'` dapat mengupdate harga di `plans` (dan order lama tetap menyimpan `amount_idr` lama).
+   - Admin dapat mencari undangan berdasarkan email/slug dan melakukan override masa aktif/slug.
+   - Admin dapat toggle `is_active` template dan hasilnya langsung tercermin di `/api/public/templates`.
+
+Aturan ketat:
+- DILARANG membuat halaman registrasi admin publik atau meng-hardcode email/password admin di dalam kode.
+- Pastikan `npm run typecheck`, `npm run lint`, `npm run test`, dan `npm run build` lulus 100%.
+- Catat progres Fase 5 di `invitation-platform/docs/TASKS.md` lalu berhenti dan laporkan hasilnya.

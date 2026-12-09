@@ -1,6 +1,7 @@
 import path from "node:path";
-import { defineConfig, defineProject } from "vitest/config";
+import astro from "@astrojs/vite-plugin-astro";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { defineConfig, defineProject } from "vitest/config";
 
 export default defineConfig(async () => {
   const migrationsPath = path.resolve(import.meta.dirname, "drizzle");
@@ -28,6 +29,7 @@ export default defineConfig(async () => {
             },
           },
           plugins: [
+            astro(),
             cloudflareTest({
               main: "./tests/integration/worker-entry.ts",
               wrangler: {

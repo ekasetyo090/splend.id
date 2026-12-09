@@ -1,0 +1,290 @@
+/* ==========================================================================
+   CUSTOM THEMES (11 TEMA STANDAR) — LIGHT & DARK MODE
+   ========================================================================== */
+
+/* 2. OAT PEARL */
+[data-theme="oat-pearl"][data-mode="light"], [data-color-theme="oat-pearl"][data-mode="light"] {
+    --bg-primary: #f5f2eb;
+    --bg-secondary: #e8e2d5;
+    --surface: #fdfcf9;
+    --text-primary: #26231e;
+    --text-secondary: #6b655b;
+    --accent: #8c7355;
+    --accent-soft: #b8a388;
+    --border: #cfc6b6;
+    --btn-bg: #26231e;
+    --btn-text: #fdfcf9;
+}
+[data-theme="oat-pearl"][data-mode="dark"], [data-color-theme="oat-pearl"][data-mode="dark"] {
+    --bg-primary: #181613;
+    --bg-secondary: #221f1b;
+    --surface: #292520;
+    --text-primary: #f5f2eb;
+    --text-secondary: #b8b0a4;
+    --accent: #c4a882;
+    --accent-soft: #9c8465;
+    --border: #423c33;
+    --btn-bg: #f5f2eb;
+    --btn-text: #181613;
+}
+
+/* 3. MATCHA LINEN */
+[data-theme="matcha-linen"][data-mode="light"], [data-color-theme="matcha-linen"][data-mode="light"] {
+    --bg-primary: #f2f4ec;
+    --bg-secondary: #e3e8d8;
+    --surface: #fafbf7;
+    --text-primary: #1f291e;
+    --text-secondary: #586656;
+    --accent: #4e6b48;
+    --accent-soft: #859e7e;
+    --border: #c5cfb9;
+    --btn-bg: #1f291e;
+    --btn-text: #fafbf7;
+}
+[data-theme="matcha-linen"][data-mode="dark"], [data-color-theme="matcha-linen"][data-mode="dark"] {
+    --bg-primary: #131812;
+    --bg-secondary: #1b221a;
+    --surface: #222b20;
+    --text-primary: #eef2e6;
+    --text-secondary: #a3b39f;
+    --accent: #8ab382;
+    --accent-soft: #688a61;
+    --border: #364533;
+    --btn-bg: #eef2e6;
+    --btn-text: #131812;
+}
+
+/* 4. BLUE AURA */
+[data-theme="blue-aura"][data-mode="light"], [data-color-theme="blue-aura"][data-mode="light"] {
+    --bg-primary: #f0f4f8;
+    --bg-secondary: #e1e9f2;
+    --surface: #fafcff;
+    --text-primary: #132030;
+    --text-secondary: #52647a;
+    --accent: #2c5f9e;
+    --accent-soft: #6e94c4;
+    --border: #c2d1e3;
+    --btn-bg: #132030;
+    --btn-text: #fafcff;
+}
+[data-theme="blue-aura"][data-mode="dark"], [data-color-theme="blue-aura"][data-mode="dark"] {
+    --bg-primary: #0f151f;
+    --bg-secondary: #161f2e;
+    --surface: #1c2738;
+    --text-primary: #edf3fa;
+    --text-secondary: #9fb0c7;
+    --accent: #6aa1e6;
+    --accent-soft: #4d7ab3;
+    --border: #2e3e57;
+    --btn-bg: #edf3fa;
+    --btn-text: #0f151f;
+}
+
+/* 5. PERSIMMON CLAY */
+[data-theme="persimmon-clay"][data-mode="light"], [data-color-theme="persimmon-clay"][data-mode="light"] {
+    --bg-primary: #faf2ee;
+    --bg-secondary: #f0dfd7;
+    --surface: #fffaf7;
+    --text-primary: #2e1a14;
+    --text-secondary: #78584e;
+    --accent: #bf4e30;
+    --accent-soft: #d9836a;
+    --border: #dec3b8;
+    --btn-bg: #2e1a14;
+    --btn-text: #fffaf7;
+}
+[data-theme="persimmon-clay"][data-mode="dark"], [data-color-theme="persimmon-clay"][data-mode="dark"] {
+    --bg-primary: #1c120f;
+    --bg-secondary: #261915;
+    --surface: #2e1e1a;
+    --text-primary: #faf0ec;
+    --text-secondary: #c4a59b;
+    --accent: #e67355;
+    --accent-soft: #b5573e;
+    --border: #4a332c;
+    --btn-bg: #faf0ec;
+    --btn-text: #1c120f;
+}
+
+/* 6. JADE MINERAL */
+[data-theme="jade-mineral"][data-mode="light"], [data-color-theme="jade-mineral"][data-mode="light"] {
+    --bg-primary: #eff5f3;
+    --bg-secondary: #dde8e4;
+    --surface: #f8fcfb;
+    --text-primary: #142622;
+    --text-secondary: #4e6962;
+    --accent: #1f6e5c;
+    --accent-soft: #5ca392;
+    --border: #bdd1ca;
+    --btn-bg: #142622;
+    --btn-text: #f8fcfb;
+}
+[data-theme="jade-mineral"][data-mode="dark"], [data-color-theme="jade-mineral"][data-mode="dark"] {
+    --bg-primary: #0f1a17;
+    --bg-secondary: #162622;
+    --surface: #1b2e29;
+    --text-primary: #eaf5f2;
+    --text-secondary: #9ab8b0;
+    --accent: #4db89f;
+    --accent-soft: #378775;
+    --border: #2c4740;
+    --btn-bg: #eaf5f2;
+    --btn-text: #0f1a17;
+}
+
+/* 7. VELVET PLUM */
+[data-theme="velvet-plum"][data-mode="light"], [data-color-theme="velvet-plum"][data-mode="light"] {
+    --bg-primary: #f7f1f5;
+    --bg-secondary: #eadde6;
+    --surface: #fdf9fc;
+    --text-primary: #291624;
+    --text-secondary: #6e5266;
+    --accent: #6e2658;
+    --accent-soft: #a35d8d;
+    --border: #d6bfd0;
+    --btn-bg: #291624;
+    --btn-text: #fdf9fc;
+}
+[data-theme="velvet-plum"][data-mode="dark"], [data-color-theme="velvet-plum"][data-mode="dark"] {
+    --bg-primary: #170e14;
+    --bg-secondary: #21141d;
+    --surface: #291924;
+    --text-primary: #f7edf4;
+    --text-secondary: #bf9fb6;
+    --accent: #c76ead;
+    --accent-soft: #944e7e;
+    --border: #452b3d;
+    --btn-bg: #f7edf4;
+    --btn-text: #170e14;
+}
+
+/* 8. MOCHA SUEDE */
+[data-theme="mocha-suede"][data-mode="light"], [data-color-theme="mocha-suede"][data-mode="light"] {
+    --bg-primary: #f4eee8;
+    --bg-secondary: #e6dbd0;
+    --surface: #fcf8f4;
+    --text-primary: #261c15;
+    --text-secondary: #6e5d51;
+    --accent: #7a4b2a;
+    --accent-soft: #ab7e5c;
+    --border: #d4c3b4;
+    --btn-bg: #261c15;
+    --btn-text: #fcf8f4;
+}
+[data-theme="mocha-suede"][data-mode="dark"], [data-color-theme="mocha-suede"][data-mode="dark"] {
+    --bg-primary: #17120e;
+    --bg-secondary: #211a14;
+    --surface: #292019;
+    --text-primary: #f5efe9;
+    --text-secondary: #bfb0a3;
+    --accent: #c48b62;
+    --accent-soft: #946646;
+    --border: #423429;
+    --btn-bg: #f5efe9;
+    --btn-text: #17120e;
+}
+
+/* 9. LILAC HAZE */
+[data-theme="lilac-haze"][data-mode="light"], [data-color-theme="lilac-haze"][data-mode="light"] {
+    --bg-primary: #f5f2f9;
+    --bg-secondary: #e7e0f0;
+    --surface: #fcfaff;
+    --text-primary: #211a2e;
+    --text-secondary: #625875;
+    --accent: #684a9e;
+    --accent-soft: #9a82c7;
+    --border: #cfc4e0;
+    --btn-bg: #211a2e;
+    --btn-text: #fcfaff;
+}
+[data-theme="lilac-haze"][data-mode="dark"], [data-color-theme="lilac-haze"][data-mode="dark"] {
+    --bg-primary: #14101c;
+    --bg-secondary: #1d1729;
+    --surface: #241d33;
+    --text-primary: #f4f0fa;
+    --text-secondary: #b3a6c9;
+    --accent: #a688e0;
+    --accent-soft: #7c62ad;
+    --border: #3a2f4f;
+    --btn-bg: #f4f0fa;
+    --btn-text: #14101c;
+}
+
+/* 10. BALLET BLUSH */
+[data-theme="ballet-blush"][data-mode="light"], [data-color-theme="ballet-blush"][data-mode="light"] {
+    --bg-primary: #fcf2f4;
+    --bg-secondary: #f2dfe3;
+    --surface: #fffafb;
+    --text-primary: #2e1b20;
+    --text-secondary: #785860;
+    --accent: #b8566b;
+    --accent-soft: #d98fa0;
+    --border: #e3c8ce;
+    --btn-bg: #2e1b20;
+    --btn-text: #fffafb;
+}
+[data-theme="ballet-blush"][data-mode="dark"], [data-color-theme="ballet-blush"][data-mode="dark"] {
+    --bg-primary: #1c1215;
+    --bg-secondary: #26181c;
+    --surface: #2e1e23;
+    --text-primary: #fcf0f3;
+    --text-secondary: #c7a5ad;
+    --accent: #e38699;
+    --accent-soft: #b36474;
+    --border: #473036;
+    --btn-bg: #fcf0f3;
+    --btn-text: #1c1215;
+}
+
+/* 11. CHROME SLATE */
+[data-theme="chrome-slate"][data-mode="light"], [data-color-theme="chrome-slate"][data-mode="light"] {
+    --bg-primary: #f2f4f7;
+    --bg-secondary: #e2e6ec;
+    --surface: #ffffff;
+    --text-primary: #161b22;
+    --text-secondary: #57606e;
+    --accent: #3d4857;
+    --accent-soft: #7b8799;
+    --border: #c5ccd6;
+    --btn-bg: #161b22;
+    --btn-text: #ffffff;
+}
+[data-theme="chrome-slate"][data-mode="dark"], [data-color-theme="chrome-slate"][data-mode="dark"] {
+    --bg-primary: #101317;
+    --bg-secondary: #181c22;
+    --surface: #1f242b;
+    --text-primary: #f0f3f7;
+    --text-secondary: #9fa8b5;
+    --accent: #94a3b8;
+    --accent-soft: #64748b;
+    --border: #323945;
+    --btn-bg: #f0f3f7;
+    --btn-text: #101317;
+}
+
+/* 12. HONEY AMBER */
+[data-theme="honey-amber"][data-mode="light"], [data-color-theme="honey-amber"][data-mode="light"] {
+    --bg-primary: #fbf6eb;
+    --bg-secondary: #f0e5cc;
+    --surface: #fffdf7;
+    --text-primary: #292012;
+    --text-secondary: #706046;
+    --accent: #b3741e;
+    --accent-soft: #d4a155;
+    --border: #ded0b4;
+    --btn-bg: #292012;
+    --btn-text: #fffdf7;
+}
+[data-theme="honey-amber"][data-mode="dark"], [data-color-theme="honey-amber"][data-mode="dark"] {
+    --bg-primary: #19140c;
+    --bg-secondary: #241c11;
+    --surface: #2b2215;
+    --text-primary: #faf4e6;
+    --text-secondary: #c4b59b;
+    --accent: #e09f43;
+    --accent-soft: #ad792f;
+    --border: #473923;
+    --btn-bg: #faf4e6;
+    --btn-text: #19140c;
+}
+

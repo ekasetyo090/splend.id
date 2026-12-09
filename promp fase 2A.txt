@@ -1,0 +1,22 @@
+Lanjutkan proyek di folder `invitation-platform/`.
+Baca kembali `invitation-platform/docs/ARCHITECTURE.md`, `SCHEMA.md`, `TESTING_STRATEGY.md`, dan `TASKS.md`.
+
+Tugasmu pada sesi ini HANYA mengerjakan **Task 2.1 (Engine Template & Migrasi 6 Template)**:
+1. Buat `src/templates/registry.ts` yang mendaftarkan 6 template berikut beserta metadata & dummy data valid `InvitationData`:
+   - `the-wedding-times` (sumber: `../templates/the-wedding-times`)
+   - `airmail-to-forever` (sumber: `../templates/airmail-to-forever`)
+   - `boarding-pass` (sumber: `../templates/boarding-pass`)
+   - `full-foto` (sumber: `../templates/full-foto`)
+   - `instawedding` (sumber: `../templates/instawedding`)
+   - `scrapbook-v2` (sumber: `../templates/scrapbook v2` -> slug wajib pakai tanda hubung `scrapbook-v2`)
+2. Migrasikan setiap template HTML/CSS/JS murni dari `../templates/` (TANPA memodifikasi file aslinya) ke `src/templates/<slug>/index.astro` yang menerima props `{ data, guestName, isPreview, slug }`.
+   - Pertahankan tampilan, layout, CSS, dan animasi JS asli semirip mungkin, dengan CSS/JS terisolasi per template.
+   - Salin aset statis bawaan (seperti icon SVG bank / gambar default demo) ke `public/templates/<slug>/` agar bisa dimuat di halaman demo.
+   - Update juga seed data tabel `templates` agar ke-6 template terdaftar di D1.
+3. Buat halaman `/demo/[template].astro` (Live Demo memakai data dummy dari registry) dan halaman publik `/u/[slug].astro` (SSR + OpenGraph WhatsApp + status `draft` -> 404 + tampilan kadaluarsa untuk `expired`).
+4. Tulis integration test untuk `/demo/[template]` (semua 6 template mengembalikan HTTP 200) dan `/u/[slug]` (status `draft`, `published`, `expired`).
+
+Aturan ketat:
+- DILARANG menggunakan `set:html` pada input user.
+- Jangan lanjut ke Task 2.2 dulu.
+- Pastikan `npm run typecheck`, `npm run lint`, `npm run test`, dan `npm run build` lulus 100%, lalu update centang `[x]` Task 2.1 di `invitation-platform/docs/TASKS.md` dan berhenti.

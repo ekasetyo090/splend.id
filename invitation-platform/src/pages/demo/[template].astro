@@ -1,0 +1,25 @@
+---
+import Renderer from "@/templates/Renderer.astro";
+import { getTemplateDefinition } from "@/templates/registry";
+
+const templateSlug = Astro.params.template ?? "";
+const templateDef = getTemplateDefinition(templateSlug);
+
+if (!templateDef) {
+  return new Response("Template tidak ditemukan.", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+const rawGuest = Astro.url.searchParams.get("to");
+const guestName = rawGuest ? rawGuest.slice(0, 100) : undefined;
+---
+
+<Renderer
+  templateId={templateDef.id}
+  data={templateDef.dummyData}
+  guestName={guestName}
+  isPreview={true}
+  slug={`demo-${templateDef.id}`}
+/>

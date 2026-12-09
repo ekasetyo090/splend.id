@@ -1,0 +1,505 @@
+---
+import {
+  buildOpenGraphMeta,
+  buildPassportMrz,
+  extractStartHourMinute,
+  formatBoardingDate,
+  formatDateCompact,
+  formatDateIndoFull,
+  formatDateIndoLong,
+  formatDateShort,
+  getCountdownTargetIso,
+  getCouplePairName,
+  getDisplayGuestName,
+  resolveTemplateMedia,
+  sanitizeExternalHttpsUrl,
+} from "../shared/helpers";
+import GiftCardsList from "../shared/GiftCardsList.astro";
+import LightboxToast from "../shared/LightboxToast.astro";
+import PreviewBanner from "../shared/PreviewBanner.astro";
+import SocialLinks from "../shared/SocialLinks.astro";
+import TemplateHeadMeta from "../shared/TemplateHeadMeta.astro";
+import type { TemplateRenderProps } from "../shared/types";
+
+export type Props = TemplateRenderProps;
+
+const { data, guestName, isPreview = false } = Astro.props;
+const templateId = "boarding-pass" as const;
+const pairName = getCouplePairName(data);
+const displayGuest = getDisplayGuestName(guestName);
+const primaryEvent = data.events[0];
+const eventDateIso = primaryEvent?.dateIso ?? "2027-10-10";
+const eventDateLong = formatDateIndoLong(eventDateIso);
+const eventDateCompact = formatDateCompact(eventDateIso);
+const eventDateShort = formatDateShort(eventDateIso);
+const boardingDate = formatBoardingDate(eventDateIso);
+const boardingTime = primaryEvent
+  ? extractStartHourMinute(primaryEvent.startTime)
+  : "08:00";
+const countdownTarget = getCountdownTargetIso(primaryEvent);
+const media = resolveTemplateMedia(templateId, data);
+const og = buildOpenGraphMeta(data, templateId, Astro.url.origin);
+const originCity = primaryEvent?.address.split(",").pop()?.trim() || "Jakarta";
+const brideMrz = buildPassportMrz(
+  data.couple.bride.fullName,
+  "F",
+  eventDateIso,
+  data.couple.bride.nickName,
+  data.couple.groom.nickName,
+);
+const groomMrz = buildPassportMrz(
+  data.couple.groom.fullName,
+  "M",
+  eventDateIso,
+  data.couple.bride.nickName,
+  data.couple.groom.nickName,
+);
+---
+
+<!doctype html>
+<html
+  lang="id"
+  data-theme="classic"
+  data-mode="light"
+  data-default-theme="classic"
+  data-default-mode="light"
+>
+  <head>
+    <TemplateHeadMeta
+      title={og.title}
+      description={og.description}
+      imageUrl={og.imageUrl}
+      fontsHref="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap"
+      stylesheets={[
+        "/templates/boarding-pass/css/style.css",
+        "/templates/boarding-pass/css/custom-theme.css",
+        "/templates/boarding-pass/css/themes.css",
+      ]}
+    />
+  </head>
+  <body>
+    <PreviewBanner isPreview={isPreview} />
+
+    <!-- COVER / BOARDING PASS SLEEVE -->
+    <div id="cover-overlay" class="cover-overlay">
+      <div
+        class="cover-bg"
+        id="cover-bg"
+        style={`background-image: url('${media.coverImage}');`}
+      >
+      </div>
+      <div class="cover-paper-tint"></div>
+      <div class="cover-content">
+        <div class="bp-ticket-cover">
+          <div class="bp-airline-bar">
+            <span class="bp-airline-brand">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+              WEDDING AIRLINES
+            </span>
+            <span class="bp-class-tag">FIRST CLASS</span>
+          </div>
+
+          <div class="bp-cover-body">
+            <div class="cover-polaroid">
+              <div class="cover-polaroid-img">
+                <img id="cover-avatar" src={media.coverImage} alt={pairName} />
+              </div>
+              <span class="bp-stamp-date" id="cover-date">{boardingDate}</span>
+            </div>
+
+            <div class="bp-route-row">
+              <div class="bp-airport">
+                <span class="bp-code">JKT</span>
+                <span class="bp-city">ORIGIN</span>
+              </div>
+              <div class="bp-flight-path">
+                <span class="bp-flight-no">WP-2026</span>
+                <div class="bp-path-line">
+                  <span class="bp-dot"></span>
+                  <svg class="bp-plane-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                  <span class="bp-dot"></span>
+                </div>
+              </div>
+              <div class="bp-airport">
+                <span class="bp-code">EVR</span>
+                <span class="bp-city">FOREVER</span>
+              </div>
+            </div>
+
+            <div class="cover-main">
+              <p class="cover-subtitle">WEDDING BOARDING PASS</p>
+              <h1 class="cover-title" id="cover-couple-name">{pairName}</h1>
+            </div>
+          </div>
+
+          <div class="ticket-perforation" aria-hidden="true"></div>
+
+          <div class="bp-cover-stub">
+            <div class="cover-guest-box">
+              <p class="guest-label">PASSENGER NAME / KEPADA YTH:</p>
+              <h2 class="guest-name" id="guest-name">{displayGuest}</h2>
+            </div>
+
+            <div class="bp-meta-grid">
+              <div class="bp-meta-item"><span>GATE</span><strong>01</strong></div>
+              <div class="bp-meta-item"><span>SEAT</span><strong>VIP</strong></div>
+              <div class="bp-meta-item"><span>BOARDING</span><strong id="cover-boarding-time">{boardingTime}</strong></div>
+            </div>
+
+            <button type="button" id="btn-open-invitation" class="btn-scrapbook-open">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+              Buka Boarding Pass
+            </button>
+
+            <svg class="bp-barcode-strip" viewBox="0 0 220 28" aria-hidden="true">
+              <rect x="4" y="2" width="3" height="24" fill="currentColor"/><rect x="10" y="2" width="1.5" height="24" fill="currentColor"/><rect x="15" y="2" width="5" height="24" fill="currentColor"/><rect x="23" y="2" width="2" height="24" fill="currentColor"/><rect x="28" y="2" width="4" height="24" fill="currentColor"/><rect x="35" y="2" width="1.5" height="24" fill="currentColor"/><rect x="40" y="2" width="3" height="24" fill="currentColor"/><rect x="46" y="2" width="6" height="24" fill="currentColor"/><rect x="55" y="2" width="2" height="24" fill="currentColor"/><rect x="60" y="2" width="3.5" height="24" fill="currentColor"/><rect x="67" y="2" width="1.5" height="24" fill="currentColor"/><rect x="72" y="2" width="4.5" height="24" fill="currentColor"/><rect x="80" y="2" width="2" height="24" fill="currentColor"/><rect x="85" y="2" width="5" height="24" fill="currentColor"/><rect x="93" y="2" width="1.5" height="24" fill="currentColor"/><rect x="98" y="2" width="3" height="24" fill="currentColor"/><rect x="104" y="2" width="2" height="24" fill="currentColor"/><rect x="109" y="2" width="6" height="24" fill="currentColor"/><rect x="118" y="2" width="2" height="24" fill="currentColor"/><rect x="123" y="2" width="4" height="24" fill="currentColor"/><rect x="130" y="2" width="1.5" height="24" fill="currentColor"/><rect x="135" y="2" width="3.5" height="24" fill="currentColor"/><rect x="142" y="2" width="5" height="24" fill="currentColor"/><rect x="150" y="2" width="2" height="24" fill="currentColor"/><rect x="155" y="2" width="4" height="24" fill="currentColor"/><rect x="162" y="2" width="1.5" height="24" fill="currentColor"/><rect x="167" y="2" width="3" height="24" fill="currentColor"/><rect x="173" y="2" width="5" height="24" fill="currentColor"/><rect x="181" y="2" width="2" height="24" fill="currentColor"/><rect x="186" y="2" width="4" height="24" fill="currentColor"/><rect x="193" y="2" width="1.5" height="24" fill="currentColor"/><rect x="198" y="2" width="5" height="24" fill="currentColor"/><rect x="206" y="2" width="2.5" height="24" fill="currentColor"/><rect x="212" y="2" width="4" height="24" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="main-app" class="app-shell hidden" data-reveal-scroll="true">
+      <header class="scrapbook-topbar">
+        <div class="scrapbook-brand">
+          <span class="scrapbook-logo-text">Boarding Pass to Forever</span>
+        </div>
+        <div class="scrapbook-topbar-actions">
+          <a href="#rsvp-section" class="icon-btn" title="RSVP & Ucapan" aria-label="RSVP & Ucapan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </a>
+          <a href="#gift-section" class="icon-btn" title="Tanda Kasih" aria-label="Tanda Kasih">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section class="scrapbook-intro" id="profile-bio-section">
+        <div class="intro-paper-card bp-ticket">
+          <div class="bp-airline-bar">
+            <span class="bp-airline-brand">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+              FLIGHT WP-2026
+            </span>
+            <span class="bp-class-tag">BOARDING PASS</span>
+          </div>
+          <div class="intro-top">
+            <div class="intro-polaroid-mini">
+              <img id="profile-avatar" src={media.profileAvatar} alt={pairName} />
+            </div>
+            <div class="intro-meta">
+              <span class="stamp-badge" id="departure-date-badge">DEPARTURE &bull; {eventDateCompact}</span>
+              <h2 class="bio-name" id="bio-couple-name">{pairName}</h2>
+              <p class="bio-text" id="bio-text">{eventDateLong} • {originCity}</p>
+            </div>
+          </div>
+          <div class="ticket-perforation" aria-hidden="true"></div>
+          <div class="intro-actions">
+            <a href="#rsvp-section" class="btn-scrapbook-primary">Check-In / RSVP</a>
+            <a href="#gift-section" class="btn-scrapbook-secondary">Tanda Kasih</a>
+          </div>
+        </div>
+      </section>
+
+      <nav class="chapters-bar" aria-label="Daftar Isi">
+        <a href="#hero-post" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-1" src={media.navThumbs[0]} alt="Save The Date" /></div>
+          <span>Save Date</span>
+        </a>
+        <a href="#couple-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-2" src={media.navThumbs[1]} alt="Mempelai" /></div>
+          <span>Mempelai</span>
+        </a>
+        <a href="#story-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-3" src={media.navThumbs[2]} alt="Story" /></div>
+          <span>Story</span>
+        </a>
+        <a href="#event-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-4" src={media.navThumbs[3]} alt="Acara" /></div>
+          <span>Acara</span>
+        </a>
+        <a href="#gallery-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-5" src={media.navThumbs[4]} alt="Galeri" /></div>
+          <span>Galeri</span>
+        </a>
+        <a href="#rsvp-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-6" src={media.navThumbs[5]} alt="RSVP" /></div>
+          <span>RSVP</span>
+        </a>
+      </nav>
+
+      <main class="scrapbook-pages">
+        <article id="hero-post" class="scrapbook-card hero-card bp-ticket">
+          <div class="bp-airline-bar">
+            <span class="bp-airline-brand">PRIORITY PASS</span>
+            <span class="bp-class-tag">GATE 00 &bull; SAVE THE DATE</span>
+          </div>
+          <div class="polaroid-frame" data-stamp-date={`FOREVER • ${eventDateShort}`}>
+            <div class="polaroid-media">
+              <img id="hero-photo" src={media.coverImage} alt={pairName} class="polaroid-image" />
+              <div class="hero-overlay-badge">PRIORITY BOARDING</div>
+            </div>
+            <div class="ticket-perforation" aria-hidden="true"></div>
+            <div class="polaroid-caption">
+              <p class="handwritten-note" id="hero-date-loc">{eventDateLong} • {originCity}</p>
+              <p class="scrapbook-body-text">Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami.</p>
+            </div>
+          </div>
+        </article>
+
+        {
+          data.meta.openingQuote && (
+            <article class="scrapbook-card quote-card-wrap bp-ticket">
+              <div class="quote-card">
+                <p class="quote-translation" id="quote-translation">"{data.meta.openingQuote}"</p>
+              </div>
+            </article>
+          )
+        }
+
+        <article id="couple-section" class="scrapbook-card">
+          <svg class="bp-ornament bp-ticket-card" viewBox="0 0 64 48" aria-hidden="true">
+            <path d="M6 10 h52 v9 a5 5 0 0 0 0 10 v9 H6 v-9 a5 5 0 0 0 0-10 z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <line x1="42" y1="12" x2="42" y2="36" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <line x1="13" y1="20" x2="34" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="13" y1="27" x2="28" y2="27" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div class="section-heading">
+            <span class="section-kicker">Gate 01</span>
+            <h2 class="section-title">Mempelai</h2>
+            <p class="section-subtitle">Bride &amp; Groom</p>
+          </div>
+
+          <div class="couple-cards">
+            <div class="couple-profile-card passport-card">
+              <div class="passport-header">
+                <span class="passport-country">PASSPORT &bull; REPUBLIC OF LOVE</span>
+                <span class="passport-code">TYPE P &bull; IDN</span>
+              </div>
+              <div class="passport-body">
+                <div class="couple-avatar-lg">
+                  <img id="bride-photo" src={media.bridePhoto} alt={data.couple.bride.fullName} />
+                </div>
+                <div class="couple-info">
+                  <span class="couple-role">The Bride / Mempelai Wanita</span>
+                  <h3 id="bride-name">{data.couple.bride.fullName}</h3>
+                  <p class="couple-parents" id="bride-parents">{data.couple.bride.parentsInfo}</p>
+                  <SocialLinks instagram={data.couple.bride.instagram} id="bride-sosmed" />
+                </div>
+              </div>
+              <div class="passport-mrz" id="bride-mrz" aria-hidden="true">
+                <span>{brideMrz[0]}</span>
+                <span>{brideMrz[1]}</span>
+              </div>
+            </div>
+
+            <div class="couple-divider" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+              </svg>
+            </div>
+
+            <div class="couple-profile-card passport-card">
+              <div class="passport-header">
+                <span class="passport-country">PASSPORT &bull; REPUBLIC OF LOVE</span>
+                <span class="passport-code">TYPE P &bull; IDN</span>
+              </div>
+              <div class="passport-body">
+                <div class="couple-avatar-lg">
+                  <img id="groom-photo" src={media.groomPhoto} alt={data.couple.groom.fullName} />
+                </div>
+                <div class="couple-info">
+                  <span class="couple-role">The Groom / Mempelai Pria</span>
+                  <h3 id="groom-name">{data.couple.groom.fullName}</h3>
+                  <p class="couple-parents" id="groom-parents">{data.couple.groom.parentsInfo}</p>
+                  <SocialLinks instagram={data.couple.groom.instagram} id="groom-sosmed" />
+                </div>
+              </div>
+              <div class="passport-mrz" id="groom-mrz" aria-hidden="true">
+                <span>{groomMrz[0]}</span>
+                <span>{groomMrz[1]}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        {
+          data.stories.length > 0 && (
+            <article id="story-section" class="scrapbook-card">
+              <svg class="bp-ornament bp-compass-card" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/>
+                <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <polygon points="32,12 37,32 32,29 27,32" fill="currentColor"/>
+                <polygon points="32,52 37,32 32,35 27,32" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <div class="section-heading">
+                <span class="section-kicker">Gate 02</span>
+                <h2 class="section-title">Our Love Story</h2>
+                <p class="section-subtitle">Geser untuk membaca kenangan kami &rarr;</p>
+              </div>
+              <div class="story-carousel" id="story-carousel">
+                {data.stories.map((story, idx) => (
+                  <div class="story-slide">
+                    <img src={media.storyPhotos[idx]} alt={story.title} loading="lazy" />
+                    <div class="story-slide-body">
+                      <span class="story-badge">{story.title}</span>
+                      <p class="story-date">{story.year}</p>
+                      <p class="story-text">{story.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </article>
+          )
+        }
+
+        <article id="event-section" class="scrapbook-card">
+          <svg class="bp-ornament bp-stamp-card" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 2"/>
+            <circle cx="32" cy="32" r="19" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M22 33 L42 26 L35 34 L38 39 L32 36 L28 40 L29 34 Z" fill="currentColor"/>
+          </svg>
+          <div class="section-heading">
+            <span class="section-kicker">Gate 03</span>
+            <h2 class="section-title">Jadwal Acara</h2>
+            <p class="section-subtitle" id="event-main-date">{eventDateLong}</p>
+          </div>
+
+          <div class="countdown-box" data-countdown-target={countdownTarget}>
+            <div class="cd-item"><span id="cd-days">00</span><small>Hari</small></div>
+            <div class="cd-item"><span id="cd-hours">00</span><small>Jam</small></div>
+            <div class="cd-item"><span id="cd-mins">00</span><small>Menit</small></div>
+            <div class="cd-item"><span id="cd-secs">00</span><small>Detik</small></div>
+          </div>
+
+          <div class="events-list" id="events-list">
+            {
+              data.events.map((ev) => {
+                const mapsHref = sanitizeExternalHttpsUrl(ev.mapsUrl);
+                return (
+                  <div class="event-card">
+                    <h4>{ev.title}</h4>
+                    <p class="event-meta">📅 {formatDateIndoFull(ev.dateIso)}</p>
+                    <p class="event-meta">⏰ {ev.startTime}{ev.endTime ? ` - ${ev.endTime}` : ""}</p>
+                    <p class="event-meta">📍 <strong>{ev.venueName}</strong> — {ev.address}</p>
+                    {mapsHref && (
+                      <a href={mapsHref} target="_blank" rel="noopener noreferrer" class="btn-maps">
+                        Buka Google Maps
+                      </a>
+                    )}
+                  </div>
+                );
+              })
+            }
+          </div>
+        </article>
+
+        <article id="gallery-section" class="scrapbook-card">
+          <div class="section-heading">
+            <span class="section-kicker">Gate 04</span>
+            <h2 class="section-title">Galeri Foto</h2>
+            <p class="section-subtitle">Moments Together</p>
+          </div>
+          <div class="scrapbook-gallery" id="gallery-grid">
+            {
+              media.galleryImages.map((imgUrl, idx) => (
+                <div class="gallery-item">
+                  <img
+                    src={imgUrl}
+                    alt={`Galeri Foto • #${idx + 1}`}
+                    data-title={`Galeri Foto • #${idx + 1}`}
+                    data-caption="Moments Together"
+                    loading="lazy"
+                  />
+                </div>
+              ))
+            }
+          </div>
+        </article>
+
+        {
+          (data.settings.rsvpEnabled || data.settings.showWishes) && (
+            <article id="rsvp-section" class="scrapbook-card">
+              <div class="section-heading">
+                <span class="section-kicker">Check-In</span>
+                <h2 class="section-title">RSVP &amp; Ucapan</h2>
+                <p class="section-subtitle">Konfirmasi Kehadiran &amp; Doa Restu</p>
+              </div>
+
+              {data.settings.rsvpEnabled && (
+                <form id="rsvp-form" class="rsvp-form" data-preview={isPreview ? "true" : "false"}>
+                  <input type="text" id="rsvp-name" placeholder="Nama Lengkap" maxlength="100" required />
+                  <select id="rsvp-status" required>
+                    <option value="hadir">Hadir</option>
+                    <option value="ragu">Masih Ragu</option>
+                    <option value="tidak_hadir">Tidak Hadir</option>
+                  </select>
+                  <input type="number" id="rsvp-guests" min="1" max="10" value="1" placeholder="Jumlah Tamu" />
+                  <textarea id="rsvp-message" rows="2" maxlength="500" placeholder="Tulis ucapan & doa untuk mempelai..." required></textarea>
+                  <button type="submit" class="btn-scrapbook-primary">Kirim Ucapan</button>
+                </form>
+              )}
+
+              {data.settings.showWishes && <div class="comments-list" id="wishes-list"></div>}
+            </article>
+          )
+        }
+
+        {
+          data.gifts.enabled && (
+            <article id="gift-section" class="scrapbook-card">
+              <div class="section-heading">
+                <span class="section-kicker">Priority</span>
+                <h2 class="section-title">Tanda Kasih</h2>
+                <p class="section-subtitle">Wedding Gift</p>
+              </div>
+              <p class="gift-intro">Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika ingin memberikan tanda kasih, dapat melalui:</p>
+              <GiftCardsList templateId={templateId} accounts={data.gifts.accounts} />
+              {data.gifts.shippingAddress && (
+                <div class="gift-address" id="gift-address">
+                  <strong>Kirim Kado Fisik:</strong><br />
+                  Penerima: {pairName}<br />
+                  {data.gifts.shippingAddress}
+                </div>
+              )}
+            </article>
+          )
+        }
+      </main>
+
+      <footer class="scrapbook-footer" id="credit-branding">
+        <div class="credit-box">
+          <p class="credit-tagline">Cleared for Takeoff &bull; Boarding Pass to Forever</p>
+          <p class="credit-desc" style="font-style: italic; margin-bottom: 6px;">Crafted with ❤️ for {pairName}</p>
+          <h2 class="credit-brand">Boarding Pass to Forever</h2>
+        </div>
+      </footer>
+
+      <nav class="scrapbook-bottom-nav" aria-label="Bottom Navigation">
+        <a href="#hero-post" class="nav-item active" aria-label="Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.1l9 7.4V21a1 1 0 0 1-1 1h-6v-6h-4v6H4a1 1 0 0 1-1-1V9.5l9-7.4z"/></svg>
+          <span>Home</span>
+        </a>
+        <a href="#gallery-section" class="nav-item" aria-label="Gallery">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Galeri</span>
+        </a>
+        <a href="#story-section" class="nav-item" aria-label="Story">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Story</span>
+        </a>
+        <a href="#gift-section" class="nav-item" aria-label="Gift">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+          <span>Gift</span>
+        </a>
+        <a href="#rsvp-section" class="nav-item" aria-label="RSVP">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>RSVP</span>
+        </a>
+      </nav>
+    </div>
+
+    <LightboxToast />
+  </body>
+</html>

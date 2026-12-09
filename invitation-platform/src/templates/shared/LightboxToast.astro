@@ -1,0 +1,30 @@
+---
+export interface Props {
+  usesHiddenClass?: boolean;
+}
+
+const { usesHiddenClass = false } = Astro.props;
+---
+
+<div
+  id="lightbox"
+  class={usesHiddenClass ? "lightbox hidden" : "lightbox"}
+  role="dialog"
+  aria-modal="true"
+  data-uses-hidden={usesHiddenClass ? "true" : undefined}
+>
+  <button class="lightbox-close" id="lightboxClose" aria-label="Tutup">&times;</button>
+  <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto sebelumnya">&#10094;</button>
+  <img
+    id="lightboxImage"
+    class={usesHiddenClass ? "lightbox-img" : undefined}
+    src=""
+    alt="Preview"
+  />
+  <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Foto berikutnya">&#10095;</button>
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+  <div class="lightbox-counter" id="lightboxCounter"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script is:inline src="/templates/shared/runtime.js" defer></script>

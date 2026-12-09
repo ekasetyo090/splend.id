@@ -1,0 +1,19 @@
+---
+export interface Props {
+  isPreview?: boolean;
+  label?: string;
+}
+
+const { isPreview = false, label = "LIVE DEMO PREVIEW" } = Astro.props;
+---
+
+{
+  isPreview && (
+    <div
+      style="position:fixed;top:12px;left:12px;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.78);color:#fff;font-family:system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;padding:5px 10px;border-radius:999px;backdrop-filter:blur(6px);"
+      aria-label={label}
+    >
+      {label}
+    </div>
+  )
+}

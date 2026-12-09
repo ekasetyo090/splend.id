@@ -1,0 +1,84 @@
+---
+import type { InvitationData } from "@/core/schemas/invitation";
+import AirmailToForever from "./airmail-to-forever/index.astro";
+import BoardingPass from "./boarding-pass/index.astro";
+import FullFoto from "./full-foto/index.astro";
+import Instawedding from "./instawedding/index.astro";
+import ScrapbookV2 from "./scrapbook-v2/index.astro";
+import TheWeddingTimes from "./the-wedding-times/index.astro";
+import { isValidTemplateId } from "./registry";
+
+export interface Props {
+  templateId: string;
+  data: InvitationData;
+  guestName?: string;
+  isPreview?: boolean;
+  slug: string;
+}
+
+const { templateId, data, guestName, isPreview = false, slug } = Astro.props;
+const resolvedTemplateId = isValidTemplateId(templateId)
+  ? templateId
+  : "the-wedding-times";
+---
+
+{
+  resolvedTemplateId === "the-wedding-times" && (
+    <TheWeddingTimes
+      data={data}
+      guestName={guestName}
+      isPreview={isPreview}
+      slug={slug}
+    />
+  )
+}
+{
+  resolvedTemplateId === "airmail-to-forever" && (
+    <AirmailToForever
+      data={data}
+      guestName={guestName}
+      isPreview={isPreview}
+      slug={slug}
+    />
+  )
+}
+{
+  resolvedTemplateId === "boarding-pass" && (
+    <BoardingPass
+      data={data}
+      guestName={guestName}
+      isPreview={isPreview}
+      slug={slug}
+    />
+  )
+}
+{
+  resolvedTemplateId === "full-foto" && (
+    <FullFoto
+      data={data}
+      guestName={guestName}
+      isPreview={isPreview}
+      slug={slug}
+    />
+  )
+}
+{
+  resolvedTemplateId === "instawedding" && (
+    <Instawedding
+      data={data}
+      guestName={guestName}
+      isPreview={isPreview}
+      slug={slug}
+    />
+  )
+}
+{
+  resolvedTemplateId === "scrapbook-v2" && (
+    <ScrapbookV2
+      data={data}
+      guestName={guestName}
+      isPreview={isPreview}
+      slug={slug}
+    />
+  )
+}

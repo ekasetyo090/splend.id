@@ -1,0 +1,47 @@
+---
+import type { GiftAccountData } from "@/core/schemas/invitation";
+import type { TemplateId } from "../registry";
+import { getBankLogoUrl } from "./helpers";
+
+export interface Props {
+  templateId: TemplateId;
+  accounts: GiftAccountData[];
+}
+
+const { templateId, accounts } = Astro.props;
+---
+
+<div class="gift-cards" id="gift-cards">
+  {
+    accounts.map((acc) => {
+      const logoUrl = getBankLogoUrl(templateId, acc.bankOrWallet);
+      return (
+        <div class="gift-card">
+          <div>
+            <div class="gift-bank">
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={acc.bankOrWallet}
+                  style="width:auto;max-width:140px;height:32px;"
+                  loading="lazy"
+                />
+              ) : (
+                acc.bankOrWallet
+              )}
+            </div>
+            <div class="gift-num">{acc.accountNumber}</div>
+            <div class="gift-owner">a.n. {acc.accountHolder}</div>
+          </div>
+          <button
+            type="button"
+            class="btn-copy"
+            data-copy-text={acc.accountNumber}
+          >
+            Salin
+          </button>
+        </div>
+      );
+    })
+  }
+</div>

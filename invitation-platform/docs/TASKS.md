@@ -47,7 +47,7 @@
 
 ## Fase 2 — Engine Template, Client Builder & Halaman Publik
 
-### [ ] Task 2.1 — Template Registry & Migrasi Template `the-wedding-times`
+### [x] Task 2.1 — Template Registry & Migrasi Template `the-wedding-times` (dan 5 Template Lainnya)
 - Buat `src/templates/registry.ts` (metadata template + dummy data valid `InvitationData` untuk Live Demo).
 - Migrasikan template HTML/CSS/JS murni `the-wedding-times` (dari folder induk workspace) ke `src/templates/the-wedding-times/index.astro` agar membaca props `{ data, guestName, isPreview, slug }`.
 - Pastikan tidak ada penggunaan `set:html` pada input user dan script/CSS terisolasi.

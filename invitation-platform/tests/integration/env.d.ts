@@ -1,4 +1,12 @@
+/// <reference types="astro/client" />
 /// <reference types="@cloudflare/vitest-plugin/types" />
+
+declare module "*.astro" {
+  const Component: Parameters<
+    import("astro/container").experimental_AstroContainer["renderToResponse"]
+  >[0];
+  export default Component;
+}
 
 declare namespace Cloudflare {
   interface Env {

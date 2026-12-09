@@ -1,0 +1,368 @@
+---
+import {
+  buildOpenGraphMeta,
+  formatDateIndoFull,
+  formatDateIndoLong,
+  getCountdownTargetIso,
+  getCouplePairName,
+  getDisplayGuestName,
+  resolveTemplateMedia,
+  sanitizeExternalHttpsUrl,
+} from "../shared/helpers";
+import GiftCardsList from "../shared/GiftCardsList.astro";
+import LightboxToast from "../shared/LightboxToast.astro";
+import PreviewBanner from "../shared/PreviewBanner.astro";
+import SocialLinks from "../shared/SocialLinks.astro";
+import TemplateHeadMeta from "../shared/TemplateHeadMeta.astro";
+import type { TemplateRenderProps } from "../shared/types";
+
+export type Props = TemplateRenderProps;
+
+const { data, guestName, isPreview = false } = Astro.props;
+const templateId = "full-foto" as const;
+const pairName = getCouplePairName(data);
+const displayGuest = getDisplayGuestName(guestName);
+const primaryEvent = data.events[0];
+const eventDateLong = primaryEvent
+  ? formatDateIndoLong(primaryEvent.dateIso)
+  : "";
+const countdownTarget = getCountdownTargetIso(primaryEvent);
+const media = resolveTemplateMedia(templateId, data);
+const og = buildOpenGraphMeta(data, templateId, Astro.url.origin);
+const originCity = primaryEvent?.address.split(",").pop()?.trim() || "Jakarta";
+const bgQuote = media.galleryImages[0] ?? media.coverImage;
+const bgShared = media.galleryImages[2] ?? media.coverImage;
+const bgEventBanner = media.galleryImages[2] ?? media.coverImage;
+const bgGift = media.galleryImages[4] ?? media.coverImage;
+const bgRsvp = media.galleryImages[5] ?? media.coverImage;
+const bgClosing = media.galleryImages[6] ?? media.coverImage;
+---
+
+<!doctype html>
+<html
+  lang="id"
+  data-theme="classic"
+  data-mode="light"
+  data-default-theme="classic"
+  data-default-mode="light"
+>
+  <head>
+    <TemplateHeadMeta
+      title={og.title}
+      description={og.description}
+      imageUrl={og.imageUrl}
+      fontsHref="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;0,6..96,700;1,6..96,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap"
+      stylesheets={[
+        "/templates/full-foto/css/style.css",
+        "/templates/full-foto/css/themes.css",
+        "/templates/full-foto/css/custom-theme.css",
+      ]}
+    />
+  </head>
+  <body>
+    <PreviewBanner isPreview={isPreview} />
+
+    <!-- FULL-BLEED COVER OVERLAY -->
+    <div id="cover-overlay" class="cover-overlay">
+      <div
+        class="cover-bg"
+        id="cover-bg"
+        style={`background-image: url('${media.coverImage}');`}
+      >
+      </div>
+      <div class="cover-scrim"></div>
+      <div class="cover-content">
+        <div class="cover-top-bar">
+          <span>THE WEDDING OF</span>
+          <span id="cover-date">{eventDateLong}</span>
+        </div>
+
+        <div class="cover-main">
+          <p class="cover-subtitle">YOU ARE INVITED TO CELEBRATE</p>
+          <h1 class="cover-title" id="cover-couple-name">{pairName}</h1>
+          <div class="cover-guest-box">
+            <p class="guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+            <h2 class="guest-name" id="guest-name">{displayGuest}</h2>
+          </div>
+          <button type="button" id="btn-open-invitation" class="btn-open-full">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            Buka Undangan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="main-app" class="app-shell hidden">
+      <header class="topbar-float">
+        <div class="topbar-brand">
+          <span class="topbar-logo" id="header-couple-name">{pairName}</span>
+          <span class="topbar-sub">Wedding Invitation</span>
+        </div>
+        <div class="topbar-actions">
+          <a href="#rsvp-section" class="icon-btn" title="RSVP & Ucapan" aria-label="RSVP & Ucapan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </a>
+          <a href="#gift-section" class="icon-btn" title="Tanda Kasih" aria-label="Tanda Kasih">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section class="hero-full-section" id="hero-post">
+        <img id="profile-avatar" class="hero-full-img" src={media.coverImage} alt={`Foto utama ${pairName}`} />
+        <div class="hero-full-scrim">
+          <span class="hero-eyebrow" id="hero-date-loc">{eventDateLong} • {originCity}</span>
+          <h2 class="hero-couple-name" id="bio-couple-name">{pairName}</h2>
+          <p class="hero-bio-text" id="bio-text">Merayakan awal baru bersama selamanya</p>
+          <div class="countdown-strip" id="countdown-timer" data-countdown-target={countdownTarget}>
+            <div class="cd-box"><span class="cd-num" id="cd-days">00</span><span class="cd-label">Hari</span></div>
+            <div class="cd-box"><span class="cd-num" id="cd-hours">00</span><span class="cd-label">Jam</span></div>
+            <div class="cd-box"><span class="cd-num" id="cd-mins">00</span><span class="cd-label">Menit</span></div>
+            <div class="cd-box"><span class="cd-num" id="cd-secs">00</span><span class="cd-label">Detik</span></div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="chapters-bar" id="chapters-bar" aria-label="Navigasi">
+        <a href="#hero-post" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-1" src={media.navThumbs[0]} alt="Save Date" /></div>
+          <span>Save Date</span>
+        </a>
+        <a href="#couple-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-2" src={media.navThumbs[1]} alt="Mempelai" /></div>
+          <span>Mempelai</span>
+        </a>
+        <a href="#story-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-3" src={media.navThumbs[2]} alt="Kisah" /></div>
+          <span>Kisah</span>
+        </a>
+        <a href="#events-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-4" src={media.navThumbs[3]} alt="Acara" /></div>
+          <span>Acara</span>
+        </a>
+        <a href="#gallery-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-5" src={media.navThumbs[4]} alt="Galeri" /></div>
+          <span>Galeri</span>
+        </a>
+        <a href="#rsvp-section" class="chapter-tab">
+          <div class="chapter-thumb"><img id="story-thumb-6" src={media.navThumbs[5]} alt="RSVP" /></div>
+          <span>RSVP</span>
+        </a>
+      </nav>
+
+      {
+        data.meta.openingQuote && (
+          <section
+            class="quote-photo-section"
+            id="quote-section"
+            style={`background-image: linear-gradient(rgba(14, 12, 10, 0.72), rgba(14, 12, 10, 0.78)), url('${bgQuote}');`}
+          >
+            <div class="quote-card">
+              <p class="quote-translation" id="quote-translation">"{data.meta.openingQuote}"</p>
+            </div>
+          </section>
+        )
+      }
+
+      <div
+        class="shared-fixed-bg-group"
+        id="shared-fixed-bg"
+        style={`background-image: linear-gradient(rgba(14, 12, 10, 0.72), rgba(14, 12, 10, 0.78)), url('${bgShared}');`}
+      >
+        <section class="section-block" id="couple-section">
+          <div class="section-header">
+            <span class="section-eyebrow">THE COUPLE</span>
+            <h2 class="section-title">Mempelai</h2>
+          </div>
+          <div class="couple-grid">
+            <article class="couple-photo-card">
+              <img id="bride-photo" src={media.bridePhoto} alt={data.couple.bride.fullName} />
+              <div class="couple-overlay-info">
+                <span class="couple-role">Mempelai Wanita</span>
+                <h3 id="bride-name">{data.couple.bride.fullName}</h3>
+                <p class="couple-parents" id="bride-parents">{data.couple.bride.parentsInfo}</p>
+                <SocialLinks instagram={data.couple.bride.instagram} containerClass="couple-socials" id="bride-sosmed" iconSize={14} />
+              </div>
+            </article>
+            <article class="couple-photo-card">
+              <img id="groom-photo" src={media.groomPhoto} alt={data.couple.groom.fullName} />
+              <div class="couple-overlay-info">
+                <span class="couple-role">Mempelai Pria</span>
+                <h3 id="groom-name">{data.couple.groom.fullName}</h3>
+                <p class="couple-parents" id="groom-parents">{data.couple.groom.parentsInfo}</p>
+                <SocialLinks instagram={data.couple.groom.instagram} containerClass="couple-socials" id="groom-sosmed" iconSize={14} />
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {
+          data.stories.length > 0 && (
+            <section class="section-block" id="story-section">
+              <div class="section-header">
+                <span class="section-eyebrow">OUR JOURNEY</span>
+                <h2 class="section-title">Kisah Cinta</h2>
+              </div>
+              <div class="story-carousel" id="story-carousel">
+                {data.stories.map((story, idx) => (
+                  <div class="story-slide">
+                    <img src={media.storyPhotos[idx]} alt={story.title} loading="lazy" />
+                    <div class="story-slide-body">
+                      <span class="story-badge">{story.title}</span>
+                      <p class="story-date">{story.year}</p>
+                      <p class="story-text">{story.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        <section class="section-block" id="events-section">
+          <div class="section-header">
+            <span class="section-eyebrow">WEDDING SCHEDULE</span>
+            <h2 class="section-title">Rangkaian Acara</h2>
+          </div>
+          <div class="events-photo-banner">
+            <img src={bgEventBanner} alt="Wedding Schedule" loading="lazy" decoding="async" />
+          </div>
+          <div class="events-list" id="events-list">
+            {
+              data.events.map((ev, idx) => {
+                const mapsHref = sanitizeExternalHttpsUrl(ev.mapsUrl);
+                const evPhoto = media.galleryImages[idx % media.galleryImages.length] ?? media.coverImage;
+                return (
+                  <div class="event-card">
+                    <div class="event-card-photo">
+                      <img src={evPhoto} alt={ev.title} loading="lazy" />
+                    </div>
+                    <div class="event-card-body">
+                      <h4 class="event-title">{ev.title}</h4>
+                      <p class="event-meta">📅 {formatDateIndoFull(ev.dateIso)}</p>
+                      <p class="event-meta">⏰ {ev.startTime}{ev.endTime ? ` - ${ev.endTime}` : ""}</p>
+                      <p class="event-meta">📍 <strong>{ev.venueName}</strong> — {ev.address}</p>
+                      {mapsHref && (
+                        <a href={mapsHref} target="_blank" rel="noopener noreferrer" class="btn-map">
+                          Buka Google Maps
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            }
+          </div>
+        </section>
+
+        <section class="section-block" id="gallery-section">
+          <div class="section-header">
+            <span class="section-eyebrow">MOMENTS</span>
+            <h2 class="section-title">Galeri Foto</h2>
+          </div>
+          <div class="gallery-grid" id="gallery-grid">
+            {
+              media.galleryImages.map((imgUrl, idx) => (
+                <div class="gallery-item">
+                  <img
+                    src={imgUrl}
+                    alt={`Galeri Foto • #${idx + 1}`}
+                    data-title={`Galeri Foto • #${idx + 1}`}
+                    data-caption="Moments Together"
+                    loading="lazy"
+                  />
+                </div>
+              ))
+            }
+          </div>
+        </section>
+      </div>
+
+      {
+        data.gifts.enabled && (
+          <section class="section-block photo-backed-section" id="gift-section">
+            <img class="section-bg-img" src={bgGift} alt="Wedding Gift Background" loading="lazy" decoding="async" />
+            <div class="section-bg-scrim"></div>
+            <div class="photo-backed-inner">
+              <div class="section-header">
+                <span class="section-eyebrow">WEDDING GIFT</span>
+                <h2 class="section-title">Tanda Kasih</h2>
+              </div>
+              <GiftCardsList templateId={templateId} accounts={data.gifts.accounts} />
+              {data.gifts.shippingAddress && (
+                <div class="gift-address-box" id="gift-address">
+                  <strong>Kirim Kado Fisik:</strong><br />
+                  Penerima: {pairName}<br />
+                  {data.gifts.shippingAddress}
+                </div>
+              )}
+            </div>
+          </section>
+        )
+      }
+
+      {
+        (data.settings.rsvpEnabled || data.settings.showWishes) && (
+          <section class="section-block photo-backed-section" id="rsvp-section">
+            <img class="section-bg-img" src={bgRsvp} alt="RSVP Background" loading="lazy" decoding="async" />
+            <div class="section-bg-scrim"></div>
+            <div class="photo-backed-inner">
+              <div class="section-header">
+                <span class="section-eyebrow">WISHES &amp; ATTENDANCE</span>
+                <h2 class="section-title">RSVP &amp; Ucapan</h2>
+              </div>
+              {data.settings.rsvpEnabled && (
+                <div class="rsvp-card">
+                  <form id="rsvp-form" data-preview={isPreview ? "true" : "false"}>
+                    <div class="form-group">
+                      <label class="form-label" for="rsvp-name">Nama Lengkap</label>
+                      <input type="text" id="rsvp-name" class="form-control" placeholder="Masukkan nama Anda" maxlength="100" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="rsvp-status">Konfirmasi Kehadiran</label>
+                      <select id="rsvp-status" class="form-control">
+                        <option value="hadir">Hadir</option>
+                        <option value="tidak_hadir">Tidak Hadir</option>
+                        <option value="ragu">Masih Ragu</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="rsvp-guests">Jumlah Tamu</label>
+                      <input type="number" id="rsvp-guests" class="form-control" min="1" max="10" value="1" placeholder="Jumlah tamu" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="rsvp-message">Ucapan &amp; Doa</label>
+                      <textarea id="rsvp-message" class="form-control" rows="3" maxlength="500" placeholder="Tuliskan ucapan & doa untuk kedua mempelai..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit-rsvp">Kirim Ucapan</button>
+                  </form>
+                </div>
+              )}
+              {data.settings.showWishes && <div class="rsvp-list" id="wishes-list"></div>}
+            </div>
+          </section>
+        )
+      }
+
+      <footer class="footer-photo-banner">
+        <img class="section-bg-img" src={bgClosing} alt="Closing Background" loading="lazy" decoding="async" />
+        <div class="section-bg-scrim"></div>
+        <div class="footer-inner">
+          <p class="footer-names" id="footer-couple">{pairName}</p>
+          <p class="footer-note">Terima kasih atas doa &amp; kehadiran Anda.</p>
+        </div>
+      </footer>
+
+      <div class="brand-promo-wrap">
+        <div class="brand-promo-footer">
+          <p class="brand-promo-tagline">Captured Moments &bull; Timeless Memories</p>
+          <p class="brand-promo-crafted">Crafted with 💗 for {pairName}</p>
+          <p class="brand-promo-name">Full Foto Edition</p>
+        </div>
+      </div>
+    </div>
+
+    <LightboxToast usesHiddenClass={true} />
+  </body>
+</html>

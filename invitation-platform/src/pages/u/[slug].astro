@@ -1,0 +1,81 @@
+---
+import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
+import { InvitationDataSchema } from "@/core/schemas/invitation";
+import { createDb, invitations } from "@/db/client";
+import type { AppEnv } from "@/services/config/env";
+import Renderer from "@/templates/Renderer.astro";
+import ExpiredInvitation from "@/templates/shared/ExpiredInvitation.astro";
+
+const slug = Astro.params.slug ?? "";
+if (!slug) {
+  return new Response("Undangan tidak ditemukan.", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+const runtimeEnv = env as AppEnv;
+const db = createDb(runtimeEnv.DB);
+
+const [invitation] = await db
+  .select()
+  .from(invitations)
+  .where(eq(invitations.slug, slug))
+  .limit(1);
+
+if (
+  !invitation ||
+  invitation.status === "draft" ||
+  invitation.status === "archived"
+) {
+  return new Response("Undangan tidak ditemukan.", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+const isExpiredByDate =
+  invitation.expiresAt !== null &&
+  !Number.isNaN(Date.parse(invitation.expiresAt)) &&
+  Date.parse(invitation.expiresAt) < Date.now();
+
+const isExpired = invitation.status === "expired" || isExpiredByDate;
+
+let parsedData: ReturnType<typeof InvitationDataSchema.safeParse> | null = null;
+if (!isExpired) {
+  try {
+    const json: unknown = JSON.parse(invitation.dataJson);
+    parsedData = InvitationDataSchema.safeParse(json);
+  } catch {
+    parsedData = null;
+  }
+
+  if (!parsedData || !parsedData.success) {
+    return new Response("Data undangan tidak valid.", {
+      status: 500,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+}
+
+const rawGuest = Astro.url.searchParams.get("to");
+const guestName = rawGuest ? rawGuest.slice(0, 100) : undefined;
+---
+
+{
+  isExpired ? (
+    <ExpiredInvitation />
+  ) : (
+    parsedData &&
+    parsedData.success && (
+      <Renderer
+        templateId={invitation.templateId}
+        data={parsedData.data}
+        guestName={guestName}
+        isPreview={false}
+        slug={invitation.slug}
+      />
+    )
+  )
+}
