@@ -28,8 +28,15 @@ beforeAll(async () => {
 
   for (const tpl of SEED_TEMPLATES) {
     await env.DB.prepare(
-      `INSERT OR IGNORE INTO templates (id, name, category, description, thumbnail_url, is_active, sort_order, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO templates (id, name, category, description, thumbnail_url, is_active, sort_order, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         category = excluded.category,
+         description = excluded.description,
+         thumbnail_url = excluded.thumbnail_url,
+         is_active = excluded.is_active,
+         sort_order = excluded.sort_order`,
     )
       .bind(
         tpl.id,

@@ -17,11 +17,30 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
   const guestDisplayName = "Budi Santoso";
   const rsvpMessage = `Selamat menempuh hidup baru! (${uniqueSuffix})`;
 
-  // 1. Showcase -> click Live Demo `the-wedding-times`
+  // 1. Showcase -> verify all 6 template thumbnails load cleanly, then click Live Demo `the-wedding-times`
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: /Undangan Pernikahan Digital/i }),
   ).toBeVisible();
+
+  const thumbnailImages = page.locator("#template-catalog-grid article img");
+  await expect(thumbnailImages).toHaveCount(6);
+  const thumbCount = await thumbnailImages.count();
+  for (let i = 0; i < thumbCount; i++) {
+    const img = thumbnailImages.nth(i);
+    await img.scrollIntoViewIfNeeded();
+    await expect(img).toHaveAttribute(
+      "src",
+      /^\/templates\/[a-z0-9-]+\/thumbnail\.png$/,
+    );
+    await expect
+      .poll(async () =>
+        img.evaluate(
+          (el: HTMLImageElement) => el.complete && el.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
+  }
 
   await page.locator('a[href="/demo/the-wedding-times"]').click();
   await expect(page).toHaveURL(/\/demo\/the-wedding-times$/);

@@ -47,7 +47,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     category: "editorial",
     description:
       "Desain koran klasik bergaya Vogue Special Edition dengan tipografi editorial elegan.",
-    thumbnailUrl: "/templates/the-wedding-times/asset/cover.webp",
+    thumbnailUrl: "/templates/the-wedding-times/thumbnail.png",
     isActive: 1,
     sortOrder: 1,
     createdAt: "2026-12-09T00:00:00.000Z",
@@ -58,7 +58,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     category: "vintage",
     description:
       "Tema surat cinta pos udara vintage dengan perangko, tulisan tangan, dan nuansa romantis.",
-    thumbnailUrl: "/templates/airmail-to-forever/asset/cover.webp",
+    thumbnailUrl: "/templates/airmail-to-forever/thumbnail.png",
     isActive: 1,
     sortOrder: 2,
     createdAt: "2026-12-09T00:00:00.000Z",
@@ -69,7 +69,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     category: "creative",
     description:
       "Undangan unik berbentuk tiket penerbangan menuju hari bahagia bersama pasangan.",
-    thumbnailUrl: "/templates/boarding-pass/asset/cover.webp",
+    thumbnailUrl: "/templates/boarding-pass/thumbnail.png",
     isActive: 1,
     sortOrder: 3,
     createdAt: "2026-12-09T00:00:00.000Z",
@@ -80,7 +80,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     category: "minimalist",
     description:
       "Layout foto layar penuh yang dramatis dan modern untuk menonjolkan potret prewedding.",
-    thumbnailUrl: "/templates/full-foto/asset/cover.webp",
+    thumbnailUrl: "/templates/full-foto/thumbnail.png",
     isActive: 1,
     sortOrder: 4,
     createdAt: "2026-12-09T00:00:00.000Z",
@@ -91,7 +91,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     category: "modern",
     description:
       "Gaya feed media sosial interaktif yang akrab, modern, dan memikat tamu muda.",
-    thumbnailUrl: "/templates/instawedding/asset/cover.webp",
+    thumbnailUrl: "/templates/instawedding/thumbnail.png",
     isActive: 1,
     sortOrder: 5,
     createdAt: "2026-12-09T00:00:00.000Z",
@@ -102,7 +102,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     category: "vintage",
     description:
       "Album kenangan scrapbook hangat dengan kolase foto polaroid dan catatan pribadi.",
-    thumbnailUrl: "/templates/scrapbook-v2/asset/cover.webp",
+    thumbnailUrl: "/templates/scrapbook-v2/thumbnail.png",
     isActive: 1,
     sortOrder: 6,
     createdAt: "2026-12-09T00:00:00.000Z",

@@ -142,7 +142,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     category: "editorial",
     description:
       "Desain koran klasik bergaya Vogue Special Edition dengan tipografi editorial elegan.",
-    thumbnailUrl: "/templates/the-wedding-times/asset/cover.webp",
+    thumbnailUrl: "/templates/the-wedding-times/thumbnail.png",
     sortOrder: 1,
     defaultTheme: "classic",
     defaultMode: "light",
@@ -172,7 +172,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     category: "vintage",
     description:
       "Tema surat cinta pos udara vintage dengan perangko, tulisan tangan, dan nuansa romantis.",
-    thumbnailUrl: "/templates/airmail-to-forever/asset/cover.webp",
+    thumbnailUrl: "/templates/airmail-to-forever/thumbnail.png",
     sortOrder: 2,
     defaultTheme: "classic",
     defaultMode: "light",
@@ -202,7 +202,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     category: "creative",
     description:
       "Undangan unik berbentuk tiket penerbangan menuju hari bahagia bersama pasangan.",
-    thumbnailUrl: "/templates/boarding-pass/asset/cover.webp",
+    thumbnailUrl: "/templates/boarding-pass/thumbnail.png",
     sortOrder: 3,
     defaultTheme: "classic",
     defaultMode: "light",
@@ -232,7 +232,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     category: "minimalist",
     description:
       "Layout foto layar penuh yang dramatis dan modern untuk menonjolkan potret prewedding.",
-    thumbnailUrl: "/templates/full-foto/asset/cover.webp",
+    thumbnailUrl: "/templates/full-foto/thumbnail.png",
     sortOrder: 4,
     defaultTheme: "classic",
     defaultMode: "light",
@@ -262,7 +262,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     category: "modern",
     description:
       "Gaya feed media sosial interaktif yang akrab, modern, dan memikat tamu muda.",
-    thumbnailUrl: "/templates/instawedding/asset/cover.webp",
+    thumbnailUrl: "/templates/instawedding/thumbnail.png",
     sortOrder: 5,
     defaultTheme: "classic",
     defaultMode: "light",
@@ -292,7 +292,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     category: "vintage",
     description:
       "Album kenangan scrapbook hangat dengan kolase foto polaroid dan catatan pribadi.",
-    thumbnailUrl: "/templates/scrapbook-v2/asset/cover.webp",
+    thumbnailUrl: "/templates/scrapbook-v2/thumbnail.png",
     sortOrder: 6,
     defaultTheme: "light",
     defaultMode: "light",

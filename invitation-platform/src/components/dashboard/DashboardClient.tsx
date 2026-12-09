@@ -329,7 +329,7 @@ export default function DashboardClient({
                   <img
                     src={
                       tpl?.thumbnailUrl ??
-                      "/templates/the-wedding-times/asset/cover.webp"
+                      "/templates/the-wedding-times/thumbnail.png"
                     }
                     alt={tpl?.name ?? inv.templateId}
                     className="h-full w-full object-cover"

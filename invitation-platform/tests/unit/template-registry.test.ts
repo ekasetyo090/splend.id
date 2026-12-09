@@ -24,7 +24,7 @@ describe("Template Registry", () => {
       const def = TEMPLATE_REGISTRY[id];
       expect(def).toBeDefined();
       expect(def.id).toBe(id);
-      expect(def.thumbnailUrl).toBe(`/templates/${id}/asset/cover.webp`);
+      expect(def.thumbnailUrl).toBe(`/templates/${id}/thumbnail.png`);
       expect(InvitationDataSchema.safeParse(def.dummyData).success).toBe(true);
     }
   });
