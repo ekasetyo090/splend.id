@@ -7,16 +7,29 @@ import Instawedding from "./instawedding/index.astro";
 import ScrapbookV2 from "./scrapbook-v2/index.astro";
 import TheWeddingTimes from "./the-wedding-times/index.astro";
 import { isValidTemplateId } from "./registry";
+import type { PublicWishItem } from "./shared/types";
 
 export interface Props {
   templateId: string;
   data: InvitationData;
   guestName?: string;
   isPreview?: boolean;
+  isDraft?: boolean;
   slug: string;
+  wishes?: PublicWishItem[];
+  turnstileSiteKey?: string;
 }
 
-const { templateId, data, guestName, isPreview = false, slug } = Astro.props;
+const {
+  templateId,
+  data,
+  guestName,
+  isPreview = false,
+  isDraft = false,
+  slug,
+  wishes = [],
+  turnstileSiteKey,
+} = Astro.props;
 const resolvedTemplateId = isValidTemplateId(templateId)
   ? templateId
   : "the-wedding-times";
@@ -28,7 +41,10 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       data={data}
       guestName={guestName}
       isPreview={isPreview}
+      isDraft={isDraft}
       slug={slug}
+      wishes={wishes}
+      turnstileSiteKey={turnstileSiteKey}
     />
   )
 }
@@ -38,7 +54,10 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       data={data}
       guestName={guestName}
       isPreview={isPreview}
+      isDraft={isDraft}
       slug={slug}
+      wishes={wishes}
+      turnstileSiteKey={turnstileSiteKey}
     />
   )
 }
@@ -48,7 +67,10 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       data={data}
       guestName={guestName}
       isPreview={isPreview}
+      isDraft={isDraft}
       slug={slug}
+      wishes={wishes}
+      turnstileSiteKey={turnstileSiteKey}
     />
   )
 }
@@ -58,7 +80,10 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       data={data}
       guestName={guestName}
       isPreview={isPreview}
+      isDraft={isDraft}
       slug={slug}
+      wishes={wishes}
+      turnstileSiteKey={turnstileSiteKey}
     />
   )
 }
@@ -68,7 +93,10 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       data={data}
       guestName={guestName}
       isPreview={isPreview}
+      isDraft={isDraft}
       slug={slug}
+      wishes={wishes}
+      turnstileSiteKey={turnstileSiteKey}
     />
   )
 }
@@ -78,7 +106,10 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       data={data}
       guestName={guestName}
       isPreview={isPreview}
+      isDraft={isDraft}
       slug={slug}
+      wishes={wishes}
+      turnstileSiteKey={turnstileSiteKey}
     />
   )
 }

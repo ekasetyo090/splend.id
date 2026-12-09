@@ -39,6 +39,7 @@ export default defineConfig(async () => {
                 bindings: {
                   TEST_MIGRATIONS: migrations,
                   EMAIL_PROVIDER: "mock",
+                  PAYMENT_PROVIDER: "mock",
                   TURNSTILE_SECRET_KEY: "mock",
                   SESSION_SECRET: "test-session-secret-minimum-32-chars",
                   APP_BASE_URL: "https://test.example.com",

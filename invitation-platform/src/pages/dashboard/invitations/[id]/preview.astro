@@ -1,0 +1,65 @@
+---
+import { env } from "cloudflare:workers";
+import { InvitationDataSchema } from "@/core/schemas/invitation";
+import { createDb } from "@/db/client";
+import type { AppEnv } from "@/services/config/env";
+import {
+  findOwnedInvitation,
+  toInvitationDto,
+} from "@/services/dashboard/invitations.service";
+import Renderer from "@/templates/Renderer.astro";
+import { isValidTemplateId } from "@/templates/registry";
+
+const user = Astro.locals.user;
+if (!user) {
+  return new Response("Autentikasi diperlukan.", { status: 401 });
+}
+
+const invitationId = Astro.params.id ?? "";
+const runtimeEnv = env as AppEnv;
+const db = createDb(runtimeEnv.DB);
+const row = await findOwnedInvitation(db, invitationId, user);
+
+if (!row) {
+  return new Response("Undangan tidak ditemukan.", { status: 404 });
+}
+
+const dto = toInvitationDto(row);
+let previewTemplateId = dto.templateId;
+let previewData = dto.data;
+
+if (Astro.request.method === "POST") {
+  try {
+    const body = (await Astro.request.json()) as {
+      templateId?: unknown;
+      data?: unknown;
+    };
+    if (
+      typeof body.templateId === "string" &&
+      isValidTemplateId(body.templateId)
+    ) {
+      previewTemplateId = body.templateId;
+    }
+    if (body.data !== undefined) {
+      const parsed = InvitationDataSchema.safeParse(body.data);
+      if (parsed.success) {
+        previewData = parsed.data;
+      }
+    }
+  } catch {
+    // Keep saved DB values if POST body is malformed
+  }
+}
+
+const rawGuest = Astro.url.searchParams.get("to");
+const guestName = rawGuest ? rawGuest.slice(0, 100) : "Budi & Keluarga";
+---
+
+<Renderer
+  templateId={previewTemplateId}
+  data={previewData}
+  guestName={guestName}
+  isPreview={true}
+  isDraft={row.status === "draft"}
+  slug={dto.slug}
+/>

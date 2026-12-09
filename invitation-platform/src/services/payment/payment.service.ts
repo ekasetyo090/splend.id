@@ -1,0 +1,691 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { calculatePaidLifecycle } from "@/core/pricing/lifecycle";
+import type { Database } from "@/db/client";
+import { invitations, orders, plans, users } from "@/db/schema";
+import type { AuthUser, ServiceResult } from "@/services/auth/service";
+import { findOwnedInvitation } from "@/services/dashboard/invitations.service";
+import { buildPaymentConfirmationEmail } from "@/services/email/templates";
+import type { EmailProvider } from "@/services/email/types";
+import {
+  SUPPORTED_PAYMENT_METHOD_CODES,
+  type PaymentGatewayAdapter,
+} from "./types";
+
+export const CheckoutInputSchema = z.object({
+  invitationId: z.string().min(1, "ID undangan wajib diisi."),
+  planId: z.string().min(1, "Paket langganan wajib dipilih."),
+  method: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine(
+      (v) => SUPPORTED_PAYMENT_METHOD_CODES.includes(v),
+      "Metode pembayaran tidak didukung.",
+    ),
+});
+
+export interface OrderDto {
+  id: string;
+  orderCode: string;
+  userId: string;
+  invitationId: string;
+  invitationSlug: string;
+  invitationStatus: "draft" | "published" | "expired" | "archived";
+  invitationExpiresAt: string | null;
+  planId: string;
+  planName: string;
+  planDurationMonths: number;
+  orderType: "activation" | "renewal";
+  amountIdr: number;
+  paymentGateway: string;
+  paymentMethod: string;
+  status: "pending" | "paid" | "expired" | "failed";
+  gatewayRef: string | null;
+  checkoutUrl: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CheckoutOrderResult {
+  order: OrderDto;
+  qrUrl?: string;
+  payCode?: string;
+  feeCustomerIdr: number;
+  expiredAt: string;
+}
+
+export interface WebhookProcessResult {
+  success: true;
+  idempotent: boolean;
+  orderCode: string;
+  status: "paid" | "expired" | "failed";
+}
+
+export interface PlanDto {
+  id: string;
+  name: string;
+  priceIdr: number;
+  durationMonths: number;
+  maxPhotos: number;
+  allowCustomMusic: boolean;
+}
+
+export function generateOrderCode(now: Date = new Date()): string {
+  const y = now.getUTCFullYear();
+  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(now.getUTCDate()).padStart(2, "0");
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+  return `INV-${y}${m}${d}-${suffix}`;
+}
+
+export async function listActivePlans(db: Database): Promise<PlanDto[]> {
+  const rows = await db
+    .select()
+    .from(plans)
+    .where(eq(plans.isActive, 1))
+    .orderBy(asc(plans.durationMonths));
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    priceIdr: row.priceIdr,
+    durationMonths: row.durationMonths,
+    maxPhotos: row.maxPhotos,
+    allowCustomMusic: row.allowCustomMusic === 1,
+  }));
+}
+
+export async function createCheckoutOrder(params: {
+  db: Database;
+  paymentAdapter: PaymentGatewayAdapter;
+  user: AuthUser;
+  input: z.infer<typeof CheckoutInputSchema>;
+  baseUrl: string;
+  now?: Date;
+}): Promise<ServiceResult<CheckoutOrderResult>> {
+  const now = params.now ?? new Date();
+  const nowIso = now.toISOString();
+  const cleanBaseUrl = params.baseUrl.replace(/\/+$/, "");
+
+  const invitation = await findOwnedInvitation(
+    params.db,
+    params.input.invitationId,
+    params.user,
+  );
+  if (!invitation) {
+    return {
+      ok: false,
+      status: 404,
+      code: "INVITATION_NOT_FOUND",
+      message: "Undangan tidak ditemukan.",
+    };
+  }
+
+  if (invitation.status === "archived") {
+    return {
+      ok: false,
+      status: 409,
+      code: "INVITATION_ARCHIVED",
+      message: "Undangan yang sudah diarsipkan tidak dapat diaktifkan kembali.",
+    };
+  }
+
+  const [plan] = await params.db
+    .select()
+    .from(plans)
+    .where(and(eq(plans.id, params.input.planId), eq(plans.isActive, 1)))
+    .limit(1);
+
+  if (!plan) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_PLAN",
+      message: "Paket langganan tidak tersedia atau tidak aktif.",
+    };
+  }
+
+  const lifecyclePreview = calculatePaidLifecycle({
+    currentStatus: invitation.status,
+    currentPublishedAt: invitation.publishedAt,
+    currentExpiresAt: invitation.expiresAt,
+    durationMonths: plan.durationMonths,
+    now,
+  });
+
+  const orderCode = generateOrderCode(now);
+  const expiredTimeUnix = Math.floor(now.getTime() / 1000) + 24 * 60 * 60;
+  const callbackUrl = `${cleanBaseUrl}/api/payments/webhooks/tripay`;
+  const returnUrl = `${cleanBaseUrl}/dashboard/orders/${encodeURIComponent(orderCode)}`;
+
+  let invoiceResult;
+  try {
+    invoiceResult = await params.paymentAdapter.createInvoice({
+      orderCode,
+      amountIdr: plan.priceIdr,
+      method: params.input.method,
+      customerName: params.user.name,
+      customerEmail: params.user.email,
+      itemName: `${plan.name} (${invitation.slug})`,
+      callbackUrl,
+      returnUrl,
+      expiredTimeUnix,
+    });
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: "payment.checkout.gateway_error",
+        orderCode,
+        provider: params.paymentAdapter.providerName,
+        error: err instanceof Error ? err.message : "unknown",
+      }),
+    );
+    return {
+      ok: false,
+      status: 502,
+      code: "PAYMENT_GATEWAY_ERROR",
+      message:
+        err instanceof Error
+          ? err.message
+          : "Gagal membuat tagihan di payment gateway.",
+    };
+  }
+
+  const [createdOrder] = await params.db
+    .insert(orders)
+    .values({
+      id: crypto.randomUUID(),
+      orderCode,
+      userId: invitation.userId,
+      invitationId: invitation.id,
+      planId: plan.id,
+      orderType: lifecyclePreview.orderType,
+      amountIdr: plan.priceIdr,
+      paymentGateway: params.paymentAdapter.providerName,
+      paymentMethod: params.input.method,
+      status: "pending",
+      gatewayRef: invoiceResult.gatewayRef,
+      checkoutUrl: invoiceResult.checkoutUrl,
+      paidAt: null,
+      rawWebhookJson: null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    })
+    .returning();
+
+  if (!createdOrder) {
+    return {
+      ok: false,
+      status: 500,
+      code: "ORDER_CREATE_FAILED",
+      message: "Gagal menyimpan data pesanan.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "payment.checkout.created",
+      orderCode: createdOrder.orderCode,
+      invitationId: invitation.id,
+      planId: plan.id,
+      orderType: createdOrder.orderType,
+      provider: params.paymentAdapter.providerName,
+      method: params.input.method,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: {
+      order: {
+        id: createdOrder.id,
+        orderCode: createdOrder.orderCode,
+        userId: createdOrder.userId,
+        invitationId: createdOrder.invitationId,
+        invitationSlug: invitation.slug,
+        invitationStatus: invitation.status,
+        invitationExpiresAt: invitation.expiresAt,
+        planId: plan.id,
+        planName: plan.name,
+        planDurationMonths: plan.durationMonths,
+        orderType: createdOrder.orderType,
+        amountIdr: createdOrder.amountIdr,
+        paymentGateway: createdOrder.paymentGateway,
+        paymentMethod: createdOrder.paymentMethod,
+        status: createdOrder.status,
+        gatewayRef: createdOrder.gatewayRef,
+        checkoutUrl: createdOrder.checkoutUrl,
+        paidAt: createdOrder.paidAt,
+        createdAt: createdOrder.createdAt,
+        updatedAt: createdOrder.updatedAt,
+      },
+      qrUrl: invoiceResult.qrUrl,
+      payCode: invoiceResult.payCode,
+      feeCustomerIdr: invoiceResult.feeCustomerIdr,
+      expiredAt: invoiceResult.expiredAt,
+    },
+  };
+}
+
+export async function getOwnedOrderByCode(params: {
+  db: Database;
+  orderCode: string;
+  user: AuthUser;
+}): Promise<ServiceResult<{ order: OrderDto }>> {
+  const cleanCode = params.orderCode.trim();
+  if (!cleanCode) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_ORDER_CODE",
+      message: "Kode order tidak valid.",
+    };
+  }
+
+  const condition =
+    params.user.role === "admin"
+      ? eq(orders.orderCode, cleanCode)
+      : and(eq(orders.orderCode, cleanCode), eq(orders.userId, params.user.id));
+
+  const [row] = await params.db
+    .select({
+      order: orders,
+      invitationSlug: invitations.slug,
+      invitationStatus: invitations.status,
+      invitationExpiresAt: invitations.expiresAt,
+      planName: plans.name,
+      planDurationMonths: plans.durationMonths,
+    })
+    .from(orders)
+    .innerJoin(invitations, eq(orders.invitationId, invitations.id))
+    .innerJoin(plans, eq(orders.planId, plans.id))
+    .where(condition)
+    .limit(1);
+
+  if (!row) {
+    return {
+      ok: false,
+      status: 404,
+      code: "ORDER_NOT_FOUND",
+      message: "Order pembayaran tidak ditemukan.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      order: {
+        id: row.order.id,
+        orderCode: row.order.orderCode,
+        userId: row.order.userId,
+        invitationId: row.order.invitationId,
+        invitationSlug: row.invitationSlug,
+        invitationStatus: row.invitationStatus,
+        invitationExpiresAt: row.invitationExpiresAt,
+        planId: row.order.planId,
+        planName: row.planName,
+        planDurationMonths: row.planDurationMonths,
+        orderType: row.order.orderType,
+        amountIdr: row.order.amountIdr,
+        paymentGateway: row.order.paymentGateway,
+        paymentMethod: row.order.paymentMethod,
+        status: row.order.status,
+        gatewayRef: row.order.gatewayRef,
+        checkoutUrl: row.order.checkoutUrl,
+        paidAt: row.order.paidAt,
+        createdAt: row.order.createdAt,
+        updatedAt: row.order.updatedAt,
+      },
+    },
+  };
+}
+
+export async function listUserOrders(
+  db: Database,
+  user: AuthUser,
+): Promise<OrderDto[]> {
+  const rows = await db
+    .select({
+      order: orders,
+      invitationSlug: invitations.slug,
+      invitationStatus: invitations.status,
+      invitationExpiresAt: invitations.expiresAt,
+      planName: plans.name,
+      planDurationMonths: plans.durationMonths,
+    })
+    .from(orders)
+    .innerJoin(invitations, eq(orders.invitationId, invitations.id))
+    .innerJoin(plans, eq(orders.planId, plans.id))
+    .where(user.role === "admin" ? undefined : eq(orders.userId, user.id))
+    .orderBy(desc(orders.createdAt));
+
+  return rows.map((row) => ({
+    id: row.order.id,
+    orderCode: row.order.orderCode,
+    userId: row.order.userId,
+    invitationId: row.order.invitationId,
+    invitationSlug: row.invitationSlug,
+    invitationStatus: row.invitationStatus,
+    invitationExpiresAt: row.invitationExpiresAt,
+    planId: row.order.planId,
+    planName: row.planName,
+    planDurationMonths: row.planDurationMonths,
+    orderType: row.order.orderType,
+    amountIdr: row.order.amountIdr,
+    paymentGateway: row.order.paymentGateway,
+    paymentMethod: row.order.paymentMethod,
+    status: row.order.status,
+    gatewayRef: row.order.gatewayRef,
+    checkoutUrl: row.order.checkoutUrl,
+    paidAt: row.order.paidAt,
+    createdAt: row.order.createdAt,
+    updatedAt: row.order.updatedAt,
+  }));
+}
+
+export async function processPaymentWebhook(params: {
+  db: Database;
+  rawDb: D1Database;
+  paymentAdapter: PaymentGatewayAdapter;
+  emailProvider: EmailProvider;
+  rawBody: string;
+  headers: Headers;
+  baseUrl: string;
+  now?: Date;
+}): Promise<ServiceResult<WebhookProcessResult>> {
+  const isSignatureValid = await params.paymentAdapter.verifyWebhookSignature(
+    params.rawBody,
+    params.headers,
+  );
+  if (!isSignatureValid) {
+    console.warn(
+      JSON.stringify({
+        event: "payment.webhook.invalid_signature",
+        provider: params.paymentAdapter.providerName,
+      }),
+    );
+    return {
+      ok: false,
+      status: 401,
+      code: "INVALID_SIGNATURE",
+      message: "Signature webhook tidak valid.",
+    };
+  }
+
+  let event;
+  try {
+    event = params.paymentAdapter.parseWebhook(params.rawBody);
+  } catch (err) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_WEBHOOK_PAYLOAD",
+      message:
+        err instanceof Error ? err.message : "Payload webhook tidak valid.",
+    };
+  }
+
+  const [order] = await params.db
+    .select()
+    .from(orders)
+    .where(eq(orders.orderCode, event.orderCode))
+    .limit(1);
+
+  if (!order) {
+    return {
+      ok: false,
+      status: 404,
+      code: "ORDER_NOT_FOUND",
+      message: `Order ${event.orderCode} tidak ditemukan.`,
+    };
+  }
+
+  // Idempotency guard: already paid orders must return 200 without re-extending or emailing
+  if (order.status === "paid") {
+    console.info(
+      JSON.stringify({
+        event: "payment.webhook.idempotent",
+        orderCode: order.orderCode,
+        status: order.status,
+      }),
+    );
+    return {
+      ok: true,
+      data: {
+        success: true,
+        idempotent: true,
+        orderCode: order.orderCode,
+        status: "paid",
+      },
+    };
+  }
+
+  const now = params.now ?? new Date();
+  const nowIso = now.toISOString();
+
+  // Handle non-paid statuses (expired / failed)
+  if (event.status !== "paid") {
+    if (order.status !== "pending") {
+      return {
+        ok: true,
+        data: {
+          success: true,
+          idempotent: true,
+          orderCode: order.orderCode,
+          status: order.status,
+        },
+      };
+    }
+
+    await params.db
+      .update(orders)
+      .set({
+        status: event.status,
+        gatewayRef: event.gatewayRef,
+        rawWebhookJson: event.rawPayload,
+        updatedAt: nowIso,
+      })
+      .where(and(eq(orders.id, order.id), eq(orders.status, "pending")));
+
+    console.info(
+      JSON.stringify({
+        event: "payment.webhook.updated_non_paid",
+        orderCode: order.orderCode,
+        status: event.status,
+      }),
+    );
+
+    return {
+      ok: true,
+      data: {
+        success: true,
+        idempotent: false,
+        orderCode: order.orderCode,
+        status: event.status,
+      },
+    };
+  }
+
+  // Only pending orders can be activated on payment confirmation
+  if (order.status !== "pending") {
+    return {
+      ok: false,
+      status: 409,
+      code: "ORDER_ALREADY_FINALIZED",
+      message: `Order ${order.orderCode} sudah berstatus ${order.status}.`,
+    };
+  }
+
+  if (event.amountPaidIdr > 0 && event.amountPaidIdr < order.amountIdr) {
+    return {
+      ok: false,
+      status: 400,
+      code: "AMOUNT_MISMATCH",
+      message: "Nominal pembayaran lebih kecil dari tagihan pesanan.",
+    };
+  }
+
+  const [invitation] = await params.db
+    .select()
+    .from(invitations)
+    .where(eq(invitations.id, order.invitationId))
+    .limit(1);
+
+  if (!invitation) {
+    return {
+      ok: false,
+      status: 404,
+      code: "INVITATION_NOT_FOUND",
+      message: "Undangan terkait order tidak ditemukan.",
+    };
+  }
+
+  if (invitation.status === "archived") {
+    return {
+      ok: false,
+      status: 409,
+      code: "INVITATION_ARCHIVED",
+      message: "Undangan sudah diarsipkan dan tidak dapat diaktifkan.",
+    };
+  }
+
+  const [plan] = await params.db
+    .select()
+    .from(plans)
+    .where(eq(plans.id, order.planId))
+    .limit(1);
+
+  if (!plan) {
+    return {
+      ok: false,
+      status: 404,
+      code: "PLAN_NOT_FOUND",
+      message: "Paket order tidak ditemukan.",
+    };
+  }
+
+  const lifecycle = calculatePaidLifecycle({
+    currentStatus: invitation.status,
+    currentPublishedAt: invitation.publishedAt,
+    currentExpiresAt: invitation.expiresAt,
+    durationMonths: plan.durationMonths,
+    now,
+  });
+
+  const paidAtIso = event.paidAt ?? nowIso;
+
+  // Atomic D1 batch: guard both statements on `orders.status = 'pending'` to prevent race double-activation
+  const updateInvitationStmt = params.rawDb
+    .prepare(
+      `UPDATE invitations
+       SET status = ?, plan_id = ?, published_at = ?, expires_at = ?, updated_at = ?
+       WHERE id = ?
+         AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'pending')`,
+    )
+    .bind(
+      lifecycle.status,
+      plan.id,
+      lifecycle.publishedAt,
+      lifecycle.expiresAt,
+      nowIso,
+      invitation.id,
+      order.id,
+    );
+
+  const updateOrderStmt = params.rawDb
+    .prepare(
+      `UPDATE orders
+       SET status = 'paid',
+           gateway_ref = ?,
+           payment_method = ?,
+           paid_at = ?,
+           raw_webhook_json = ?,
+           updated_at = ?
+       WHERE id = ? AND status = 'pending'`,
+    )
+    .bind(
+      event.gatewayRef,
+      event.paymentMethod,
+      paidAtIso,
+      event.rawPayload,
+      nowIso,
+      order.id,
+    );
+
+  const batchResults = await params.rawDb.batch([
+    updateInvitationStmt,
+    updateOrderStmt,
+  ]);
+
+  const orderRowsChanged = Number(batchResults[1]?.meta?.changes ?? 0);
+  if (orderRowsChanged === 0) {
+    return {
+      ok: true,
+      data: {
+        success: true,
+        idempotent: true,
+        orderCode: order.orderCode,
+        status: "paid",
+      },
+    };
+  }
+
+  const [owner] = await params.db
+    .select({ email: users.email, name: users.name })
+    .from(users)
+    .where(eq(users.id, order.userId))
+    .limit(1);
+
+  if (owner) {
+    try {
+      await params.emailProvider.send(
+        buildPaymentConfirmationEmail({
+          to: owner.email,
+          customerName: owner.name,
+          orderCode: order.orderCode,
+          orderType: lifecycle.orderType,
+          planName: plan.name,
+          amountIdr: order.amountIdr,
+          paymentMethod: event.paymentMethod,
+          invitationSlug: invitation.slug,
+          expiresAtIso: lifecycle.expiresAt,
+          appBaseUrl: params.baseUrl,
+        }),
+      );
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: "payment.webhook.email_error",
+          orderCode: order.orderCode,
+          error: err instanceof Error ? err.message : "unknown",
+        }),
+      );
+    }
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "payment.webhook.paid_confirmed",
+      orderCode: order.orderCode,
+      invitationId: invitation.id,
+      orderType: lifecycle.orderType,
+      expiresAt: lifecycle.expiresAt,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: {
+      success: true,
+      idempotent: false,
+      orderCode: order.orderCode,
+      status: "paid",
+    },
+  };
+}

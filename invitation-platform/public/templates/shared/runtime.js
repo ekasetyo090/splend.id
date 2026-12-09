@@ -1,4 +1,4 @@
-/* global window, document, navigator, URLSearchParams, Element, HTMLElement, HTMLImageElement, HTMLFormElement, IntersectionObserver */
+/* global window, document, navigator, fetch, URLSearchParams, Element, HTMLElement, HTMLImageElement, HTMLFormElement, IntersectionObserver */
 (function () {
   const VALID_THEMES = [
     "classic",
@@ -438,18 +438,208 @@
     }
   }
 
-  // Preview/demo RSVP form feedback
+  // RSVP & Wishes handling (UI simulation in preview mode vs internal D1 API in live mode)
   const rsvpForm = document.getElementById("rsvp-form");
-  if (rsvpForm instanceof HTMLFormElement) {
-    rsvpForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const isPreview = rsvpForm.getAttribute("data-preview") === "true";
-      showToast(
-        isPreview
-          ? "Mode demo: ucapan akan tersimpan di halaman undangan aktif."
-          : "Terima kasih atas konfirmasi kehadiran & doa restu Anda!",
+  const wishesList = document.getElementById("wishes-list");
+
+  const ATTENDANCE_LABELS = {
+    hadir: "Hadir",
+    tidak_hadir: "Tidak Hadir",
+    ragu: "Masih Ragu",
+  };
+
+  function createWishNode(wish, isFullFoto) {
+    const item = document.createElement("div");
+    item.className = isFullFoto ? "rsvp-item wish-item" : "wish-item";
+
+    const header = document.createElement("div");
+    header.className = isFullFoto ? "rsvp-item-header wish-header" : "wish-header";
+
+    const strong = document.createElement("strong");
+    strong.className = isFullFoto ? "rsvp-item-name wish-name" : "wish-name";
+    strong.textContent = wish.guestName || "";
+
+    const badge = document.createElement("span");
+    badge.className = isFullFoto ? "rsvp-item-badge wish-status" : "wish-status";
+    badge.textContent = ATTENDANCE_LABELS[wish.attendance] || "Hadir";
+
+    header.appendChild(strong);
+    header.appendChild(badge);
+    item.appendChild(header);
+
+    if (wish.message) {
+      const msg = document.createElement("p");
+      msg.className = isFullFoto
+        ? "rsvp-item-message wish-message"
+        : "wish-message";
+      msg.textContent = wish.message;
+      item.appendChild(msg);
+    }
+
+    return item;
+  }
+
+  function appendWishNode(wish) {
+    if (!wishesList) return;
+    const isFullFoto = wishesList.classList.contains("rsvp-list");
+    wishesList.prepend(createWishNode(wish, isFullFoto));
+  }
+
+  function renderWishesList(items) {
+    if (!wishesList) return;
+    const isFullFoto = wishesList.classList.contains("rsvp-list");
+    const fragment = document.createDocumentFragment();
+    items.forEach((wish) => {
+      fragment.appendChild(createWishNode(wish, isFullFoto));
+    });
+    wishesList.replaceChildren(fragment);
+  }
+
+  const runtimeSourceEl = rsvpForm || wishesList;
+  const runtimeIsPreview =
+    runtimeSourceEl?.getAttribute("data-preview") === "true";
+  const runtimeSlug = runtimeSourceEl?.getAttribute("data-slug") || "";
+
+  async function loadPublicWishes() {
+    if (!wishesList || runtimeIsPreview || !runtimeSlug) return;
+    try {
+      const res = await fetch(
+        `/api/public/invitations/${encodeURIComponent(runtimeSlug)}/rsvps`,
       );
-      rsvpForm.reset();
+      if (!res.ok) return;
+      const body = await res.json();
+      if (body.ok && body.data && Array.isArray(body.data.rsvps)) {
+        renderWishesList(body.data.rsvps);
+      }
+    } catch {
+      // Keep SSR-rendered wishes if network fetch fails
+    }
+  }
+
+  if (wishesList && !runtimeIsPreview && runtimeSlug) {
+    void loadPublicWishes();
+  }
+
+  if (rsvpForm instanceof HTMLFormElement) {
+    const isPreview = rsvpForm.getAttribute("data-preview") === "true";
+    const slug = rsvpForm.getAttribute("data-slug") || "";
+    const siteKey = rsvpForm.getAttribute("data-turnstile-sitekey") || "";
+    const turnstileEl = document.getElementById("rsvp-turnstile");
+    let turnstileToken = "";
+    let turnstileWidgetId;
+
+    if (!isPreview && turnstileEl && siteKey && siteKey !== "mock") {
+      const mountTurnstile = () => {
+        if (!window.turnstile || turnstileWidgetId !== undefined) return;
+        turnstileWidgetId = window.turnstile.render(turnstileEl, {
+          sitekey: siteKey,
+          callback: (token) => {
+            turnstileToken = token;
+          },
+          "expired-callback": () => {
+            turnstileToken = "";
+          },
+          "error-callback": () => {
+            turnstileToken = "";
+          },
+        });
+      };
+
+      if (window.turnstile) {
+        mountTurnstile();
+      } else {
+        const script = document.createElement("script");
+        script.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.onload = mountTurnstile;
+        document.head.appendChild(script);
+      }
+    }
+
+    rsvpForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const nameInput = document.getElementById("rsvp-name");
+      const statusSelect = document.getElementById("rsvp-status");
+      const guestsInput = document.getElementById("rsvp-guests");
+      const msgInput = document.getElementById("rsvp-message");
+
+      const guestName =
+        nameInput && "value" in nameInput ? String(nameInput.value).trim() : "";
+      const attendance =
+        statusSelect && "value" in statusSelect
+          ? String(statusSelect.value)
+          : "hadir";
+      const guestCount =
+        guestsInput && "value" in guestsInput
+          ? Number.parseInt(String(guestsInput.value), 10) || 1
+          : 1;
+      const message =
+        msgInput && "value" in msgInput ? String(msgInput.value).trim() : "";
+
+      if (isPreview || !slug) {
+        if (guestName && message) {
+          appendWishNode({ guestName, attendance, guestCount, message });
+        }
+        showToast(
+          "Mode preview: ucapan simulasi ditampilkan (tidak disimpan ke D1).",
+        );
+        rsvpForm.reset();
+        return;
+      }
+
+      const hiddenTokenInput = rsvpForm.querySelector(
+        'input[name="cf-turnstile-response"]',
+      );
+      const effectiveToken =
+        turnstileToken ||
+        (hiddenTokenInput && "value" in hiddenTokenInput
+          ? String(hiddenTokenInput.value)
+          : "") ||
+        (!siteKey || siteKey === "mock" ? "mock-turnstile-token" : "");
+
+      if (!effectiveToken) {
+        showToast("Selesaikan verifikasi anti-bot terlebih dahulu.");
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `/api/public/invitations/${encodeURIComponent(slug)}/rsvp`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              guestName,
+              attendance,
+              guestCount,
+              message,
+              turnstileToken: effectiveToken,
+            }),
+          },
+        );
+        const body = await res.json();
+        if (!res.ok || !body.ok) {
+          showToast(
+            (body.error && body.error.message) || "Gagal mengirim ucapan.",
+          );
+          return;
+        }
+
+        if (body.data && body.data.rsvp) {
+          appendWishNode(body.data.rsvp);
+        }
+        rsvpForm.reset();
+        if (window.turnstile && turnstileWidgetId !== undefined) {
+          window.turnstile.reset(turnstileWidgetId);
+          turnstileToken = "";
+        }
+        showToast("Terima kasih atas konfirmasi kehadiran & doa restu Anda!");
+      } catch {
+        showToast("Gagal terhubung ke server. Silakan coba lagi.");
+      }
     });
   }
 })();

@@ -1,5 +1,17 @@
 ---
+import { env } from "cloudflare:workers";
+import LoginForm from "@/components/auth/LoginForm";
+import type { AppEnv } from "@/services/config/env";
 import "../styles/global.css";
+
+if (Astro.locals.user) {
+  return Astro.redirect("/dashboard");
+}
+
+const runtimeEnv = env as AppEnv;
+const redirectTo = Astro.url.searchParams.get("redirect") || "/dashboard";
+const turnstileSiteKey =
+  runtimeEnv.PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA";
 ---
 
 <!doctype html>
@@ -11,8 +23,17 @@ import "../styles/global.css";
   </head>
   <body class="min-h-screen bg-stone-50 text-stone-900">
     <main class="mx-auto max-w-md px-6 py-16">
-      <h1 class="text-2xl font-bold">Masuk ke Dashboard</h1>
-      <p class="mt-2 text-sm text-stone-600">Masuk menggunakan Email OTP.</p>
+      <div class="mb-6 text-center">
+        <h1 class="text-2xl font-bold tracking-tight">Masuk ke Dashboard</h1>
+        <p class="mt-2 text-sm text-stone-600">
+          Masuk tanpa password menggunakan kode OTP yang dikirim ke email Anda.
+        </p>
+      </div>
+      <LoginForm
+        client:load
+        redirectTo={redirectTo}
+        turnstileSiteKey={turnstileSiteKey}
+      />
     </main>
   </body>
 </html>

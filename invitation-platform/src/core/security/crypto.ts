@@ -13,6 +13,21 @@ export async function sha256Hex(value: string): Promise<string> {
 }
 
 /**
+ * Computes a lowercase hex HMAC-SHA256 signature using Web Crypto API.
+ */
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
+  return bytesToHex(new Uint8Array(signature));
+}
+
+/**
  * Generates a cryptographically secure random token (256-bit hex string by default).
  */
 export function generateSecureToken(byteLength = 32): string {

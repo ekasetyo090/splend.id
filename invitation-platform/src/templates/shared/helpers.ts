@@ -65,7 +65,21 @@ const BANK_LOGO_MAP: Record<string, string> = {
 export function sanitizeDisplayUrl(url: string | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
-  if (trimmed.startsWith("https://") || trimmed.startsWith("/templates/")) {
+  if (trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      if (
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+        parsed.pathname.startsWith("/api/media/")
+      ) {
+        return parsed.pathname;
+      }
+    } catch {
+      return null;
+    }
+    return trimmed;
+  }
+  if (trimmed.startsWith("/templates/") || trimmed.startsWith("/api/media/")) {
     return trimmed;
   }
   return null;

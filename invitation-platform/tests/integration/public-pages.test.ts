@@ -2,7 +2,10 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, invitations, users } from "@/db/client";
+import { GET as publicPlansGet } from "@/pages/api/public/plans";
+import { GET as publicTemplatesGet } from "@/pages/api/public/templates";
 import DemoPage from "@/pages/demo/[template].astro";
+import ShowcasePage from "@/pages/index.astro";
 import PublicInvitationPage from "@/pages/u/[slug].astro";
 import { TEMPLATE_IDS, TEMPLATE_REGISTRY } from "@/templates/registry";
 
@@ -203,5 +206,49 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       params: { slug: "tidak-ditemukan" },
     });
     expect(response.status).toBe(404);
+  });
+
+  it("renders Showcase / with all templates, Live Demo links, and 6/12 month plans, plus public catalog APIs", async () => {
+    const container = await AstroContainer.create();
+    const showcaseRes = await container.renderToResponse(ShowcasePage, {
+      request: new Request("https://test.example.com/"),
+      locals: { user: null } as App.Locals,
+    });
+    expect(showcaseRes.status).toBe(200);
+    const html = await showcaseRes.text();
+
+    for (const templateId of TEMPLATE_IDS) {
+      expect(html).toContain(`/demo/${templateId}`);
+      expect(html).toContain(`/dashboard?template=${templateId}`);
+    }
+    expect(html).toContain("Paket 6 Bulan");
+    expect(html).toContain("Paket 12 Bulan");
+    expect(html).toContain("99.000");
+    expect(html).toContain("149.000");
+
+    const tplApiRes = await publicTemplatesGet({
+      request: new Request("https://test.example.com/api/public/templates"),
+    } as never);
+    expect(tplApiRes.status).toBe(200);
+    const tplBody = (await tplApiRes.json()) as {
+      ok: boolean;
+      data: { templates: Array<{ id: string }> };
+    };
+    expect(tplBody.ok).toBe(true);
+    expect(tplBody.data.templates.length).toBeGreaterThanOrEqual(6);
+
+    const planApiRes = await publicPlansGet({
+      request: new Request("https://test.example.com/api/public/plans"),
+    } as never);
+    expect(planApiRes.status).toBe(200);
+    const planBody = (await planApiRes.json()) as {
+      ok: boolean;
+      data: { plans: Array<{ id: string; durationMonths: number }> };
+    };
+    expect(planBody.ok).toBe(true);
+    expect(planBody.data.plans.map((p) => p.id)).toEqual([
+      "plan-6m",
+      "plan-12m",
+    ]);
   });
 });

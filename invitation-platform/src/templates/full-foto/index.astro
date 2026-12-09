@@ -14,11 +14,20 @@ import LightboxToast from "../shared/LightboxToast.astro";
 import PreviewBanner from "../shared/PreviewBanner.astro";
 import SocialLinks from "../shared/SocialLinks.astro";
 import TemplateHeadMeta from "../shared/TemplateHeadMeta.astro";
+import WishesList from "../shared/WishesList.astro";
 import type { TemplateRenderProps } from "../shared/types";
 
 export type Props = TemplateRenderProps;
 
-const { data, guestName, isPreview = false } = Astro.props;
+const {
+  data,
+  guestName,
+  isPreview = false,
+  isDraft = false,
+  slug,
+  wishes = [],
+  turnstileSiteKey = "",
+} = Astro.props;
 const templateId = "full-foto" as const;
 const pairName = getCouplePairName(data);
 const displayGuest = getDisplayGuestName(guestName);
@@ -60,7 +69,7 @@ const bgClosing = media.galleryImages[6] ?? media.coverImage;
     />
   </head>
   <body>
-    <PreviewBanner isPreview={isPreview} />
+    <PreviewBanner isPreview={isPreview} isDraft={isDraft} />
 
     <!-- FULL-BLEED COVER OVERLAY -->
     <div id="cover-overlay" class="cover-overlay">
@@ -314,7 +323,12 @@ const bgClosing = media.galleryImages[6] ?? media.coverImage;
               </div>
               {data.settings.rsvpEnabled && (
                 <div class="rsvp-card">
-                  <form id="rsvp-form" data-preview={isPreview ? "true" : "false"}>
+                  <form
+                    id="rsvp-form"
+                    data-preview={isPreview ? "true" : "false"}
+                    data-slug={slug}
+                    data-turnstile-sitekey={turnstileSiteKey}
+                  >
                     <div class="form-group">
                       <label class="form-label" for="rsvp-name">Nama Lengkap</label>
                       <input type="text" id="rsvp-name" class="form-control" placeholder="Masukkan nama Anda" maxlength="100" required />
@@ -335,11 +349,21 @@ const bgClosing = media.galleryImages[6] ?? media.coverImage;
                       <label class="form-label" for="rsvp-message">Ucapan &amp; Doa</label>
                       <textarea id="rsvp-message" class="form-control" rows="3" maxlength="500" placeholder="Tuliskan ucapan & doa untuk kedua mempelai..." required></textarea>
                     </div>
+                    {!isPreview && <div id="rsvp-turnstile" class="rsvp-turnstile"></div>}
                     <button type="submit" class="btn-submit-rsvp">Kirim Ucapan</button>
                   </form>
                 </div>
               )}
-              {data.settings.showWishes && <div class="rsvp-list" id="wishes-list"></div>}
+              {data.settings.showWishes && (
+                <div
+                  class="rsvp-list"
+                  id="wishes-list"
+                  data-preview={isPreview ? "true" : "false"}
+                  data-slug={slug}
+                >
+                  <WishesList wishes={wishes} variant="full-foto" />
+                </div>
+              )}
             </div>
           </section>
         )

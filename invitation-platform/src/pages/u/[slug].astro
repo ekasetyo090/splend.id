@@ -1,11 +1,12 @@
 ---
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { InvitationDataSchema } from "@/core/schemas/invitation";
-import { createDb, invitations } from "@/db/client";
+import { createDb, invitations, rsvps } from "@/db/client";
 import type { AppEnv } from "@/services/config/env";
 import Renderer from "@/templates/Renderer.astro";
 import ExpiredInvitation from "@/templates/shared/ExpiredInvitation.astro";
+import type { PublicWishItem } from "@/templates/shared/types";
 
 const slug = Astro.params.slug ?? "";
 if (!slug) {
@@ -43,6 +44,8 @@ const isExpiredByDate =
 const isExpired = invitation.status === "expired" || isExpiredByDate;
 
 let parsedData: ReturnType<typeof InvitationDataSchema.safeParse> | null = null;
+let visibleWishes: PublicWishItem[] = [];
+
 if (!isExpired) {
   try {
     const json: unknown = JSON.parse(invitation.dataJson);
@@ -57,10 +60,27 @@ if (!isExpired) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
+
+  const rsvpRows = await db
+    .select({
+      id: rsvps.id,
+      guestName: rsvps.guestName,
+      attendance: rsvps.attendance,
+      guestCount: rsvps.guestCount,
+      message: rsvps.message,
+      createdAt: rsvps.createdAt,
+    })
+    .from(rsvps)
+    .where(and(eq(rsvps.invitationId, invitation.id), eq(rsvps.isHidden, 0)))
+    .orderBy(desc(rsvps.createdAt))
+    .limit(50);
+
+  visibleWishes = rsvpRows;
 }
 
 const rawGuest = Astro.url.searchParams.get("to");
 const guestName = rawGuest ? rawGuest.slice(0, 100) : undefined;
+const turnstileSiteKey = runtimeEnv.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 ---
 
 {
@@ -75,6 +95,8 @@ const guestName = rawGuest ? rawGuest.slice(0, 100) : undefined;
         guestName={guestName}
         isPreview={false}
         slug={invitation.slug}
+        wishes={visibleWishes}
+        turnstileSiteKey={turnstileSiteKey}
       />
     )
   )

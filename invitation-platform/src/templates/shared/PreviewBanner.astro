@@ -1,19 +1,61 @@
 ---
 export interface Props {
   isPreview?: boolean;
+  isDraft?: boolean;
   label?: string;
 }
 
-const { isPreview = false, label = "LIVE DEMO PREVIEW" } = Astro.props;
+const {
+  isPreview = false,
+  isDraft = false,
+  label = isDraft ? "DRAFT PREVIEW — BELUM DIPUBLIKASIKAN" : "LIVE DEMO PREVIEW",
+} = Astro.props;
+
+const isLiveDemoPage = isPreview && Astro.url.pathname.startsWith("/demo/");
+const demoTemplateId = isLiveDemoPage ? (Astro.params.template ?? "") : "";
 ---
 
 {
   isPreview && (
-    <div
-      style="position:fixed;top:12px;left:12px;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.78);color:#fff;font-family:system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;padding:5px 10px;border-radius:999px;backdrop-filter:blur(6px);"
-      aria-label={label}
-    >
-      {label}
-    </div>
+    <>
+      <div
+        style="position:fixed;top:12px;left:12px;z-index:200000;pointer-events:none;background:rgba(15,23,42,0.82);color:#fff;font-family:system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px);"
+        aria-label={label}
+      >
+        {label}
+      </div>
+      {isLiveDemoPage && demoTemplateId && (
+        <div style="position:fixed;top:12px;right:12px;z-index:200000;display:flex;gap:8px;align-items:center;">
+          <a
+            href="/"
+            style="background:rgba(255,255,255,0.92);color:#1c1917;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;text-decoration:none;border:1px solid rgba(28,25,23,0.16);backdrop-filter:blur(6px);"
+          >
+            Katalog
+          </a>
+          <a
+            href={`/dashboard?template=${encodeURIComponent(demoTemplateId)}`}
+            style="background:#1c1917;color:#fff;font-family:system-ui,sans-serif;font-size:12px;font-weight:600;padding:7px 14px;border-radius:999px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.2);"
+          >
+            Gunakan Template &rarr;
+          </a>
+        </div>
+      )}
+      {isDraft && (
+        <div
+          aria-hidden="true"
+          style="position:fixed;inset:0;z-index:199999;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-around;overflow:hidden;opacity:0.16;"
+        >
+          <span style="transform:rotate(-24deg);font-family:system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:0.18em;color:#0f172a;white-space:nowrap;">
+            DRAFT PREVIEW
+          </span>
+          <span style="transform:rotate(-24deg);font-family:system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:0.18em;color:#0f172a;white-space:nowrap;">
+            BELUM DIPUBLIKASIKAN
+          </span>
+          <span style="transform:rotate(-24deg);font-family:system-ui,sans-serif;font-size:32px;font-weight:800;letter-spacing:0.18em;color:#0f172a;white-space:nowrap;">
+            DRAFT PREVIEW
+          </span>
+        </div>
+      )}
+    </>
   )
 }

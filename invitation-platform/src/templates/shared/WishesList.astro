@@ -1,0 +1,45 @@
+---
+import type { PublicWishItem } from "./types";
+
+export interface Props {
+  wishes?: PublicWishItem[];
+  variant?: "default" | "full-foto";
+}
+
+const { wishes = [], variant = "default" } = Astro.props;
+
+const ATTENDANCE_LABELS: Record<PublicWishItem["attendance"], string> = {
+  hadir: "Hadir",
+  tidak_hadir: "Tidak Hadir",
+  ragu: "Masih Ragu",
+};
+---
+
+{
+  wishes.map((wish) => {
+    const statusLabel = ATTENDANCE_LABELS[wish.attendance];
+    if (variant === "full-foto") {
+      return (
+        <div class="rsvp-item wish-item">
+          <div class="rsvp-item-header wish-header">
+            <strong class="rsvp-item-name wish-name">{wish.guestName}</strong>
+            <span class="rsvp-item-badge wish-status">{statusLabel}</span>
+          </div>
+          {wish.message && (
+            <p class="rsvp-item-message wish-message">{wish.message}</p>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div class="wish-item">
+        <div class="wish-header">
+          <strong class="wish-name">{wish.guestName}</strong>
+          <span class="wish-status">{statusLabel}</span>
+        </div>
+        {wish.message && <p class="wish-message">{wish.message}</p>}
+      </div>
+    );
+  })
+}

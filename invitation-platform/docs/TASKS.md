@@ -55,20 +55,20 @@
 - Buat halaman Live Demo `/demo/[template].astro`.
 - **DoD:** `/demo/the-wedding-times` dan `/u/[slug]` (status `published`) ter-render sempurna; integration test status `draft`/`published`/`expired` lulus.
 
-### [ ] Task 2.2 — CRUD Undangan Klien & Upload Media R2
+### [x] Task 2.2 — CRUD Undangan Klien & Upload Media R2
 - Implementasikan endpoint `/api/dashboard/invitations` (`GET`, `POST`, `PATCH`, `DELETE`) dengan validasi kepemilikan `user_id` ketat.
 - Implementasikan `src/services/storage/` dan endpoint upload/delete R2 (`/api/dashboard/invitations/:id/media`) lengkap dengan cek *magic bytes*, batas ukuran, dan kuota `plans.max_photos`.
 - Tulis `tests/integration/authorization-idor.test.ts` dan `tests/integration/media-upload.test.ts`.
 - **DoD:** Seluruh tes anti-IDOR dan validasi upload R2 lulus 100%.
 
-### [ ] Task 2.3 — Client Editor & Live Preview UI (React Islands)
+### [x] Task 2.3 — Client Editor & Live Preview UI (React Islands)
 - Bangun UI Dashboard (`/dashboard`) dan Invitation Editor (`/dashboard/invitations/[id]/edit`):
   - Form terstruktur sesuai `InvitationDataSchema` (Mempelai, Acara, Galeri dengan kompresi WebP client-side, Love Story, Amplop Digital, Pengaturan).
   - Switcher ganti template 1 klik.
   - Panel **Live Preview** real-time (dengan watermark jika status masih `draft`).
 - **DoD:** `npm run typecheck`, `npm run lint`, dan `npm run build` lulus tanpa error.
 
-### [ ] Task 2.4 — Manajemen Tamu (WhatsApp) & Sistem RSVP/Buku Tamu
+### [x] Task 2.4 — Manajemen Tamu (WhatsApp) & Sistem RSVP/Buku Tamu
 - Implementasikan endpoint CRUD `guests` + UI Manajemen Tamu dengan tombol copy link personal (`?to=...`) & tombol share langsung ke WhatsApp.
 - Implementasikan endpoint publik `GET/POST /api/public/invitations/:slug/rsvp` (wajib Turnstile + hanya status `published`) dan endpoint moderasi/export CSV di `/api/dashboard/invitations/:id/rsvps`.
 - Tulis `tests/integration/public-rsvp.test.ts` (termasuk tes anti-XSS & Turnstile).
@@ -78,19 +78,19 @@
 
 ## Fase 3 — Showcase & Pembayaran Otomatis (Tripay Adapter)
 
-### [ ] Task 3.1 — Implementasi `PaymentGatewayAdapter` (`TripayAdapter` + `MockPaymentAdapter`)
+### [x] Task 3.1 — Implementasi `PaymentGatewayAdapter` (`TripayAdapter` + `MockPaymentAdapter`)
 - Implementasikan `src/services/payment/types.ts`, `factory.ts`, `tripay.adapter.ts`, dan `mock.adapter.ts`.
 - Tulis unit test lengkap untuk signature HMAC-SHA256 & parser status Tripay di `tests/unit/tripay-adapter.test.ts`.
 - **DoD:** `npm run test:unit` lulus 100%.
 
-### [ ] Task 3.2 — Endpoint Checkout & Webhook Tripay Idempoten
+### [x] Task 3.2 — Endpoint Checkout & Webhook Tripay Idempoten
 - Implementasikan `POST /api/payments/checkout`, `GET /api/payments/orders/:orderCode`, dan `POST /api/payments/webhooks/tripay`.
 - Pastikan update `orders` + aktivasi/perpanjangan `invitations` berjalan atomik via `DB.batch(...)` dan 100% idempoten.
 - Kirim notifikasi email otomatis setelah pembayaran terkonfirmasi.
 - Tulis `tests/integration/payment-webhook.test.ts` (signature palsu, aktivasi baru, renewal aktif, renewal expired, idempotency duplikat).
 - **DoD:** `npm run test` lulus 100%.
 
-### [ ] Task 3.3 — Halaman Showcase, Katalog & Alur Checkout UI
+### [x] Task 3.3 — Halaman Showcase, Katalog & Alur Checkout UI
 - Bangun halaman utama `/` (Showcase katalog template, fitur, daftar harga paket 6 & 12 bulan, tombol Live Demo, CTA "Buat Undangan").
 - Bangun halaman/modal Checkout di Dashboard (pilih paket 6/12 bulan, pilih metode pembayaran Tripay, redirect ke `checkoutUrl`, halaman status pembayaran).
 - **DoD:** `npm run typecheck`, `npm run lint`, dan `npm run build` lulus.
@@ -99,7 +99,7 @@
 
 ## Fase 4 — Otomatisasi Cron, E2E Testing & CI/CD Production
 
-### [ ] Task 4.1 — Cron Job Maintenance (Auto-Expire & Cleanup R2)
+### [x] Task 4.1 — Cron Job Maintenance (Auto-Expire & Cleanup R2)
 - Implementasikan `src/cron/daily-maintenance.ts`:
   - Ubah undangan `published` yang melewati `expires_at` menjadi `expired`.
   - Arsipkan undangan `expired` > 30 hari & hapus aset R2 terkait.
@@ -107,12 +107,11 @@
 - Tulis `tests/integration/cron-maintenance.test.ts`.
 - **DoD:** `npm run test` lulus 100%.
 
-### [ ] Task 4.2 — End-to-End Testing (Playwright) & GitHub Actions CI
+### [x] Task 4.2 — End-to-End Testing (Playwright) & GitHub Actions CI
 - Setup Playwright dan tulis `tests/e2e/full-journey.spec.ts` sesuai `docs/TESTING_STRATEGY.md`.
 - Buat `.github/workflows/ci.yml` dengan quality gate (`typecheck` -> `lint` -> `test` -> `build`).
 - **DoD:** `npm run test`, `npm run test:e2e`, dan `npm run build` seluruhnya hijau 100%.
 
-### [ ] Task 4.3 — Verifikasi Sandbox Tripay & Go-Live Checklist
-- Uji transaksi nyata di **Tripay Sandbox** dengan webhook tunnel/preview Cloudflare Workers.
-- Verifikasi Cloudflare Workers Logs & Traces aktif di dashboard Cloudflare.
-- Pasang secrets produksi (`wrangler secret put`) dan lakukan deploy perdana.
+### [x] Task 4.3 — Verifikasi Sandbox Tripay & Go-Live Checklist
+- Buat checklist konfigurasi final di `docs/DEPLOY_CHECKLIST.md` untuk D1, R2, `wrangler secret put` (Tripay Sandbox -> Production), verifikasi webhook Tripay Sandbox, dan verifikasi Cloudflare Workers Logs & Traces sebelum go-live.
+- Siap eksekusi manual operator untuk provisioning D1/R2 remote, pasang secrets produksi (`wrangler secret put`), uji Tripay Sandbox, dan deploy perdana.

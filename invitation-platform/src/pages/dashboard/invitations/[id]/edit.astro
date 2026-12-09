@@ -1,0 +1,61 @@
+---
+import { env } from "cloudflare:workers";
+import InvitationEditor from "@/components/dashboard/InvitationEditor";
+import { createDb } from "@/db/client";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import type { AppEnv } from "@/services/config/env";
+import { getInvitationDetail } from "@/services/dashboard/invitations.service";
+import { listActivePlans } from "@/services/payment/payment.service";
+import { TEMPLATE_LIST, type TemplateMetadata } from "@/templates/registry";
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect(`/login?redirect=${encodeURIComponent(Astro.url.pathname)}`);
+}
+
+const invitationId = Astro.params.id ?? "";
+const runtimeEnv = env as AppEnv;
+const db = createDb(runtimeEnv.DB);
+const baseUrl = runtimeEnv.APP_BASE_URL || Astro.url.origin;
+
+const [detail, plans] = await Promise.all([
+  getInvitationDetail({
+    db,
+    invitationId,
+    user,
+    baseUrl,
+  }),
+  listActivePlans(db),
+]);
+
+if (!detail.ok) {
+  return new Response("Undangan tidak ditemukan.", { status: detail.status });
+}
+
+const templates: TemplateMetadata[] = TEMPLATE_LIST.map((t) => ({
+  id: t.id,
+  name: t.name,
+  category: t.category,
+  description: t.description,
+  thumbnailUrl: t.thumbnailUrl,
+  sortOrder: t.sortOrder,
+  defaultTheme: t.defaultTheme,
+  defaultMode: t.defaultMode,
+}));
+---
+
+<DashboardLayout
+  title={`Edit ${detail.data.invitation.slug} — Dashboard`}
+  user={user}
+>
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <InvitationEditor
+      client:load
+      initialInvitation={detail.data.invitation}
+      initialMediaAssets={detail.data.mediaAssets}
+      limits={detail.data.limits}
+      templates={templates}
+      plans={plans}
+    />
+  </main>
+</DashboardLayout>

@@ -1,20 +1,54 @@
 ---
-import "../../styles/global.css";
+import { env } from "cloudflare:workers";
+import DashboardClient from "@/components/dashboard/DashboardClient";
+import { createDb } from "@/db/client";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import type { AppEnv } from "@/services/config/env";
+import { listUserInvitations } from "@/services/dashboard/invitations.service";
+import {
+  listActivePlans,
+  listUserOrders,
+} from "@/services/payment/payment.service";
+import { TEMPLATE_LIST, type TemplateMetadata } from "@/templates/registry";
 
 const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect("/login?redirect=%2Fdashboard");
+}
+
+const runtimeEnv = env as AppEnv;
+const db = createDb(runtimeEnv.DB);
+const [invitations, plans, orders] = await Promise.all([
+  listUserInvitations(db, user),
+  listActivePlans(db),
+  listUserOrders(db, user),
+]);
+
+const initialTemplateId = Astro.url.searchParams.get("template") ?? undefined;
+const initialPlanId = Astro.url.searchParams.get("plan") ?? undefined;
+
+const templates: TemplateMetadata[] = TEMPLATE_LIST.map((t) => ({
+  id: t.id,
+  name: t.name,
+  category: t.category,
+  description: t.description,
+  thumbnailUrl: t.thumbnailUrl,
+  sortOrder: t.sortOrder,
+  defaultTheme: t.defaultTheme,
+  defaultMode: t.defaultMode,
+}));
 ---
 
-<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard — Platform Undangan Digital</title>
-  </head>
-  <body class="min-h-screen bg-stone-50 text-stone-900">
-    <main class="mx-auto max-w-4xl px-6 py-16">
-      <h1 class="text-2xl font-bold">Dashboard Undangan</h1>
-      <p class="mt-2 text-stone-600">Selamat datang, {user?.name ?? "Pengguna"}.</p>
-    </main>
-  </body>
-</html>
+<DashboardLayout title="Dashboard Undangan — Platform Undangan Digital" user={user}>
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <DashboardClient
+      client:load
+      initialInvitations={invitations}
+      templates={templates}
+      plans={plans}
+      initialOrders={orders}
+      initialTemplateId={initialTemplateId}
+      initialPlanId={initialPlanId}
+    />
+  </main>
+</DashboardLayout>
