@@ -1,0 +1,266 @@
+# SCHEMA.md — Skema Database D1, Kontrak Data Template & Kontrak API
+
+> **Dokumen ini adalah *Single Source of Truth* untuk struktur data.**
+> Jangan mengubah nama tabel, kolom, enum status, atau struktur `InvitationData` tanpa memperbarui dokumen ini dan seluruh tes terkait.
+
+---
+
+## 1. Skema Database Cloudflare D1 (SQLite / Drizzle ORM)
+
+Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `2026-12-09T02:30:00.000Z`) atau integer Unix epoch konsisten. **Standar proyek ini: ISO 8601 UTC string (`TEXT`)** untuk keterbacaan & kemudahan debugging.
+
+### 1.1 `users`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `email` | `TEXT` | `NOT NULL UNIQUE` | Disimpan lowercase |
+| `name` | `TEXT` | `NOT NULL` | Nama tampilan |
+| `role` | `TEXT` | `NOT NULL DEFAULT 'client'` | Enum: `'client' \| 'admin'` |
+| `auth_provider` | `TEXT` | `NOT NULL` | Enum: `'email_otp' \| 'google'` |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.2 `sessions`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` | Pemilik sesi |
+| `token_hash` | `TEXT` | `NOT NULL UNIQUE` | SHA-256 hex dari cookie token |
+| `expires_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.3 `auth_otps`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `email` | `TEXT` | `NOT NULL` | Target email |
+| `code_hash` | `TEXT` | `NOT NULL` | SHA-256 dari kode OTP 6 digit |
+| `attempts` | `INTEGER` | `NOT NULL DEFAULT 0` | Maks 5 percobaan |
+| `expires_at` | `TEXT` | `NOT NULL` | Berlaku 10 menit |
+| `consumed_at` | `TEXT` | `NULL` | Diisi saat sudah dipakai |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.4 `templates`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | Slug unik, misal `'the-wedding-times'` |
+| `name` | `TEXT` | `NOT NULL` | Nama tampilan, misal `'The Wedding Times'` |
+| `category` | `TEXT` | `NOT NULL` | Misal `'editorial'`, `'minimalist'`, `'floral'` |
+| `description` | `TEXT` | `NOT NULL` | Deskripsi singkat untuk katalog |
+| `thumbnail_url` | `TEXT` | `NOT NULL` | URL gambar preview |
+| `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
+| `sort_order` | `INTEGER` | `NOT NULL DEFAULT 0` | Urutan tampil di showcase |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.5 `plans`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | Misal `'plan-6m'`, `'plan-12m'` |
+| `name` | `TEXT` | `NOT NULL` | Misal `'Paket 6 Bulan'`, `'Paket 12 Bulan'` |
+| `price_idr` | `INTEGER` | `NOT NULL` | Harga dalam Rupiah (bilangan bulat) |
+| `duration_months` | `INTEGER` | `NOT NULL` | `6` atau `12` |
+| `max_photos` | `INTEGER` | `NOT NULL` | Batas jumlah foto galeri (misal `10` atau `25`) |
+| `allow_custom_music` | `INTEGER` | `NOT NULL DEFAULT 0` | Boolean (`0` / `1`) |
+| `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
+
+### 1.6 `invitations`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id)` | Pemilik undangan |
+| `template_id` | `TEXT` | `NOT NULL REFERENCES templates(id)` | Template yang dipilih |
+| `plan_id` | `TEXT` | `NULL REFERENCES plans(id)` | Diisi saat memilih paket / aktif |
+| `slug` | `TEXT` | `NOT NULL UNIQUE` | URL unik (`/u/[slug]`), regex `^[a-z0-9-]{3,60}$` |
+| `status` | `TEXT` | `NOT NULL DEFAULT 'draft'` | Enum: `'draft' \| 'published' \| 'expired' \| 'archived'` |
+| `data_json` | `TEXT` | `NOT NULL` | JSON tervalidasi `InvitationDataSchema` |
+| `published_at` | `TEXT` | `NULL` | Waktu pertama kali aktif |
+| `expires_at` | `TEXT` | `NULL` | Waktu berakhirnya masa aktif |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+*Indexes:* `idx_invitations_user_id (user_id)`, `idx_invitations_status_expires (status, expires_at)`.
+
+### 1.7 `orders`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `order_code` | `TEXT` | `NOT NULL UNIQUE` | Merchant ref ke Tripay |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id)` | Pembeli |
+| `invitation_id` | `TEXT` | `NOT NULL REFERENCES invitations(id)` | Undangan target |
+| `plan_id` | `TEXT` | `NOT NULL REFERENCES plans(id)` | Paket yang dibeli |
+| `order_type` | `TEXT` | `NOT NULL` | Enum: `'activation' \| 'renewal'` |
+| `amount_idr` | `INTEGER` | `NOT NULL` | Nominal tagihan |
+| `payment_gateway` | `TEXT` | `NOT NULL` | `'tripay'` atau `'mock'` |
+| `payment_method` | `TEXT` | `NOT NULL` | Misal `'QRIS'`, `'BRIVA'` |
+| `status` | `TEXT` | `NOT NULL DEFAULT 'pending'` | Enum: `'pending' \| 'paid' \| 'expired' \| 'failed'` |
+| `gateway_ref` | `TEXT` | `NULL` | Reference dari Tripay |
+| `checkout_url` | `TEXT` | `NULL` | URL pembayaran Tripay |
+| `paid_at` | `TEXT` | `NULL` | Waktu pembayaran terkonfirmasi |
+| `raw_webhook_json` | `TEXT` | `NULL` | Payload webhook terakhir untuk audit |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+*Indexes:* `idx_orders_user_id (user_id)`, `idx_orders_invitation_id (invitation_id)`.
+
+### 1.8 `guests`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `invitation_id` | `TEXT` | `NOT NULL REFERENCES invitations(id) ON DELETE CASCADE` | Undangan terkait |
+| `name` | `TEXT` | `NOT NULL` | Nama tamu (untuk `?to=...`) |
+| `phone` | `TEXT` | `NULL` | Nomor WA opsional (format `628...`) |
+| `group_label` | `TEXT` | `NULL` | Misal `'Keluarga'`, `'Kantor'` |
+| `is_sent` | `INTEGER` | `NOT NULL DEFAULT 0` | Penanda sudah dikirim WA |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+*Index:* `idx_guests_invitation_id (invitation_id)`.
+
+### 1.9 `rsvps`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `invitation_id` | `TEXT` | `NOT NULL REFERENCES invitations(id) ON DELETE CASCADE` | Undangan terkait |
+| `guest_name` | `TEXT` | `NOT NULL` | Maks 100 karakter |
+| `attendance` | `TEXT` | `NOT NULL` | Enum: `'hadir' \| 'tidak_hadir' \| 'ragu'` |
+| `guest_count` | `INTEGER` | `NOT NULL DEFAULT 1` | 1–10 |
+| `message` | `TEXT` | `NOT NULL DEFAULT ''` | Ucapan, maks 500 karakter |
+| `is_hidden` | `INTEGER` | `NOT NULL DEFAULT 0` | Moderasi oleh pemilik undangan |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+*Index:* `idx_rsvps_invitation_created (invitation_id, created_at DESC)`.
+
+### 1.10 `media_assets`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `invitation_id` | `TEXT` | `NOT NULL REFERENCES invitations(id) ON DELETE CASCADE` | Undangan pemilik |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id)` | Uploader |
+| `r2_key` | `TEXT` | `NOT NULL UNIQUE` | Key di Cloudflare R2 |
+| `asset_type` | `TEXT` | `NOT NULL` | Enum: `'image' \| 'audio'` |
+| `mime_type` | `TEXT` | `NOT NULL` | Misal `'image/webp'`, `'audio/mpeg'` |
+| `size_bytes` | `INTEGER` | `NOT NULL` | Ukuran file |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+---
+
+## 2. Kontrak JSON Template (`InvitationDataSchema` — Zod)
+
+Semua template `.astro` menerima props `{ data: InvitationData, guestName?: string, isPreview?: boolean, slug: string }`.
+
+```ts
+import { z } from "zod";
+
+const httpsUrl = z.string().url().refine(
+  (u) => u.startsWith("https://"),
+  "URL harus menggunakan protokol https://"
+);
+
+export const PersonSchema = z.object({
+  fullName: z.string().min(1).max(120),
+  nickName: z.string().min(1).max(40),
+  parentsInfo: z.string().max(200).default(""),
+  instagram: z.string().max(60).optional(),
+  photoUrl: httpsUrl.optional(),
+});
+
+export const EventItemSchema = z.object({
+  title: z.string().min(1).max(80),          // Contoh: "Akad Nikah", "Resepsi"
+  dateIso: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().min(1).max(20),      // Contoh: "08:00 WIB"
+  endTime: z.string().max(20).optional(),    // Contoh: "10:00 WIB" atau "Selesai"
+  venueName: z.string().min(1).max(120),
+  address: z.string().min(1).max(300),
+  mapsUrl: httpsUrl.optional(),
+});
+
+export const StoryItemSchema = z.object({
+  year: z.string().min(1).max(20),
+  title: z.string().min(1).max(100),
+  description: z.string().min(1).max(500),
+  photoUrl: httpsUrl.optional(),
+});
+
+export const GiftAccountSchema = z.object({
+  bankOrWallet: z.string().min(1).max(60),   // Contoh: "BCA", "Mandiri", "GoPay"
+  accountNumber: z.string().min(1).max(50),
+  accountHolder: z.string().min(1).max(100),
+});
+
+export const InvitationDataSchema = z.object({
+  meta: z.object({
+    title: z.string().min(1).max(120),       // Untuk <title> & OpenGraph WA
+    openingQuote: z.string().max(400).default(""),
+    coverImageUrl: httpsUrl.optional(),
+    musicUrl: httpsUrl.optional(),
+  }),
+  couple: z.object({
+    groom: PersonSchema,
+    bride: PersonSchema,
+  }),
+  events: z.array(EventItemSchema).min(1).max(5),
+  gallery: z.array(httpsUrl).max(25).default([]),
+  stories: z.array(StoryItemSchema).max(10).default([]),
+  gifts: z.object({
+    enabled: z.boolean().default(true),
+    accounts: z.array(GiftAccountSchema).max(5).default([]),
+    shippingAddress: z.string().max(300).optional(),
+  }),
+  settings: z.object({
+    rsvpEnabled: z.boolean().default(true),
+    showWishes: z.boolean().default(true),
+    whatsappMessageTemplate: z.string().max(1000).default(
+      "Kepada Yth. {guestName},\n\nTanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri acara pernikahan kami:\n{link}"
+    ),
+  }),
+});
+
+export type InvitationData = z.infer<typeof InvitationDataSchema>;
+```
+
+---
+
+## 3. Kontrak Endpoint API
+
+Format respons standar untuk semua endpoint JSON:
+- Sukses: `{ "ok": true, "data": ... }`
+- Error: `{ "ok": false, "error": { "code": "STRING_CODE", "message": "Pesan ramah pengguna" } }`
+
+### 3.1 Auth (`/api/auth/*`)
+| Method | Endpoint | Auth | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/request-otp` | Publik + Turnstile | Kirim OTP 6 digit ke email |
+| `POST` | `/api/auth/verify-otp` | Publik | Verifikasi OTP, buat `sessions`, set HTTP-only cookie |
+| `POST` | `/api/auth/logout` | User | Hapus session dari D1 & bersihkan cookie |
+| `GET` | `/api/auth/me` | User | Mengembalikan profil user aktif |
+
+### 3.2 Publik (`/api/public/*`)
+| Method | Endpoint | Auth | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/public/templates` | Publik | Daftar template aktif untuk katalog |
+| `GET` | `/api/public/plans` | Publik | Daftar paket 6–12 bulan aktif |
+| `GET` | `/api/public/invitations/:slug/rsvps` | Publik | Daftar ucapan yang tidak di-hide (`is_hidden = 0`) |
+| `POST` | `/api/public/invitations/:slug/rsvp` | Publik + Turnstile | Kirim RSVP & ucapan (hanya jika undangan `published`) |
+
+### 3.3 Client Dashboard (`/api/dashboard/*` — Wajib Login & Kepemilikan Data)
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `GET` | `/api/dashboard/invitations` | List semua undangan milik user |
+| `POST` | `/api/dashboard/invitations` | Buat draft undangan baru (`template_id`, `slug`) |
+| `GET` | `/api/dashboard/invitations/:id` | Ambil detail undangan milik user |
+| `PATCH` | `/api/dashboard/invitations/:id` | Update `template_id`, `slug`, atau `data_json` (validasi Zod) |
+| `DELETE` | `/api/dashboard/invitations/:id` | Hapus undangan draft (+ hapus aset R2 terkait) |
+| `POST` | `/api/dashboard/invitations/:id/media` | Upload foto/audio ke R2 + simpan ke `media_assets` |
+| `DELETE` | `/api/dashboard/invitations/:id/media/:assetId` | Hapus aset dari R2 & `media_assets` |
+| `GET` | `/api/dashboard/invitations/:id/guests` | List daftar tamu |
+| `POST` | `/api/dashboard/invitations/:id/guests` | Tambah 1 atau bulk daftar tamu |
+| `PATCH` | `/api/dashboard/invitations/:id/guests/:guestId` | Update data tamu / tandai `is_sent` |
+| `DELETE` | `/api/dashboard/invitations/:id/guests/:guestId` | Hapus tamu |
+| `GET` | `/api/dashboard/invitations/:id/rsvps` | List semua RSVP + ringkasan hadir/tidak hadir + export CSV |
+| `PATCH` | `/api/dashboard/invitations/:id/rsvps/:rsvpId` | Toggle moderasi `is_hidden` |
+
+### 3.4 Pembayaran & Webhook (`/api/payments/*`)
+| Method | Endpoint | Auth | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/payments/checkout` | User | Buat `orders` (`pending`) & panggil `PaymentGatewayAdapter.createInvoice()` |
+| `GET` | `/api/payments/orders/:orderCode` | User | Cek status order milik user |
+| `POST` | `/api/payments/webhooks/tripay` | HMAC Signature | Verifikasi signature Tripay -> update order & aktifkan/perpanjang undangan secara idempoten |

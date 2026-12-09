@@ -1,0 +1,122 @@
+================================================================================
+PROMPT BLUEPRINT: TEMPLATE UNDANGAN DIGITAL (DATA-DRIVEN, STATIS, TANPA BUILD)
+================================================================================
+Gunakan prompt ini sebagai panduan arsitektur, struktur, standarisasi elemen,
+dan mekanisme kerja saat mengembangkan template undangan digital baru.
+(Catatan: Tema & desain visual akan ditentukan secara terpisah. Salinan file
+utama akan saya lampirkan sebagai referensi implementasi.)
+
+--------------------------------------------------------------------------------
+1. TUJUAN & KONSEP UTAMA
+--------------------------------------------------------------------------------
+Buatkan template undangan pernikahan digital statis berbasis HTML, CSS, dan
+Vanilla JavaScript (tanpa framework/bundler/build step) yang:
+- Memisahkan sepenuhnya antara TAMPILAN (HTML/CSS) dan DATA (JS Config).
+- Memiliki struktur data & elemen yang TERSTANDARISASI agar pengisian data klien
+  baru cukup dilakukan di 1 file (`js/client-config.js`) tanpa menyentuh `index.html`.
+- Siap di-deploy langsung ke Cloudflare Pages + Cloudflare R2 (untuk aset foto).
+
+--------------------------------------------------------------------------------
+2. STRUKTUR FOLDER & FUNGSI FILE
+--------------------------------------------------------------------------------
+project-undangan/
+├── cover carosel/          # Folder foto lokal/dummy (bisa diganti URL Cloudflare R2)
+├── svg bank/               # Aset logo SVG bank & QRIS (CIMB, Danamon, OCBC, Permata, QRIS)
+├── css/
+│   └── style.css           # Master stylesheet & layout responsif (tema menyesuaikan)
+├── js/
+│   ├── client-config.js    # Pusat seluruh data klien (window.CLIENT_CONFIG)
+│   ├── rsvp-handler.js     # Handler RSVP (Google Form) + Buku Ucapan (Sheets JSON & localStorage)
+│   └── app.js              # Controller utama: render DOM dari config, countdown, & interaksi UI
+└── index.html              # Kerangka halaman utama & meta tag Open Graph
+
+--------------------------------------------------------------------------------
+3. STANDARISASI ELEMEN & STRUKTUR DATA (`window.CLIENT_CONFIG`)
+--------------------------------------------------------------------------------
+Agar pengisian data klien mudah dan konsisten, `js/client-config.js` harus
+memuat elemen-elemen terstandarisasi berikut:
+
+1. `pasangan` (Data Mempelai):
+   - `username` (string), `panggilan` (string), `bio` (string, dukung `\n`)
+   - `wanita` & `pria`:
+     - `nama` (string), `username` (string, opsional), `orangTua` (string)
+     - `sosmed`: `{ instagram, tiktok, x }` (URL profil)
+
+2. `kutipan` (Ayat / Quote):
+   - `arab` (string), `terjemahan` (string), `sumber` (string, misal `"QS. Ar-Rum Ayat 21"`)
+
+3. `acara` (Detail Acara & Countdown):
+   - `tanggalUtama`: Format ISO `"YYYY-MM-DDTHH:mm:ss"` (acuan real-time countdown)
+   - `tanggalTeks`: Teks tanggal utama untuk tampilan UI
+   - `daftar`: Array dinamis (bisa 1, 2, 3, atau lebih acara; cukup tambah/hapus item)
+     Setiap item berisi: `{ judul, tanggal, jam, lokasi, alamat, mapsUrl }`
+
+4. `dresscode` (Opsional — bisa dikomentari `//` jika tidak dipakai):
+   - `judul` (string), `deskripsi` (string)
+   - `warna`: Array `{ nama, hex }` (misal 3-4 warna)
+
+5. `story` (Perjalanan Cinta):
+   - Array dinamis (standar 3 chapter, bisa disesuaikan):
+     Setiap item berisi: `{ badge, tanggal, cerita }`
+
+6. `tandaKasih` (Rekening, QRIS, & Alamat Kado):
+   - `whatsappKonfirmasi`: Nomor WA format internasional tanpa `+` (misal `"6281234567890"`)
+   - `rekening`: Array dinamis (jumlah bebas, misal 1-13 item):
+     Setiap item: `{ bank, nomor, atasNama }`
+     *Standar kode `bank` untuk deteksi logo SVG otomatis (13 bank/e-wallet):*
+     `BCA`, `MANDIRI`, `BRI`, `BNI`, `BSI`, `CIMB`, `DANAMON`, `OCBC`, `PERMATA`,
+     `GOPAY`, `OVO`, `DANA`, `SHOPEEPAY`.
+   - `qris` (Section QRIS terpisah):
+     Struktur: `{ aktif: true/false, gambar: "path/atau/url", nama: "Nama Merchant/Pemilik" }`
+     Mekanisme: Jika `aktif: true`, tampilkan kartu QRIS beserta tombol **Download QRIS**
+     untuk mengunduh gambar QRIS langsung ke perangkat tamu.
+   - `alamatKado`: `{ penerima, alamat, telepon }` (dilengkapi tombol salin ke clipboard)
+
+7. `foto` (Aset Gambar):
+   - Mendukung path lokal (`"./cover carosel/1.webp"`) atau URL publik Cloudflare R2.
+   - Key standar: `cover`, `mempelai-wanita`, `mempelai-pria`, `story-1`..`story-3`,
+     dan `galeri` (array URL/path foto).
+
+--------------------------------------------------------------------------------
+4. MEKANISME KERJA YANG HARUS DITERAPKAN
+--------------------------------------------------------------------------------
+A. Data-Driven Rendering:
+   - `js/app.js` membaca `window.CLIENT_CONFIG` saat halaman dimuat dan me-render
+     seluruh elemen ke DOM `index.html`.
+   - Jika bagian opsional (seperti `dresscode` atau `qris.aktif === false`) tidak
+     aktif, elemen tidak dirender / disembunyikan otomatis.
+
+B. Parameter URL:
+   - `?to=Nama+Tamu`: `app.js` membaca parameter `to`, mendekode spasi (`+` / `%20`),
+     lalu menampilkannya pada halaman sampul/undangan.
+
+C. Interaksi UI & SEO:
+   - Halaman Cover / Pembuka dengan foto sampul, nama pasangan, nama tamu (`?to=`),
+     dan tombol buka undangan.
+   - Countdown Timer real-time menuju `acara.tanggalUtama`.
+   - Copy to clipboard (nomor rekening & alamat kado) + toast notifikasi.
+   - Download QRIS & tombol konfirmasi tanda kasih via WhatsApp.
+   - SEO & Preview WhatsApp: Meta tag Open Graph (`og:image`, `og:title`,
+     `og:description`) di `index.html`, serta atribut `alt` gambar otomatis
+     menggunakan nama mempelai dari `client-config.js`.
+
+D. RSVP & Buku Ucapan (Hybrid):
+   `js/rsvp-handler.js` menggunakan 4 field standar (`#rsvp-name`, `#rsvp-status`,
+   `#rsvp-guests`, `#rsvp-message`) dengan alur:
+   1. Tampil Instan (`localStorage`): Ucapan langsung disimpan ke `localStorage`
+      dan langsung muncul di daftar ucapan tanpa reload.
+   2. Simpan Permanen (Google Form): Data dikirim asynchronous (`fetch` `no-cors`
+      dengan `FormData`) ke `GOOGLE_FORM_URL` (`/formResponse`) menggunakan `ENTRY_IDS`.
+   3. Sinkronisasi Global (Google Sheets JSON): Saat halaman dibuka, fetch data
+      ucapan terbaru dari `WISHES_JSON_URL` (Google Apps Script Web App
+      `?id=SPREADSHEET_ID`), simpan ke `localStorage`, lalu render ulang. Jika
+      offline/gagal fetch, otomatis fallback ke `localStorage`.
+
+--------------------------------------------------------------------------------
+5. INSTRUKSI PENGEMBANGAN
+--------------------------------------------------------------------------------
+- Pertahankan seluruh standarisasi elemen `CLIENT_CONFIG` dan mekanisme di atas.
+- Gunakan salinan file utama yang saya berikan sebagai acuan struktur DOM,
+  ID elemen, dan logika JavaScript.
+- Terapkan tema/desain visual sesuai instruksi terpisah yang akan saya berikan.
+================================================================================

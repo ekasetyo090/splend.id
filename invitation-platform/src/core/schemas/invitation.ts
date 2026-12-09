@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+const httpsUrl = z
+  .url()
+  .refine((u) => u.startsWith("https://"), "URL harus menggunakan protokol https://");
+
+export const PersonSchema = z.object({
+  fullName: z.string().min(1).max(120),
+  nickName: z.string().min(1).max(40),
+  parentsInfo: z.string().max(200).default(""),
+  instagram: z.string().max(60).optional(),
+  photoUrl: httpsUrl.optional(),
+});
+
+export const EventItemSchema = z.object({
+  title: z.string().min(1).max(80),
+  dateIso: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().min(1).max(20),
+  endTime: z.string().max(20).optional(),
+  venueName: z.string().min(1).max(120),
+  address: z.string().min(1).max(300),
+  mapsUrl: httpsUrl.optional(),
+});
+
+export const StoryItemSchema = z.object({
+  year: z.string().min(1).max(20),
+  title: z.string().min(1).max(100),
+  description: z.string().min(1).max(500),
+  photoUrl: httpsUrl.optional(),
+});
+
+export const GiftAccountSchema = z.object({
+  bankOrWallet: z.string().min(1).max(60),
+  accountNumber: z.string().min(1).max(50),
+  accountHolder: z.string().min(1).max(100),
+});
+
+export const InvitationDataSchema = z.object({
+  meta: z.object({
+    title: z.string().min(1).max(120),
+    openingQuote: z.string().max(400).default(""),
+    coverImageUrl: httpsUrl.optional(),
+    musicUrl: httpsUrl.optional(),
+  }),
+  couple: z.object({
+    groom: PersonSchema,
+    bride: PersonSchema,
+  }),
+  events: z.array(EventItemSchema).min(1).max(5),
+  gallery: z.array(httpsUrl).max(25).default([]),
+  stories: z.array(StoryItemSchema).max(10).default([]),
+  gifts: z.object({
+    enabled: z.boolean().default(true),
+    accounts: z.array(GiftAccountSchema).max(5).default([]),
+    shippingAddress: z.string().max(300).optional(),
+  }),
+  settings: z.object({
+    rsvpEnabled: z.boolean().default(true),
+    showWishes: z.boolean().default(true),
+    whatsappMessageTemplate: z
+      .string()
+      .max(1000)
+      .default(
+        "Kepada Yth. {guestName},\n\nTanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri acara pernikahan kami:\n{link}",
+      ),
+  }),
+});
+
+export type PersonData = z.infer<typeof PersonSchema>;
+export type EventItemData = z.infer<typeof EventItemSchema>;
+export type StoryItemData = z.infer<typeof StoryItemSchema>;
+export type GiftAccountData = z.infer<typeof GiftAccountSchema>;
+export type InvitationData = z.infer<typeof InvitationDataSchema>;

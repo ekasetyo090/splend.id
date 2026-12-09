@@ -1,0 +1,13 @@
+Lanjutkan proyek di folder `invitation-platform/`.
+Baca kembali `invitation-platform/docs/ARCHITECTURE.md`, `SCHEMA.md`, `TESTING_STRATEGY.md`, dan `TASKS.md` untuk memastikan konteks dan progres terakhir.
+
+Tugasmu pada sesi ini HANYA mengerjakan **Fase 2 (Task 2.1 sampai Task 2.4)** secara berurutan:
+1. Task 2.1: Buat `src/templates/registry.ts` + migrasikan template HTML/CSS/JS murni `the-wedding-times` (baca dari folder induk workspace tanpa memodifikasi file aslinya) menjadi `src/templates/the-wedding-times/index.astro` yang membaca props `{ data, guestName, isPreview, slug }`. Buat juga `/demo/[template].astro` dan halaman publik `/u/[slug].astro` (SSR + OpenGraph WhatsApp + proteksi `draft` -> 404 + tampilan `expired`).
+2. Task 2.2: Implementasikan CRUD `/api/dashboard/invitations` (wajib cek kepemilikan `user_id` anti-IDOR) dan upload/delete media R2 (`/api/dashboard/invitations/:id/media`) dengan validasi *magic bytes*, batas ukuran, dan kuota `plans.max_photos`. Tulis `tests/integration/authorization-idor.test.ts` dan `tests/integration/media-upload.test.ts`.
+3. Task 2.3: Bangun UI Dashboard (`/dashboard`) dan Client Invitation Editor (`/dashboard/invitations/[id]/edit`) dengan React Islands: form sesuai `InvitationDataSchema`, kompresi gambar WebP client-side sebelum upload ke R2, ganti template 1 klik, dan Live Preview real-time (dengan watermark jika masih `draft`).
+4. Task 2.4: Implementasikan Manajemen Tamu (CRUD `guests`, link `?to=...`, tombol share WhatsApp) dan sistem RSVP/Buku Tamu (`/api/public/invitations/:slug/rsvp` dengan Turnstile + moderasi & export CSV di dashboard). Tulis `tests/integration/public-rsvp.test.ts` termasuk pengujian anti-XSS.
+
+Aturan ketat:
+- DILARANG menggunakan `set:html` pada input user.
+- Pastikan seluruh tes (`npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`) lulus 100%.
+- Update centang `[x]` pada Fase 2 di `invitation-platform/docs/TASKS.md` lalu berhenti dan laporkan hasilnya.

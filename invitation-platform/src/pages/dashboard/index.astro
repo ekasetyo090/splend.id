@@ -1,0 +1,20 @@
+---
+import "../../styles/global.css";
+
+const user = Astro.locals.user;
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard — Platform Undangan Digital</title>
+  </head>
+  <body class="min-h-screen bg-stone-50 text-stone-900">
+    <main class="mx-auto max-w-4xl px-6 py-16">
+      <h1 class="text-2xl font-bold">Dashboard Undangan</h1>
+      <p class="mt-2 text-stone-600">Selamat datang, {user?.name ?? "Pengguna"}.</p>
+    </main>
+  </body>
+</html>

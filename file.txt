@@ -1,0 +1,98 @@
+================================================================================
+PROMPT BLUEPRINT: TEMPLATE UNDANGAN DIGITAL (DATA-DRIVEN, STATIS, TANPA BUILD)
+================================================================================
+Gunakan prompt ini sebagai panduan arsitektur, struktur, dan mekanisme kerja
+saat mengembangkan template undangan digital baru. (Catatan: Tema & desain
+visual akan ditentukan secara terpisah. Salinan file utama akan saya lampirkan
+sebagai referensi implementasi.)
+
+--------------------------------------------------------------------------------
+1. TUJUAN & KONSEP UTAMA
+--------------------------------------------------------------------------------
+Buatkan template undangan pernikahan digital statis berbasis HTML, CSS, dan
+Vanilla JavaScript (tanpa framework/bundler/build step) yang:
+- Memisahkan sepenuhnya antara TAMPILAN (HTML/CSS) dan DATA (JS Config).
+- Mudah dikustomisasi untuk banyak klien hanya dengan mengedit 1 file config.
+- Siap di-deploy langsung ke Cloudflare Pages + Cloudflare R2 (untuk aset foto).
+
+--------------------------------------------------------------------------------
+2. STRUKTUR FOLDER & FUNGSI FILE
+--------------------------------------------------------------------------------
+project-undangan/
+├── cover carosel/          # Folder foto lokal/dummy (bisa diganti URL Cloudflare R2)
+├── svg bank/               # Aset logo SVG bank & QRIS (misal: CIMB, Danamon, QRIS, dll)
+├── css/
+│   └── style.css           # Master stylesheet & layout responsif (tema menyesuaikan)
+├── js/
+│   ├── client-config.js    # Pusat seluruh data klien (window.CLIENT_CONFIG)
+│   ├── rsvp-handler.js     # Handler RSVP (Google Form) + Buku Ucapan (Sheets JSON & localStorage)
+│   └── app.js              # Controller utama: render DOM dari config, countdown, & interaksi UI
+└── index.html              # Kerangka halaman utama & meta tag Open Graph
+
+--------------------------------------------------------------------------------
+3. MEKANISME KERJA YANG HARUS DITERAPKAN
+--------------------------------------------------------------------------------
+
+A. Arsitektur Data-Driven (1 Konfigurasi untuk Semua)
+- `js/client-config.js` mengisi objek global `window.CLIENT_CONFIG`.
+- `js/app.js` membaca `window.CLIENT_CONFIG` saat halaman dimuat, lalu me-render
+  seluruh konten secara dinamis ke dalam DOM `index.html`.
+- Dengan mekanisme ini, perubahan data klien TIDAK perlu mengedit `index.html`.
+
+B. Struktur Data `window.CLIENT_CONFIG`
+Pastikan `client-config.js` menampung properti berikut:
+1. `pasangan`:
+   - `username`, `panggilan`, `bio`
+   - `wanita` & `pria`: `nama`, `username`, `orangTua`, `sosmed` (`instagram`, `tiktok`, `x`)
+2. `kutipan`: `arab`, `terjemahan`, `sumber`
+3. `acara`:
+   - `tanggalUtama`: Format ISO `"YYYY-MM-DDTHH:mm:ss"` (dipakai untuk countdown)
+   - `tanggalTeks`: Teks tanggal utama untuk tampilan UI
+   - `daftar`: Array objek acara (`judul`, `tanggal`, `jam`, `lokasi`, `alamat`, `mapsUrl`)
+4. `dresscode` (opsional): `judul`, `deskripsi`, array `warna` (`nama`, `hex`)
+5. `story`: Array chapter perjalanan cinta (`badge`, `tanggal`, `cerita`)
+6. `tandaKasih`:
+   - `whatsappKonfirmasi`: Nomor WA format internasional tanpa `+` (misal `"6281234567890"`)
+   - `rekening`: Array `{ bank, nomor, atasNama }` (mendukung deteksi logo SVG otomatis)
+   - `qris`: `{ aktif, gambar, nama }` (section QRIS terpisah + tombol Download QRIS)
+   - `alamatKado`: `{ penerima, alamat, telepon }`
+7. `foto`: Path lokal atau URL Cloudflare R2 untuk `cover`, `mempelai-wanita`,
+   `mempelai-pria`, `story-1`..`story-3`, dan array `galeri`.
+
+C. Mekanisme Parameter URL
+- Nama Tamu (`?to=`): `app.js` membaca parameter `to` dari URL, mendekode
+  karakter spasi (`+` atau `%20`), lalu menampilkannya pada halaman sampul/undangan.
+
+D. Mekanisme Fitur & Interaksi UI
+- Halaman Cover / Pembuka: Menampilkan foto sampul, nama pasangan, nama tamu
+  (`?to=`), dan tombol buka undangan.
+- Countdown Timer: Menghitung mundur secara real-time menuju `acara.tanggalUtama`.
+- Tanda Kasih: Kartu rekening dengan logo SVG otomatis, tombol salin nomor
+  rekening/alamat kado ke clipboard (dengan toast notifikasi), section QRIS
+  dengan tombol Download QRIS, dan tombol konfirmasi via WhatsApp.
+- SEO & Preview WhatsApp: Meta tag Open Graph (`og:image`, `og:title`,
+  `og:description`) di `index.html`, serta atribut `alt` gambar yang terisi
+  otomatis menggunakan nama mempelai dari `client-config.js`.
+
+E. Mekanisme RSVP & Buku Ucapan (Hybrid)
+`js/rsvp-handler.js` menggunakan 4 field standar (`#rsvp-name`, `#rsvp-status`,
+`#rsvp-guests`, `#rsvp-message`) dengan alur hybrid:
+1. Tampil Instan (`localStorage`): Saat tamu mengirim RSVP, ucapan langsung
+   disimpan ke `localStorage` dan langsung muncul di daftar ucapan tanpa reload.
+2. Simpan Permanen (Google Form): Data dikirim secara asynchronous (`fetch`
+   dengan `mode: "no-cors"`) ke `GOOGLE_FORM_URL` (akhiran `/formResponse`)
+   menggunakan `FormData` dan `ENTRY_IDS` masing-masing field.
+3. Sinkronisasi Global (Google Sheets JSON): Saat halaman pertama kali dibuka,
+   ambil data ucapan terbaru dari `WISHES_JSON_URL` (Web App Google Apps Script
+   dengan parameter `?id=SPREADSHEET_ID`), simpan ke `localStorage`, lalu render
+   ulang daftar ucapan. Jika offline/gagal fetch, otomatis fallback ke `localStorage`.
+
+--------------------------------------------------------------------------------
+4. INSTRUKSI PENGEMBANGAN
+--------------------------------------------------------------------------------
+- Pertahankan seluruh mekanisme data-driven, parameter URL, countdown, tanda
+  kasih, dan RSVP hybrid di atas.
+- Gunakan salinan file utama yang saya berikan sebagai acuan struktur DOM,
+  ID elemen, dan logika JavaScript.
+- Terapkan tema/desain visual sesuai instruksi terpisah yang akan saya berikan.
+================================================================================

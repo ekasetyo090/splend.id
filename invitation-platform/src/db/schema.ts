@@ -1,0 +1,173 @@
+import { desc } from "drizzle-orm";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  role: text("role", { enum: ["client", "admin"] }).notNull().default("client"),
+  authProvider: text("auth_provider", { enum: ["email_otp", "google"] }).notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: text("expires_at").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const authOtps = sqliteTable("auth_otps", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: text("expires_at").notNull(),
+  consumedAt: text("consumed_at"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const templates = sqliteTable("templates", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  thumbnailUrl: text("thumbnail_url").notNull(),
+  isActive: integer("is_active").notNull().default(1),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const plans = sqliteTable("plans", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  priceIdr: integer("price_idr").notNull(),
+  durationMonths: integer("duration_months").notNull(),
+  maxPhotos: integer("max_photos").notNull(),
+  allowCustomMusic: integer("allow_custom_music").notNull().default(0),
+  isActive: integer("is_active").notNull().default(1),
+});
+
+export const invitations = sqliteTable(
+  "invitations",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    templateId: text("template_id")
+      .notNull()
+      .references(() => templates.id),
+    planId: text("plan_id").references(() => plans.id),
+    slug: text("slug").notNull().unique(),
+    status: text("status", {
+      enum: ["draft", "published", "expired", "archived"],
+    })
+      .notNull()
+      .default("draft"),
+    dataJson: text("data_json").notNull(),
+    publishedAt: text("published_at"),
+    expiresAt: text("expires_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_invitations_user_id").on(table.userId),
+    index("idx_invitations_status_expires").on(table.status, table.expiresAt),
+  ],
+);
+
+export const orders = sqliteTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    orderCode: text("order_code").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    invitationId: text("invitation_id")
+      .notNull()
+      .references(() => invitations.id),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id),
+    orderType: text("order_type", { enum: ["activation", "renewal"] }).notNull(),
+    amountIdr: integer("amount_idr").notNull(),
+    paymentGateway: text("payment_gateway").notNull(),
+    paymentMethod: text("payment_method").notNull(),
+    status: text("status", {
+      enum: ["pending", "paid", "expired", "failed"],
+    })
+      .notNull()
+      .default("pending"),
+    gatewayRef: text("gateway_ref"),
+    checkoutUrl: text("checkout_url"),
+    paidAt: text("paid_at"),
+    rawWebhookJson: text("raw_webhook_json"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_orders_user_id").on(table.userId),
+    index("idx_orders_invitation_id").on(table.invitationId),
+  ],
+);
+
+export const guests = sqliteTable(
+  "guests",
+  {
+    id: text("id").primaryKey(),
+    invitationId: text("invitation_id")
+      .notNull()
+      .references(() => invitations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    groupLabel: text("group_label"),
+    isSent: integer("is_sent").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("idx_guests_invitation_id").on(table.invitationId)],
+);
+
+export const rsvps = sqliteTable(
+  "rsvps",
+  {
+    id: text("id").primaryKey(),
+    invitationId: text("invitation_id")
+      .notNull()
+      .references(() => invitations.id, { onDelete: "cascade" }),
+    guestName: text("guest_name").notNull(),
+    attendance: text("attendance", {
+      enum: ["hadir", "tidak_hadir", "ragu"],
+    }).notNull(),
+    guestCount: integer("guest_count").notNull().default(1),
+    message: text("message").notNull().default(""),
+    isHidden: integer("is_hidden").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_rsvps_invitation_created").on(
+      table.invitationId,
+      desc(table.createdAt),
+    ),
+  ],
+);
+
+export const mediaAssets = sqliteTable("media_assets", {
+  id: text("id").primaryKey(),
+  invitationId: text("invitation_id")
+    .notNull()
+    .references(() => invitations.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  r2Key: text("r2_key").notNull().unique(),
+  assetType: text("asset_type", { enum: ["image", "audio"] }).notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  createdAt: text("created_at").notNull(),
+});

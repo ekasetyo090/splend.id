@@ -1,0 +1,23 @@
+# Salin file ini ke .dev.vars untuk pengembangan lokal (JANGAN commit .dev.vars)
+APP_BASE_URL="http://localhost:4321"
+
+# Auth & Session (isi dengan string acak minimal 32 karakter)
+SESSION_SECRET="replace-with-random-32-plus-char-secret"
+
+# Email Provider ("mock" untuk lokal/test, "resend" untuk produksi)
+EMAIL_PROVIDER="mock"
+RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+EMAIL_FROM="Undangan Digital <noreply@example.com>"
+
+# Cloudflare Turnstile (gunakan Cloudflare test keys di lokal)
+# Test Site Key (always passes): 1x00000000000000000000AA
+# Test Secret Key (always passes): 1x0000000000000000000000000000000AA
+PUBLIC_TURNSTILE_SITE_KEY="1x00000000000000000000AA"
+TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
+
+# Payment Gateway ("mock" untuk lokal/test, "tripay" untuk sandbox/produksi)
+PAYMENT_PROVIDER="mock"
+TRIPAY_ENV="sandbox"
+TRIPAY_API_KEY="DEV-xxxxxxxxxxxxxxxxxxxxxxxx"
+TRIPAY_PRIVATE_KEY="xxxxx-xxxxx-xxxxx-xxxxx-xxxxx"
+TRIPAY_MERCHANT_CODE="T0000"

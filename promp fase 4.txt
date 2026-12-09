@@ -1,0 +1,18 @@
+Lanjutkan proyek di folder `invitation-platform/`.
+Baca kembali `invitation-platform/docs/ARCHITECTURE.md`, `SCHEMA.md`, `TESTING_STRATEGY.md`, dan `TASKS.md`.
+
+Tugasmu pada sesi ini HANYA mengerjakan **Fase 4 (Task 4.1 sampai Task 4.3)**:
+1. Task 4.1: Implementasikan `src/cron/daily-maintenance.ts` dan hubungkan ke handler `scheduled` Cloudflare Workers:
+   - Ubah `published` yang melewati `expires_at` menjadi `expired`.
+   - Arsipkan `expired` yang melewati grace period 30 hari & hapus aset R2 terkait.
+   - Bersihkan aset R2 milik `draft` > 30 hari tanpa order aktif.
+   Tulis `tests/integration/cron-maintenance.test.ts`.
+2. Task 4.2: Setup Playwright dan tulis E2E test `tests/e2e/full-journey.spec.ts` (Showcase -> Demo -> Login OTP -> Edit & Upload -> Simulasi Bayar Mock -> Publish -> Buka `/u/[slug]?to=...` -> Isi RSVP -> Cek muncul di Dashboard). Buat juga `.github/workflows/ci.yml` yang memblokir deploy jika `typecheck`, `lint`, `test`, atau `build` gagal.
+3. Task 4.3: Buat checklist konfigurasi final di `docs/DEPLOY_CHECKLIST.md` berisi langkah exact untuk:
+   - Membuat D1 & R2 di Cloudflare Dashboard / CLI.
+   - Mengisi seluruh `wrangler secret put` (termasuk kredensial Tripay Sandbox -> Production).
+   - Verifikasi webhook Tripay Sandbox & Cloudflare Logs/Traces sebelum go-live.
+
+Aturan ketat:
+- Jalankan seluruh suite: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` hingga semuanya hijau 100%.
+- Update centang `[x]` pada Fase 4 di `invitation-platform/docs/TASKS.md` dan berikan laporan akhir kesiapan rilis.

@@ -1,0 +1,12 @@
+Lanjutkan proyek di folder `invitation-platform/`.
+Baca kembali `invitation-platform/docs/ARCHITECTURE.md`, `SCHEMA.md`, `TESTING_STRATEGY.md`, dan `TASKS.md`.
+
+Tugasmu pada sesi ini HANYA mengerjakan **Fase 3 (Task 3.1 sampai Task 3.3)** secara berurutan:
+1. Task 3.1: Implementasikan Payment Gateway Adapter Pattern di `src/services/payment/` (`types.ts`, `factory.ts`, `tripay.adapter.ts` dengan Web Crypto `HMAC-SHA256` + *constant-time comparison*, dan `mock.adapter.ts`). Tulis unit test lengkap di `tests/unit/tripay-adapter.test.ts`.
+2. Task 3.2: Implementasikan `/api/payments/checkout`, `/api/payments/orders/:orderCode`, dan `/api/payments/webhooks/tripay`. Pastikan verifikasi signature ketat, update `orders` + aktivasi/perpanjangan `invitations` berjalan atomik via `DB.batch(...)`, 100% idempoten jika webhook datang ganda, dan kirim notifikasi email otomatis. Tulis `tests/integration/payment-webhook.test.ts` untuk semua skenario (signature palsu, aktivasi baru, renewal aktif, renewal expired, idempotency duplikat).
+3. Task 3.3: Bangun halaman utama Showcase (`/`) yang menampilkan katalog template, tombol Live Demo, daftar harga paket 6 & 12 bulan, serta UI Checkout & status pembayaran di Dashboard.
+
+Aturan ketat:
+- Jangan memanggil API Tripay secara langsung di luar `tripay.adapter.ts`.
+- Pastikan `npm run typecheck`, `npm run lint`, `npm run test`, dan `npm run build` lulus 100%.
+- Update centang `[x]` pada Fase 3 di `invitation-platform/docs/TASKS.md` lalu berhenti dan laporkan hasilnya.

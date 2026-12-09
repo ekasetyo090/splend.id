@@ -1,0 +1,18 @@
+Kita akan membangun proyek di folder `invitation-platform/`.
+Langkah pertama, WAJIB baca seluruh dokumen kontrak berikut:
+- `invitation-platform/docs/ARCHITECTURE.md`
+- `invitation-platform/docs/SCHEMA.md`
+- `invitation-platform/docs/TESTING_STRATEGY.md`
+- `invitation-platform/docs/TASKS.md`
+
+Tugasmu pada sesi ini HANYA mengerjakan **Fase 1 (Task 1.1 sampai Task 1.4)** secara berurutan:
+1. Task 1.1: Inisialisasi Astro SSR + Cloudflare Workers (`wrangler.jsonc` dengan `compatibility_date` terbaru, binding `DB` & `MEDIA_BUCKET`, `observability.enabled: true`, `observability.traces.enabled: true`, cron `"0 2 * * *"`, lalu jalankan `wrangler types`).
+2. Task 1.2: Skema Drizzle ORM untuk 10 tabel D1 sesuai `SCHEMA.md`, generate migrasi SQL, dan seed data `plans` (6 & 12 bulan) + `templates` (`the-wedding-times`).
+3. Task 1.3: Core domain logic di `src/core/` (`InvitationDataSchema`, slug validator, pricing/lifecycle, WhatsApp helper) + setup Vitest (`unit` & `integration` via `@cloudflare/vitest-pool-workers`) + seluruh unit test.
+4. Task 1.4: Sistem Auth (Email OTP + Session cookie `HttpOnly/Secure/SameSite=Lax`), Email & Turnstile adapter (termasuk Mock untuk test), middleware proteksi dashboard, dan `tests/integration/auth.test.ts`.
+
+Aturan ketat:
+- Jangan sentuh file template asli di luar folder `invitation-platform/`.
+- Jangan hardcode secret apa pun; gunakan `.dev.vars.example`.
+- Kerjakan per task, jalankan `npm run typecheck`, `npm run lint`, dan `npm run test` sampai 100% hijau sebelum lanjut ke task berikutnya.
+- Setelah semua task Fase 1 lulus, update centang `[x]` pada Fase 1 di `invitation-platform/docs/TASKS.md` lalu berhenti dan laporkan hasilnya.

@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Local secrets & environment files
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+
+# Generated types & test artifacts
+worker-configuration.d.ts
+playwright-report/
+test-results/
+coverage/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
