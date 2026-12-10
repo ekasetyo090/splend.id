@@ -4,6 +4,10 @@ APP_BASE_URL="https://splend.id"
 # Auth & Session (isi dengan string acak minimal 32 karakter)
 SESSION_SECRET="replace-with-random-32-plus-char-secret"
 
+# Google OAuth 2.0 (opsional saat lokal jika menguji Email & Password saja)
+GOOGLE_CLIENT_ID="your-google-client-id.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="your-google-client-secret"
+
 # Email Provider ("mock" untuk lokal/test, "resend" untuk produksi)
 EMAIL_PROVIDER="mock"
 RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"

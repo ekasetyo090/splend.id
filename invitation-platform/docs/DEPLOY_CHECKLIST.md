@@ -78,15 +78,26 @@ npm run cf-typegen
 
 ---
 
-## 2. Konfigurasi Cloudflare Turnstile & Email (Resend)
+## 2. Konfigurasi Cloudflare Turnstile, Google OAuth 2.0 & Email (Resend)
 
 1. **Cloudflare Turnstile:**
    - Buka **Cloudflare Dashboard** → **Turnstile** → **Add widget**.
    - Masukkan hostname produksi `splend.id` (dan subdomain terkait bila perlu) dengan mode **Managed**.
    - Catat **Site Key** (`PUBLIC_TURNSTILE_SITE_KEY`) dan **Secret Key** (`TURNSTILE_SECRET_KEY`).
-2. **Resend (Email Transaksional OTP & Invoice):**
+2. **Google Cloud OAuth 2.0 (Login dengan Google):**
+   - Buka **Google Cloud Console** → **APIs & Services** → **OAuth consent screen** (konfigurasikan tipe *External*, nama aplikasi `splend.id`, domain terverifikasi `splend.id`, dan scope `openid`, `email`, `profile`).
+   - Buka **APIs & Services** → **Credentials** → **Create Credentials** → **OAuth client ID** → pilih **Web application**.
+   - Pada **Authorized JavaScript origins**, tambahkan `https://splend.id` (dan `http://localhost:4321` untuk pengujian lokal jika perlu).
+   - Pada **Authorized redirect URIs**, wajib tambahkan:
+     ```text
+     https://splend.id/api/auth/google/callback
+     ```
+     (Tambahkan `http://localhost:4321/api/auth/google/callback` jika menguji Google OAuth di lokal.)
+   - Salin **Client ID** (`GOOGLE_CLIENT_ID`) dan **Client Secret** (`GOOGLE_CLIENT_SECRET`).
+3. **Resend (Email Transaksional OTP Pendaftaran, Reset Password & Invoice):**
    - Buka **Resend Dashboard** → **Domains** → tambahkan & verifikasi DNS (`DKIM` + `SPF`) untuk domain `splend.id` (alamat pengirim: `no-reply@splend.id`).
    - Buat **API Key** (`RESEND_API_KEY`) dengan izin *Sending access*.
+   - Email Resend dipakai untuk **OTP verifikasi email saat pendaftaran Email + Password (1x)**, **Reset Password**, dan **Konfirmasi Pembayaran/Invoice**. Login harian via Email + Password dan login/daftar via Google OAuth (yang sudah memverifikasi `email_verified === true`) tetap mengirim **0 email**.
 
 ---
 
@@ -106,7 +117,14 @@ npx wrangler secret put APP_BASE_URL
 npx wrangler secret put SESSION_SECRET
 # Isi: string acak >= 32 karakter (contoh generate: openssl rand -hex 32)
 
-# 2. Email Transaksional (Resend)
+# 1b. Google OAuth 2.0
+npx wrangler secret put GOOGLE_CLIENT_ID
+# Isi: <Google OAuth Client ID dari Google Cloud Console>
+
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+# Isi: <Google OAuth Client Secret dari Google Cloud Console>
+
+# 2. Email Transaksional (Resend — OTP Pendaftaran 1x, Reset Password & Invoice)
 npx wrangler secret put EMAIL_PROVIDER
 # Isi: resend
 
@@ -167,7 +185,7 @@ npx wrangler deploy
 
 3. **Lakukan Uji Transaksi Nyata di Tripay Sandbox:**
    - Buka aplikasi di browser (`https://splend.id` atau URL preview `*.workers.dev`).
-   - Login menggunakan OTP email (pastikan email dari Resend masuk ke inbox).
+   - Daftar/masuk menggunakan Email + Password (verifikasi email OTP 6 digit dari Resend 1x saat daftar, 0 email saat login ulang) atau Google OAuth (0 email), serta verifikasi fitur Lupa Password mengirim tautan reset dari Resend jika diuji.
    - Buat 1 draft undangan, buka Editor, upload 1 foto (verifikasi foto ter-upload ke R2 & tampil via `/api/media/...`).
    - Klik **Aktifkan & Bayar** → pilih **Paket 6 Bulan** dan metode **QRIS** atau **BRIVA**.
    - Pastikan redirect menuju halaman checkout Tripay Sandbox (`https://tripay.co.id/checkout/...`).

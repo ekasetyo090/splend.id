@@ -26,17 +26,18 @@ describe("D1 Drizzle schema, migrations & seed verification", () => {
     ]);
   });
 
-  it("has all 10 schema tables created in SQLite/D1", async () => {
+  it("has all 11 schema tables created in SQLite/D1", async () => {
     const { results } = await env.DB.prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'd1_migrations' ORDER BY name`,
     ).all<{ name: string }>();
 
     expect(results.map((r) => r.name)).toEqual([
-      "auth_otps",
       "guests",
       "invitations",
       "media_assets",
       "orders",
+      "password_reset_tokens",
+      "pending_registrations",
       "plans",
       "rsvps",
       "sessions",

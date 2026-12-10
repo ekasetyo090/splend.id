@@ -8,6 +8,27 @@
       "when": 1796754257036,
       "tag": "0000_organic_maximus",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796852456220,
+      "tag": "0001_add_password_and_google_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796852467179,
+      "tag": "0002_drop_auth_otps",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796863606233,
+      "tag": "0003_sticky_omega_sentinel",
+      "breakpoints": true
     }
   ]
 }

@@ -144,3 +144,18 @@
 - Uji user `role = 'admin'` dapat update harga `plans` (order lama tetap menyimpan `amount_idr` lama), toggle template `is_active`, cari undangan via email/slug, dan override `expires_at`/`slug`.
 - Pastikan registrasi/verifikasi OTP tetap menolak/mengabaikan upaya injeksi `role: 'admin'`.
 - **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` seluruhnya hijau 100%.
+
+---
+
+## Fase 6 — Pembaruan Sistem Autentikasi (Email + Password, Google OAuth PKCE & Pre-Signup OTP)
+
+### [x] Task 6.1 — Migrasi ke Email + Password, Google OAuth 2.0 PKCE & Lupa/Reset Password
+- Ganti alur login OTP harian dengan **Email + Password** (`PBKDF2-SHA256`), **Google OAuth 2.0 + PKCE (`S256`)**, serta **Lupa/Reset Password** (`password_reset_tokens` TTL 15 menit).
+- Hapus tabel `auth_otps` pada migrasi `0002_drop_auth_otps.sql` dan perbarui UI `/login` (`LoginForm.tsx`) ke desain Editorial Luxury.
+
+### [x] Task 6.2 — Pre-Signup OTP Verifikasi Email saat Pendaftaran
+- Tambahkan tabel `pending_registrations` (`src/db/schema.ts` & migrasi Drizzle `0003_*`) untuk menyimpan registrasi tertunda hingga kode OTP 6 digit terverifikasi (TTL 10 menit, maks 5 percobaan).
+- Perbarui `POST /api/auth/register` menjadi tahap request OTP (kirim 1 email via `buildRegistrationOtpEmail`, belum membuat `users` atau `sessions`) dan tambahkan `POST /api/auth/register/verify` untuk memvalidasi OTP, memindahkan user ke `users` (`role = 'client'`), menghapus `pending_registrations`, dan menerbitkan session cookie.
+- Pastikan `POST /api/auth/login` dan Google OAuth tetap mengirim **0 email**, serta `src/cron/daily-maintenance.ts` membersihkan `pending_registrations` dan `password_reset_tokens` kadaluarsa.
+- Perbarui UI `/login` (langkah input OTP 6 digit, Kirim Ulang Kode, Ubah Data Pendaftaran), seluruh dokumentasi `docs/`, serta unit/integration/E2E tests.
+- **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.

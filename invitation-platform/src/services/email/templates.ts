@@ -9,28 +9,95 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-export function buildOtpEmail(to: string, code: string): SendEmailInput {
-  const safeCode = escapeHtml(code);
+export interface RegistrationOtpEmailParams {
+  to: string;
+  userName: string;
+  otpCode: string;
+  expiresInMinutes?: number;
+}
+
+export function buildRegistrationOtpEmail(
+  params: RegistrationOtpEmailParams,
+): SendEmailInput {
+  const expiresMinutes = params.expiresInMinutes ?? 10;
+  const safeName = escapeHtml(params.userName);
+  const safeOtpCode = escapeHtml(params.otpCode);
+
   return {
-    to,
-    subject: `Kode Login splend.id Anda: ${code}`,
+    to: params.to,
+    subject: `${params.otpCode} — Kode Verifikasi Pendaftaran splend.id`,
     text: [
-      `splend.id — Kode Verifikasi Login`,
+      `splend.id — Verifikasi Email Pendaftaran`,
       "",
-      `Kode OTP login splend.id Anda adalah: ${code}.`,
-      `Kode ini berlaku selama 10 menit. Jangan bagikan kode ini kepada siapa pun.`,
+      `Halo ${params.userName},`,
+      "",
+      `Terima kasih telah mendaftar di splend.id.`,
+      `Gunakan kode OTP 6 digit berikut untuk menyelesaikan pendaftaran akun Anda (berlaku selama ${expiresMinutes} menit):`,
+      "",
+      `Kode OTP: ${params.otpCode}`,
+      "",
+      `Jangan bagikan kode ini kepada siapa pun. Jika Anda tidak merasa mendaftar di splend.id, abaikan email ini.`,
       "",
       `Dikirim otomatis oleh splend.id (https://splend.id)`,
     ].join("\n"),
     html: [
-      `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e7e5e4;border-radius:12px;">`,
+      `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e7e5e4;border-radius:12px;">`,
       `<p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#78716c;">splend.id</p>`,
-      `<h2 style="margin:0 0 12px;color:#1c1917;">Kode Verifikasi Login splend.id</h2>`,
-      `<p style="margin:0 0 16px;color:#44403c;">Gunakan kode 6 digit berikut untuk masuk ke dashboard <strong>splend.id</strong> Anda:</p>`,
-      `<p style="margin:0 0 16px;font-size:28px;font-weight:700;letter-spacing:6px;color:#1c1917;">${safeCode}</p>`,
-      `<p style="margin:0 0 16px;font-size:13px;color:#78716c;">Kode berlaku selama 10 menit. Abaikan email ini jika Anda tidak meminta login.</p>`,
+      `<h2 style="margin:0 0 12px;color:#1c1917;">Verifikasi Email Pendaftaran</h2>`,
+      `<p style="margin:0 0 16px;color:#44403c;">Halo <strong>${safeName}</strong>, masukkan kode OTP 6 digit berikut untuk mengaktifkan akun <strong>splend.id</strong> Anda:</p>`,
+      `<div style="margin:0 0 18px;padding:16px;background:#FAF7F2;border:1px solid #E6DDD0;border-radius:8px;text-align:center;">`,
+      `<span style="font-family:monospace;font-size:28px;font-weight:700;letter-spacing:0.28em;color:#1A1816;">${safeOtpCode}</span>`,
+      `</div>`,
+      `<p style="margin:0 0 12px;font-size:13px;color:#78716c;">Kode ini berlaku selama ${expiresMinutes} menit dan maksimal 5 kali percobaan. Jangan bagikan kode ini kepada siapa pun.</p>`,
       `<hr style="border:none;border-top:1px solid #e7e5e4;margin:16px 0;" />`,
-      `<p style="margin:0;font-size:12px;color:#a8a29e;">Email otomatis dari <a href="https://splend.id" style="color:#57534e;text-decoration:none;font-weight:600;">splend.id</a>.</p>`,
+      `<p style="margin:0;font-size:12px;color:#a8a29e;">Abaikan email ini jika Anda tidak mendaftar di <a href="https://splend.id" style="color:#57534e;text-decoration:none;font-weight:600;">splend.id</a>.</p>`,
+      `</div>`,
+    ].join(""),
+  };
+}
+
+export interface PasswordResetEmailParams {
+  to: string;
+  userName: string;
+  resetUrl: string;
+  expiresInMinutes?: number;
+}
+
+export function buildPasswordResetEmail(
+  params: PasswordResetEmailParams,
+): SendEmailInput {
+  const expiresMinutes = params.expiresInMinutes ?? 15;
+  const safeName = escapeHtml(params.userName);
+  const safeResetUrl = escapeHtml(params.resetUrl);
+
+  return {
+    to: params.to,
+    subject: "Atur Ulang Password Akun splend.id Anda",
+    text: [
+      `splend.id — Permintaan Reset Password`,
+      "",
+      `Halo ${params.userName},`,
+      "",
+      `Kami menerima permintaan untuk mengatur ulang password akun splend.id Anda.`,
+      `Silakan buka tautan berikut untuk membuat password baru (berlaku selama ${expiresMinutes} menit):`,
+      params.resetUrl,
+      "",
+      `Jika Anda tidak meminta reset password, abaikan email ini.`,
+      "",
+      `Dikirim otomatis oleh splend.id (https://splend.id)`,
+    ].join("\n"),
+    html: [
+      `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e7e5e4;border-radius:12px;">`,
+      `<p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#78716c;">splend.id</p>`,
+      `<h2 style="margin:0 0 12px;color:#1c1917;">Atur Ulang Password</h2>`,
+      `<p style="margin:0 0 16px;color:#44403c;">Halo <strong>${safeName}</strong>, klik tombol di bawah ini untuk mengatur password baru akun <strong>splend.id</strong> Anda:</p>`,
+      `<p style="margin:0 0 18px;">`,
+      `<a href="${safeResetUrl}" style="display:inline-block;background:#1A1816;color:#FAF7F2;text-decoration:none;padding:12px 20px;border-radius:9999px;font-size:13px;font-weight:600;letter-spacing:0.06em;">Atur Password Baru</a>`,
+      `</p>`,
+      `<p style="margin:0 0 12px;font-size:13px;color:#78716c;">Tautan ini berlaku selama ${expiresMinutes} menit dan hanya dapat digunakan satu kali.</p>`,
+      `<p style="margin:0 0 16px;font-size:12px;color:#a8a29e;word-break:break-all;">Atau salin tautan berikut ke browser: ${safeResetUrl}</p>`,
+      `<hr style="border:none;border-top:1px solid #e7e5e4;margin:16px 0;" />`,
+      `<p style="margin:0;font-size:12px;color:#a8a29e;">Abaikan email ini jika Anda tidak meminta reset password. Email otomatis dari <a href="https://splend.id" style="color:#57534e;text-decoration:none;font-weight:600;">splend.id</a>.</p>`,
       `</div>`,
     ].join(""),
   };

@@ -3,25 +3,21 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  authOtps,
   createDb,
   invitations,
   mediaAssets,
+  passwordResetTokens,
+  pendingRegistrations,
   plans,
   sessions,
   users,
 } from "@/db/client";
-import { POST as requestOtpPost } from "@/pages/api/auth/request-otp";
-import { POST as verifyOtpPost } from "@/pages/api/auth/verify-otp";
 import { POST as createInvitationPost } from "@/pages/api/dashboard/invitations/index";
 import { POST as uploadMediaPost } from "@/pages/api/dashboard/invitations/[id]/media/index";
 import { DELETE as deleteMediaDelete } from "@/pages/api/dashboard/invitations/[id]/media/[assetId]";
 import { GET as serveMediaGet } from "@/pages/api/media/[...key]";
-import { SESSION_COOKIE_NAME } from "@/services/auth/cookies";
-import {
-  clearMockEmailOutbox,
-  getLatestMockEmailFor,
-} from "@/services/email/mock.provider";
+import { clearMockEmailOutbox } from "@/services/email/mock.provider";
+import { registerAndVerifyTestUser } from "./helpers/auth";
 
 function createTestContext(
   request: Request,
@@ -44,32 +40,11 @@ function createTestContext(
 }
 
 async function loginOwner(email = "media-owner@example.com"): Promise<string> {
-  await requestOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/request-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, turnstileToken: "valid-mock-token" }),
-      }),
-    ),
-  );
-  const code = getLatestMockEmailFor(email)?.text?.match(/\b(\d{6})\b/)?.[1];
-  if (!code) throw new Error("OTP not found");
-
-  const res = await verifyOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code, name: "Media Owner" }),
-      }),
-    ),
-  );
-  const cookiePair = (res.headers.get("Set-Cookie") ?? "").split(";")[0]?.trim() ?? "";
-  if (!cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`)) {
-    throw new Error("Missing session cookie");
-  }
-  return cookiePair;
+  const { cookie } = await registerAndVerifyTestUser({
+    email,
+    name: "Media Owner",
+  });
+  return cookie;
 }
 
 function makeValidWebpBytes(): ArrayBuffer {
@@ -107,7 +82,8 @@ describe("R2 Media Upload & Validation Integration", () => {
     await db.delete(mediaAssets);
     await db.delete(invitations);
     await db.delete(sessions);
-    await db.delete(authOtps);
+    await db.delete(passwordResetTokens);
+    await db.delete(pendingRegistrations);
     await db.delete(users);
 
     cookie = await loginOwner();

@@ -1,25 +1,26 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { createDb } from "@/db/client";
-import { requestOtp, RequestOtpInputSchema } from "@/services/auth/service";
+import {
+  ForgotPasswordInputSchema,
+  requestPasswordReset,
+} from "@/services/auth/service";
 import type { AppEnv } from "@/services/config/env";
 import { createEmailProvider } from "@/services/email/factory";
-import { jsonError, jsonOk } from "@/services/http/response";
+import { jsonError, jsonOk, parseJsonBody } from "@/services/http/response";
 import { createTurnstileVerifier } from "@/services/turnstile/verifier";
 
-export const POST: APIRoute = async ({ request }) => {
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return jsonError("INVALID_JSON", "Format body JSON tidak valid.", 400);
+export const POST: APIRoute = async ({ request, url }) => {
+  const bodyResult = await parseJsonBody(request);
+  if (!bodyResult.ok) {
+    return bodyResult.response;
   }
 
-  const parsed = RequestOtpInputSchema.safeParse(rawBody);
+  const parsed = ForgotPasswordInputSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return jsonError(
       "VALIDATION_ERROR",
-      parsed.error.issues[0]?.message ?? "Data permintaan OTP tidak valid.",
+      parsed.error.issues[0]?.message ?? "Data permintaan reset password tidak valid.",
       400,
     );
   }
@@ -29,11 +30,13 @@ export const POST: APIRoute = async ({ request }) => {
   const emailProvider = createEmailProvider(runtimeEnv);
   const turnstileVerifier = createTurnstileVerifier(runtimeEnv);
   const remoteIp = request.headers.get("CF-Connecting-IP");
+  const appBaseUrl = (runtimeEnv.APP_BASE_URL || url.origin).replace(/\/+$/, "");
 
-  const result = await requestOtp({
+  const result = await requestPasswordReset({
     db,
     emailProvider,
     turnstileVerifier,
+    appBaseUrl,
     email: parsed.data.email,
     turnstileToken: parsed.data.turnstileToken,
     remoteIp,

@@ -3,17 +3,16 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  authOtps,
   createDb,
   guests,
   invitations,
   mediaAssets,
+  passwordResetTokens,
+  pendingRegistrations,
   rsvps,
   sessions,
   users,
 } from "@/db/client";
-import { POST as requestOtpPost } from "@/pages/api/auth/request-otp";
-import { POST as verifyOtpPost } from "@/pages/api/auth/verify-otp";
 import {
   GET as listInvitationsGet,
   POST as createInvitationPost,
@@ -38,11 +37,8 @@ import {
 import { DELETE as deleteMediaDelete } from "@/pages/api/dashboard/invitations/[id]/media/[assetId]";
 import { GET as listRsvpsGet } from "@/pages/api/dashboard/invitations/[id]/rsvps/index";
 import { PATCH as moderateRsvpPatch } from "@/pages/api/dashboard/invitations/[id]/rsvps/[rsvpId]";
-import { SESSION_COOKIE_NAME } from "@/services/auth/cookies";
-import {
-  clearMockEmailOutbox,
-  getLatestMockEmailFor,
-} from "@/services/email/mock.provider";
+import { clearMockEmailOutbox } from "@/services/email/mock.provider";
+import { registerAndVerifyTestUser } from "./helpers/auth";
 
 function createTestContext(
   request: Request,
@@ -65,45 +61,8 @@ function createTestContext(
 }
 
 async function loginTestUser(email: string, name: string): Promise<string> {
-  await requestOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/request-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          turnstileToken: "valid-mock-token",
-        }),
-      }),
-    ),
-  );
-
-  const emailRecord = getLatestMockEmailFor(email.toLowerCase());
-  const match = emailRecord?.text?.match(/\b(\d{6})\b/);
-  if (!match?.[1]) {
-    throw new Error(`OTP not found for ${email}`);
-  }
-
-  const verifyRes = await verifyOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          code: match[1],
-          name,
-        }),
-      }),
-    ),
-  );
-
-  const setCookie = verifyRes.headers.get("Set-Cookie") ?? "";
-  const cookiePair = setCookie.split(";")[0]?.trim() ?? "";
-  if (!cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`)) {
-    throw new Error(`Missing session cookie for ${email}`);
-  }
-  return cookiePair;
+  const { cookie } = await registerAndVerifyTestUser({ email, name });
+  return cookie;
 }
 
 function createValidWebpFile(name = "photo.webp"): File {
@@ -125,7 +84,8 @@ describe("Authorization & Anti-IDOR Integration", () => {
     await db.delete(mediaAssets);
     await db.delete(invitations);
     await db.delete(sessions);
-    await db.delete(authOtps);
+    await db.delete(passwordResetTokens);
+    await db.delete(pendingRegistrations);
     await db.delete(users);
   });
 

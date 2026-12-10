@@ -1,18 +1,22 @@
 ---
 import { env } from "cloudflare:workers";
 import LoginForm from "@/components/auth/LoginForm";
+import { safeRedirectPath } from "@/core/security/redirect";
 import type { AppEnv } from "@/services/config/env";
 import "../styles/global.css";
 
-const rawRedirect = Astro.url.searchParams.get("redirect") || "/dashboard";
-const redirectTo =
-  rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
-    ? rawRedirect
-    : "/dashboard";
+const redirectTo = safeRedirectPath(
+  Astro.url.searchParams.get("redirect"),
+  "/dashboard",
+);
 
 if (Astro.locals.user) {
   return Astro.redirect(redirectTo);
 }
+
+const initialResetToken =
+  Astro.url.searchParams.get("resetToken")?.trim() ?? "";
+const initialErrorCode = Astro.url.searchParams.get("error")?.trim() ?? "";
 
 const runtimeEnv = env as AppEnv;
 const turnstileSiteKey =
@@ -26,11 +30,11 @@ const turnstileSiteKey =
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Masuk ke dashboard klien splend.id menggunakan kode OTP email tanpa password."
+      content="Masuk atau daftar akun splend.id menggunakan Google atau Email dan Password."
     />
     <meta property="og:site_name" content="splend.id" />
-    <meta property="og:title" content="Masuk — splend.id" />
-    <title>Masuk — splend.id</title>
+    <meta property="og:title" content="Masuk atau Daftar — splend.id" />
+    <title>Masuk atau Daftar — splend.id</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -81,14 +85,14 @@ const turnstileSiteKey =
         </div>
 
         <div class="flex items-center justify-between border-t border-[#E6DDD0] pt-5 text-xs text-[#6B6257]">
-          <span>Akses instan tanpa password via OTP email</span>
+          <span>Akses instan via Google atau Email &amp; Password</span>
           <a href="/" class="font-medium text-[#1A1816] hover:text-[#9E7B42]">
             &larr; Kembali ke Katalog
           </a>
         </div>
       </aside>
 
-      <!-- Right OTP Login Form -->
+      <!-- Right Auth Form -->
       <main class="flex w-full items-center justify-center px-4 py-10 sm:px-8 lg:col-span-6 lg:px-12">
         <div class="w-full max-w-md">
           <div class="mb-8">
@@ -110,12 +114,12 @@ const turnstileSiteKey =
               CLIENT PORTAL
             </p>
             <h1 class="mt-2 font-serif text-4xl font-normal tracking-tight text-[#1A1816]">
-              Masuk ke{" "}
-              <em class="italic text-[#9E7B42]">Dashboard</em>
+              Masuk atau{" "}
+              <em class="italic text-[#9E7B42]">Daftar</em>
             </h1>
             <p class="mt-2 text-sm leading-relaxed text-[#6B6257]">
-              Masuk tanpa password menggunakan kode OTP 6 digit yang dikirim
-              langsung ke email Anda.
+              Masuk dengan akun Google Anda atau gunakan email dan password
+              untuk mengelola undangan splend.id Anda.
             </p>
           </div>
 
@@ -123,6 +127,8 @@ const turnstileSiteKey =
             client:load
             redirectTo={redirectTo}
             turnstileSiteKey={turnstileSiteKey}
+            initialResetToken={initialResetToken}
+            initialErrorCode={initialErrorCode}
           />
         </div>
       </main>

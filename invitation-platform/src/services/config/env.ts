@@ -1,6 +1,8 @@
 export interface RuntimeSecretsAndVars {
   APP_BASE_URL?: string;
   SESSION_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   EMAIL_PROVIDER?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;

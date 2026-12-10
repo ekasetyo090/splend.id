@@ -7,7 +7,7 @@ const SAMPLE_PNG_BUFFER = Buffer.from(
   "base64",
 );
 
-test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock Payment -> Publish -> Public /u/[slug]?to=... -> RSVP -> Dashboard", async ({
+test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & Upload -> Mock Payment -> Publish -> Public /u/[slug]?to=... -> RSVP -> Dashboard", async ({
   page,
 }) => {
   const uniqueSuffix = Date.now().toString(36);
@@ -56,27 +56,37 @@ test("full user journey: Showcase -> Demo -> OTP Login -> Edit & Upload -> Mock 
   await expect(page).toHaveURL(/\/login\?redirect=/);
   await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
 
-  // 3. Login with Email OTP (reading OTP from mock email outbox endpoint)
-  await page.locator("#login-email").fill(testEmail);
-  await page.locator("#login-name").fill("Andi & Siti");
-  await page.getByRole("button", { name: "Kirim Kode OTP" }).click();
+  // 3. Register with Email + Password -> Pre-Signup OTP verification via /api/auth/mock-outbox
+  await expect(
+    page.getByRole("heading", { name: /Masuk atau Daftar/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Lanjutkan dengan Google/i }),
+  ).toBeVisible();
 
-  await expect(page.locator("#login-otp")).toBeVisible();
+  await page.getByRole("tab", { name: "Daftar" }).click();
+  await page.locator("#register-name").fill("Andi & Siti");
+  await page.locator("#register-email").fill(testEmail);
+  await page.locator("#register-password").fill("PasswordE2E123!");
+  await page.locator("#register-confirm-password").fill("PasswordE2E123!");
+  await page.getByRole("button", { name: "Kirim Kode Verifikasi" }).click();
 
+  await expect(page.locator("#register-otp")).toBeVisible();
   const outboxRes = await page.request.get(
     `/api/auth/mock-outbox?email=${encodeURIComponent(testEmail)}`,
   );
   expect(outboxRes.ok()).toBe(true);
   const outboxJson = (await outboxRes.json()) as {
     ok: boolean;
-    data: { email: { text?: string } };
+    data: { email: { text: string } };
   };
-  const otpMatch = outboxJson.data.email.text?.match(/\b(\d{6})\b/);
+  const otpMatch = outboxJson.data.email.text.match(/\b(\d{6})\b/);
   expect(otpMatch?.[1]).toBeTruthy();
-  const otpCode = otpMatch![1];
 
-  await page.locator("#login-otp").fill(otpCode);
-  await page.getByRole("button", { name: "Masuk ke Dashboard" }).click();
+  await page.locator("#register-otp").fill(otpMatch![1]);
+  await page
+    .getByRole("button", { name: "Verifikasi & Masuk ke Dashboard" })
+    .click();
 
   // 4. Dashboard: create draft invitation with the selected template
   await expect(page).toHaveURL(/\/dashboard\?template=the-wedding-times/);
@@ -210,24 +220,29 @@ test("mobile viewport (390x844): no horizontal overflow on /, /login, and /dashb
   );
   expect(loginOverflow).toBe(true);
 
-  await page.locator("#login-email").fill(mobileEmail);
-  await page.locator("#login-name").fill("Mobile Tester");
-  await page.getByRole("button", { name: "Kirim Kode OTP" }).click();
-  await expect(page.locator("#login-otp")).toBeVisible();
+  await page.getByRole("tab", { name: "Daftar" }).click();
+  await page.locator("#register-name").fill("Mobile Tester");
+  await page.locator("#register-email").fill(mobileEmail);
+  await page.locator("#register-password").fill("MobilePass123!");
+  await page.locator("#register-confirm-password").fill("MobilePass123!");
+  await page.getByRole("button", { name: "Kirim Kode Verifikasi" }).click();
 
-  const outboxRes = await page.request.get(
+  await expect(page.locator("#register-otp")).toBeVisible();
+  const mobileOutboxRes = await page.request.get(
     `/api/auth/mock-outbox?email=${encodeURIComponent(mobileEmail)}`,
   );
-  expect(outboxRes.ok()).toBe(true);
-  const outboxJson = (await outboxRes.json()) as {
+  expect(mobileOutboxRes.ok()).toBe(true);
+  const mobileOutboxJson = (await mobileOutboxRes.json()) as {
     ok: boolean;
-    data: { email: { text?: string } };
+    data: { email: { text: string } };
   };
-  const otpMatch = outboxJson.data.email.text?.match(/\b(\d{6})\b/);
-  expect(otpMatch?.[1]).toBeTruthy();
+  const mobileOtpMatch = mobileOutboxJson.data.email.text.match(/\b(\d{6})\b/);
+  expect(mobileOtpMatch?.[1]).toBeTruthy();
 
-  await page.locator("#login-otp").fill(otpMatch![1]);
-  await page.getByRole("button", { name: "Masuk ke Dashboard" }).click();
+  await page.locator("#register-otp").fill(mobileOtpMatch![1]);
+  await page
+    .getByRole("button", { name: "Verifikasi & Masuk ke Dashboard" })
+    .click();
 
   // 3. Dashboard (`/dashboard`) mobile responsiveness & hamburger menu
   await expect(page).toHaveURL(/\/dashboard/);

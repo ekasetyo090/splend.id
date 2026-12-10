@@ -16,7 +16,9 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `email` | `TEXT` | `NOT NULL UNIQUE` | Disimpan lowercase |
 | `name` | `TEXT` | `NOT NULL` | Nama tampilan |
 | `role` | `TEXT` | `NOT NULL DEFAULT 'client'` | Enum: `'client' \| 'admin'` |
-| `auth_provider` | `TEXT` | `NOT NULL` | Enum: `'email_otp' \| 'google'` |
+| `auth_provider` | `TEXT` | `NOT NULL` | Enum: `'email_password' \| 'google'` |
+| `password_hash` | `TEXT` | `NULL` | Hash PBKDF2-SHA256 (`pbkdf2_sha256$<iter>$<salt>$<hash>`) |
+| `google_sub` | `TEXT` | `UNIQUE NULL` | Subject ID unik dari Google OAuth |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 | `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
@@ -29,18 +31,32 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `expires_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
-### 1.3 `auth_otps`
+### 1.3 `password_reset_tokens`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
-| `email` | `TEXT` | `NOT NULL` | Target email |
-| `code_hash` | `TEXT` | `NOT NULL` | SHA-256 dari kode OTP 6 digit |
-| `attempts` | `INTEGER` | `NOT NULL DEFAULT 0` | Maks 5 percobaan |
-| `expires_at` | `TEXT` | `NOT NULL` | Berlaku 10 menit |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` | Pemilik akun |
+| `token_hash` | `TEXT` | `NOT NULL UNIQUE` | SHA-256 hex dari token reset password |
+| `expires_at` | `TEXT` | `NOT NULL` | Berlaku 15 menit (ISO 8601) |
 | `consumed_at` | `TEXT` | `NULL` | Diisi saat sudah dipakai |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
-### 1.4 `templates`
+*Index:* `idx_password_reset_tokens_user_id (user_id)`.
+
+### 1.4 `pending_registrations`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `email` | `TEXT` | `NOT NULL UNIQUE` | Disimpan lowercase |
+| `name` | `TEXT` | `NOT NULL` | Nama tampilan |
+| `password_hash` | `TEXT` | `NOT NULL` | Hash PBKDF2-SHA256 (`pbkdf2_sha256$<iter>$<salt>$<hash>`) |
+| `otp_code_hash` | `TEXT` | `NOT NULL` | SHA-256 hex dari `${email}:${otpCode}` |
+| `attempts` | `INTEGER` | `NOT NULL DEFAULT 0` | Jumlah percobaan salah (maks 5 kali) |
+| `expires_at` | `TEXT` | `NOT NULL` | Berlaku 10 menit (ISO 8601) |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.5 `templates`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | Slug unik, misal `'the-wedding-times'` |
@@ -52,7 +68,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `sort_order` | `INTEGER` | `NOT NULL DEFAULT 0` | Urutan tampil di showcase |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
-### 1.5 `plans`
+### 1.6 `plans`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | Misal `'plan-6m'`, `'plan-12m'` |
@@ -63,7 +79,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `allow_custom_music` | `INTEGER` | `NOT NULL DEFAULT 0` | Boolean (`0` / `1`) |
 | `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
 
-### 1.6 `invitations`
+### 1.7 `invitations`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
@@ -80,7 +96,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 
 *Indexes:* `idx_invitations_user_id (user_id)`, `idx_invitations_status_expires (status, expires_at)`.
 
-### 1.7 `orders`
+### 1.8 `orders`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
@@ -102,7 +118,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 
 *Indexes:* `idx_orders_user_id (user_id)`, `idx_orders_invitation_id (invitation_id)`.
 
-### 1.8 `guests`
+### 1.9 `guests`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
@@ -115,7 +131,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 
 *Index:* `idx_guests_invitation_id (invitation_id)`.
 
-### 1.9 `rsvps`
+### 1.10 `rsvps`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
@@ -129,7 +145,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 
 *Index:* `idx_rsvps_invitation_created (invitation_id, created_at DESC)`.
 
-### 1.10 `media_assets`
+### 1.11 `media_assets`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
@@ -243,8 +259,13 @@ Format respons standar untuk semua endpoint JSON:
 ### 3.1 Auth (`/api/auth/*`)
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/request-otp` | Publik + Turnstile | Kirim OTP 6 digit ke email |
-| `POST` | `/api/auth/verify-otp` | Publik | Verifikasi OTP, buat `sessions`, set HTTP-only cookie |
+| `POST` | `/api/auth/register` | Publik + Turnstile | Tahap Pre-Signup OTP: validasi data, cek duplikat `users`, upsert ke `pending_registrations` (TTL 10 menit), kirim 1 email OTP 6 digit (`200 OK { verificationRequired: true, email, expiresInSeconds: 600 }`) tanpa membuat user/session |
+| `POST` | `/api/auth/register/verify` | Publik | Verifikasi OTP 6 digit (maks 5 percobaan), insert user ke `users` (`role = 'client'`, `auth_provider = 'email_password'`), hapus `pending_registrations`, buat `sessions`, dan set HTTP-only cookie (`201 Created`) |
+| `POST` | `/api/auth/login` | Publik + Turnstile | Login Email + Password, verifikasi PBKDF2 hash, buat `sessions`, set HTTP-only cookie (`0` email terkirim) |
+| `POST` | `/api/auth/forgot-password` | Publik + Turnstile | Kirim email tautan reset password (TTL 15 menit) dengan respons generik `200 OK` |
+| `POST` | `/api/auth/reset-password` | Publik | Verifikasi token reset, update `password_hash`, dan hapus seluruh `sessions` lama user |
+| `GET` | `/api/auth/google` | Publik | Mulai alur Google OAuth 2.0 + PKCE (`state` & `code_verifier` di cookie `HttpOnly`, `0` email terkirim) |
+| `GET` | `/api/auth/google/callback` | Publik | Validasi `state`, tukar `code`, tautkan/buat user (`email_verified === true`), bersihkan `pending_registrations` bila ada, buat `sessions`, dan redirect (`0` email terkirim) |
 | `POST` | `/api/auth/logout` | User | Hapus session dari D1 & bersihkan cookie |
 | `GET` | `/api/auth/me` | User | Mengembalikan profil user aktif |
 

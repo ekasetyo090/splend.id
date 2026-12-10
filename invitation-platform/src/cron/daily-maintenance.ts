@@ -4,7 +4,13 @@ import {
   isPastGracePeriod,
 } from "@/core/pricing/lifecycle";
 import { createDb, type Database } from "@/db/client";
-import { invitations, mediaAssets, orders } from "@/db/schema";
+import {
+  invitations,
+  mediaAssets,
+  orders,
+  passwordResetTokens,
+  pendingRegistrations,
+} from "@/db/schema";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const R2_DELETE_BATCH_SIZE = 1000;
@@ -21,6 +27,8 @@ export interface DailyMaintenanceReport {
   archivedExpiredCount: number;
   cleanedDraftCount: number;
   deletedR2ObjectsCount: number;
+  cleanedPendingRegistrationsCount: number;
+  cleanedPasswordResetTokensCount: number;
 }
 
 /**
@@ -170,12 +178,25 @@ export async function runDailyMaintenance(
     cleanedDraftCount += updated.length;
   }
 
+  // 4. Clean up expired pending registrations and expired password reset tokens
+  const cleanedPendingRows = await input.db
+    .delete(pendingRegistrations)
+    .where(lt(pendingRegistrations.expiresAt, nowIso))
+    .returning({ id: pendingRegistrations.id });
+
+  const cleanedResetTokenRows = await input.db
+    .delete(passwordResetTokens)
+    .where(lt(passwordResetTokens.expiresAt, nowIso))
+    .returning({ id: passwordResetTokens.id });
+
   const report: DailyMaintenanceReport = {
     ranAt: nowIso,
     expiredCount: expiredRows.length,
     archivedExpiredCount,
     cleanedDraftCount,
     deletedR2ObjectsCount,
+    cleanedPendingRegistrationsCount: cleanedPendingRows.length,
+    cleanedPasswordResetTokensCount: cleanedResetTokenRows.length,
   };
 
   console.info(

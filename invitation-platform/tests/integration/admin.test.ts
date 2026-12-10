@@ -5,10 +5,11 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
-  authOtps,
   createDb,
   invitations,
   orders,
+  passwordResetTokens,
+  pendingRegistrations,
   sessions,
   users,
 } from "@/db/client";
@@ -22,17 +23,12 @@ import { GET as adminPlansGet } from "@/pages/api/admin/plans/index";
 import { PATCH as adminPlanPatch } from "@/pages/api/admin/plans/[id]";
 import { GET as adminTemplatesGet } from "@/pages/api/admin/templates/index";
 import { PATCH as adminTemplatePatch } from "@/pages/api/admin/templates/[id]";
-import { POST as requestOtpPost } from "@/pages/api/auth/request-otp";
-import { POST as verifyOtpPost } from "@/pages/api/auth/verify-otp";
 import { GET as publicPlansGet } from "@/pages/api/public/plans";
 import { GET as publicTemplatesGet } from "@/pages/api/public/templates";
-import { SESSION_COOKIE_NAME } from "@/services/auth/cookies";
 import { authMiddlewareHandler } from "@/services/auth/middleware";
-import {
-  clearMockEmailOutbox,
-  getLatestMockEmailFor,
-} from "@/services/email/mock.provider";
+import { clearMockEmailOutbox } from "@/services/email/mock.provider";
 import { TEMPLATE_REGISTRY } from "@/templates/registry";
+import { registerAndVerifyTestUser } from "./helpers/auth";
 
 function createTestContext(
   request: Request,
@@ -55,74 +51,19 @@ function createTestContext(
   } as unknown as APIContext;
 }
 
-function extractOtpFromEmailText(text: string | undefined): string {
-  const match = text?.match(/\b(\d{6})\b/);
-  if (!match?.[1]) {
-    throw new Error(`OTP code not found in email text: ${text ?? ""}`);
-  }
-  return match[1];
-}
-
-function extractSessionCookiePair(setCookieHeader: string | null): string {
-  if (!setCookieHeader) {
-    throw new Error("Expected Set-Cookie header");
-  }
-  const cookiePair = setCookieHeader.split(";")[0]?.trim();
-  if (!cookiePair || !cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`)) {
-    throw new Error(`Unexpected Set-Cookie header: ${setCookieHeader}`);
-  }
-  return cookiePair;
-}
-
-async function loginViaOtp(params: {
+async function loginViaRegister(params: {
   email: string;
   name?: string;
   extraVerifyBody?: Record<string, unknown>;
 }): Promise<{ cookie: string; user: { id: string; email: string; role: string } }> {
-  const reqOtp = await requestOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/request-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: params.email,
-          turnstileToken: "valid-mock-token",
-          ...(params.extraVerifyBody ?? {}),
-        }),
-      }),
-    ),
-  );
-  expect(reqOtp.status).toBe(200);
+  const { cookie, user } = await registerAndVerifyTestUser({
+    email: params.email,
+    name: params.name,
+    extraRegisterBody: params.extraVerifyBody,
+    extraVerifyBody: params.extraVerifyBody,
+  });
 
-  const code = extractOtpFromEmailText(
-    getLatestMockEmailFor(params.email.toLowerCase())?.text,
-  );
-
-  const verifyRes = await verifyOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: params.email,
-          code,
-          name: params.name,
-          ...(params.extraVerifyBody ?? {}),
-        }),
-      }),
-    ),
-  );
-  expect(verifyRes.status).toBe(200);
-
-  const body = (await verifyRes.json()) as {
-    ok: boolean;
-    data: { user: { id: string; email: string; role: string } };
-  };
-
-  return {
-    cookie: extractSessionCookiePair(verifyRes.headers.get("Set-Cookie")),
-    user: body.data.user,
-  };
+  return { cookie, user };
 }
 
 async function restoreBaselineReferenceData() {
@@ -183,7 +124,8 @@ describe("Admin Panel Authorization, Operational APIs & Anti-Privilege-Escalatio
     await db.delete(orders);
     await db.delete(invitations);
     await db.delete(sessions);
-    await db.delete(authOtps);
+    await db.delete(passwordResetTokens);
+    await db.delete(pendingRegistrations);
     await db.delete(users);
     await restoreBaselineReferenceData();
   });
@@ -327,9 +269,9 @@ describe("Admin Panel Authorization, Operational APIs & Anti-Privilege-Escalatio
     );
   });
 
-  it("rejects client-role users with 403 on /api/admin/* and /admin, and ignores role injection in OTP auth", async () => {
-    // Attempt privilege escalation via role: 'admin' in request-otp & verify-otp
-    const { cookie: clientCookie, user } = await loginViaOtp({
+  it("rejects client-role users with 403 on /api/admin/* and /admin, and ignores role injection in auth register", async () => {
+    // Attempt privilege escalation via role: 'admin' in register
+    const { cookie: clientCookie, user } = await loginViaRegister({
       email: "attacker-client@example.com",
       name: "Attacker Client",
       extraVerifyBody: { role: "admin" },
@@ -475,7 +417,7 @@ describe("Admin Panel Authorization, Operational APIs & Anti-Privilege-Escalatio
     const db = createDb(env.DB);
 
     // 1. Seed an admin account & a client customer with invitations & orders
-    const adminLogin = await loginViaOtp({
+    const adminLogin = await loginViaRegister({
       email: "ops-lead@example.com",
       name: "Ops Lead",
     });
@@ -484,7 +426,7 @@ describe("Admin Panel Authorization, Operational APIs & Anti-Privilege-Escalatio
       .set({ role: "admin" })
       .where(eq(users.id, adminLogin.user.id));
 
-    const clientLogin = await loginViaOtp({
+    const clientLogin = await loginViaRegister({
       email: "rina.putri@example.com",
       name: "Rina Putri",
     });
@@ -828,7 +770,7 @@ describe("Admin Panel Authorization, Operational APIs & Anti-Privilege-Escalatio
           email: adminLogin.user.email,
           name: "Ops Lead",
           role: "admin",
-          authProvider: "email_otp",
+          authProvider: "email_password",
         },
       } as App.Locals,
     });
@@ -845,7 +787,7 @@ describe("Admin Panel Authorization, Operational APIs & Anti-Privilege-Escalatio
           email: clientLogin.user.email,
           name: "Rina Putri",
           role: "client",
-          authProvider: "email_otp",
+          authProvider: "email_password",
         },
       } as App.Locals,
     });

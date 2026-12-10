@@ -33,8 +33,8 @@ Platform ini adalah SaaS **Undangan Digital End-to-End** yang mengotomatisasi sh
 | **Database** | **Cloudflare D1** + **Drizzle ORM** | Binding: `DB`. Semua migrasi SQL dikelola di `drizzle/` dan diuji di Miniflare. |
 | **Object Storage** | **Cloudflare R2** | Binding: `MEDIA_BUCKET`. Menyimpan foto galeri & audio latar. Kompresi gambar (WebP) dilakukan di sisi klien sebelum upload. |
 | **Anti-Spam** | **Cloudflare Turnstile** | Wajib dipasang di endpoint publik: pendaftaran/login, RSVP, dan buku tamu. |
-| **Scheduled Jobs** | **Cloudflare Cron Triggers** | Dijalankan harian (`0 2 * * *`) untuk auto-expire undangan dan pembersihan aset R2 yatim/kadaluarsa. |
-| **Email Transaksional** | **Resend** / **Brevo** (via Adapter) | Untuk Magic Link/OTP login, invoice, dan notifikasi aktivasi/kadaluarsa. |
+| **Scheduled Jobs** | **Cloudflare Cron Triggers** | Dijalankan harian (`0 2 * * *`) untuk auto-expire undangan, pembersihan aset R2 yatim/kadaluarsa, serta penghapusan baris `pending_registrations` & `password_reset_tokens` kadaluarsa. |
+| **Email Transaksional** | **Resend** / **Brevo** (via Adapter) | Hanya untuk **OTP verifikasi email saat pendaftaran (1x)**, **Reset Password**, serta **Invoice & notifikasi pembayaran/aktivasi** (`0` email untuk login harian & Google OAuth). |
 | **Payment Gateway** | **Tripay** (via `PaymentGatewayAdapter`) | Mendukung QRIS, Virtual Account, dan E-Wallet. |
 | **Observability** | **Cloudflare Workers Logs & Traces** | Wajib set `observability.enabled = true` dan `observability.traces.enabled = true` di `wrangler.jsonc`, dengan structured JSON logging. |
 
@@ -65,7 +65,7 @@ invitation-platform/
 │   │   ├── schema.ts             # Definisi tabel Drizzle ORM untuk D1
 │   │   └── client.ts             # Helper inisialisasi Drizzle dari env.DB
 │   ├── services/
-│   │   ├── auth/                 # Session cookie (HTTP-only, Secure, SameSite=Lax), OAuth/OTP
+│   │   ├── auth/                 # Session cookie (HTTP-only, Secure, SameSite=Lax), Email+Password, Google OAuth 2.0 PKCE
 │   │   ├── payment/
 │   │   │   ├── types.ts          # Interface PaymentGatewayAdapter
 │   │   │   ├── factory.ts        # Resolver adapter berdasarkan env.PAYMENT_PROVIDER
@@ -90,7 +90,7 @@ invitation-platform/
 │   │   ├── dashboard/            # Portal Klien (wajib login)
 │   │   └── api/                  # REST API & Payment Webhook
 │   └── cron/
-│       └── daily-maintenance.ts  # Auto-expire undangan & cleanup aset R2
+│       └── daily-maintenance.ts  # Auto-expire undangan, cleanup R2, dan bersihkan pending/token kadaluarsa
 ├── tests/
 │   ├── unit/                     # Vitest (pure logic di src/core/)
 │   ├── integration/              # Vitest + @cloudflare/vitest-pool-workers (API, D1, R2, Webhook)
@@ -174,8 +174,15 @@ export interface PaymentGatewayAdapter {
 
 ## 6. Aturan Keamanan Wajib (Security Checklist)
 
-1. **Autentikasi & Session:**
-   - Cookie session wajib: `HttpOnly`, `Secure`, `SameSite=Lax`, ditandatangani/terenkripsi (atau token acak 256-bit yang di-hash SHA-256 di tabel `sessions`).
+1. **Autentikasi & Session (3 Jalur Terstandar):**
+   - **Google OAuth 2.0 + PKCE (`0` email):** `GET /api/auth/google` & `/api/auth/google/callback` memakai PKCE (`S256`) + state cookie `HttpOnly`, mewajibkan `email_verified === true` dari Google sebelum menautkan/membuat akun di `users`.
+   - **Email + Password dengan Pre-Signup OTP 1x saat Daftar (`0` email saat login berikutnya):**
+     - Tahap 1 (`POST /api/auth/register`): memvalidasi Turnstile, memastikan email belum terdaftar di `users`, melakukan hashing password PBKDF2-SHA256, menyimpan sementara di `pending_registrations` (TTL 10 menit, OTP SHA-256 `${email}:${otpCode}`), dan mengirim **1 email OTP 6 digit** sebelum akun resmi dibuat di `users`.
+     - Tahap 2 (`POST /api/auth/register/verify`): memverifikasi OTP secara *constant-time* (maks 5 percobaan salah -> `429`), memindahkan user ke tabel `users` (`role = 'client'` hardcoded), menghapus `pending_registrations`, dan menerbitkan session cookie.
+     - Login harian (`POST /api/auth/login`): memverifikasi password PBKDF2 dan langsung membuat session (**0 email terkirim**).
+   - **Reset Password via Email:** `POST /api/auth/forgot-password` mengirim tautan token sekali pakai (TTL 15 menit) dengan respons generik anti-enumerasi; `POST /api/auth/reset-password` mengonsumsi token secara atomik, memperbarui `password_hash`, dan mencabut seluruh session lama.
+   - **Cookie Session:** Wajib `HttpOnly`, `Secure`, `SameSite=Lax`, memakai token acak 256-bit yang di-hash SHA-256 di tabel `sessions`.
+   - **Pembersihan Cron Harian:** `runDailyMaintenance` (`0 2 * * *`) membersihkan baris `pending_registrations` dan `password_reset_tokens` yang telah melewati `expires_at` agar D1 tetap higienis.
 2. **Anti-IDOR (Otorisasi Ketat):**
    - Setiap query read/write ke `invitations`, `guests`, `rsvps` (moderasi), `orders`, dan `media_assets` di endpoint `/api/dashboard/*` **WAJIB** memfilter `WHERE user_id = currentUser.id` (kecuali role `admin`).
 3. **Anti-XSS & Sanitasi:**
@@ -193,6 +200,7 @@ export interface PaymentGatewayAdapter {
 6. **Environment & Secrets:**
    - Variabel lingkungan yang dibutuhkan:
      - `SESSION_SECRET`
+     - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
      - `PAYMENT_PROVIDER` (`"tripay"` | `"mock"`)
      - `TRIPAY_ENV` (`"sandbox"` | `"production"`)
      - `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY`, `TRIPAY_MERCHANT_CODE`

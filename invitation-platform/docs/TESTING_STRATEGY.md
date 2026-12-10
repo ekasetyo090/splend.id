@@ -36,14 +36,25 @@
 5. **WhatsApp Generator (`whatsapp.test.ts`):**
    - URL encoding nama tamu dengan spasi & simbol (`Budi & Keluarga` -> `?to=Budi%20%26%20Keluarga`).
    - Normalisasi nomor telepon (`0812...` -> `62812...`).
+6. **Keamanan Auth & Kriptografi (`security-auth.test.ts`):**
+   - Hashing & verifikasi password PBKDF2-SHA256 (`pbkdf2_sha256$100000$<salt>$<hash>`), salt acak per user, serta penolakan format hash rusak/password salah.
+   - Generator OTP 6 digit (`generateOtpCode`) seragam dan selalu berformat `/^\d{6}$/`.
+   - Generator PKCE (`generateCodeVerifier`, `computeCodeChallengeS256`) sesuai RFC 7636.
+   - Validasi `safeRedirectPath`: menerima path relatif aman (`/dashboard...`), menolak `//evil.com`, URL eksternal, dan karakter kontrol.
 
 ### B. Integration Tests (`tests/integration/` — Cloudflare Workers + D1 + R2)
 Setiap file tes menggunakan database D1 & R2 terisolasi (via Miniflare / `@cloudflare/vitest-pool-workers`) dan menjalankan migrasi Drizzle sebelum tes dimulai.
 
 1. **Auth & Session (`auth.test.ts`):**
-   - Request OTP -> verifikasi OTP benar -> mendapat cookie `HttpOnly` -> `GET /api/auth/me` sukses (`200`).
-   - OTP salah > 5 kali -> ditolak (`429`/`400`).
-   - OTP kadaluarsa -> ditolak.
+   - Tahap Pre-Signup OTP (`POST /api/auth/register`): mengembalikan `200`, mengirim tepat **1 email OTP 6 digit**, menyimpan data sementara di `pending_registrations`, **belum** membuat baris di `users`, dan login sebelum verifikasi ditolak (`401`).
+   - Verifikasi OTP (`POST /api/auth/register/verify`): OTP salah menambah `attempts` dan mengembalikan `400`; salah > 5 kali ditolak `429`; OTP kadaluarsa ditolak `400`.
+   - Verifikasi OTP benar (`POST /api/auth/register/verify`): memindahkan user ke `users`, menghapus `pending_registrations`, mengembalikan `201`, set cookie `HttpOnly; Secure; SameSite=Lax`, dan `GET /api/auth/me` sukses (`200`).
+   - Registrasi email duplikat (sudah di `users`) -> ditolak (`409`).
+   - Login password benar (`POST /api/auth/login`) -> sukses (`200`, **0 email baru terkirim**); email tidak terdaftar atau password salah -> `401` generik (anti-user-enumeration).
+   - Verifikasi Turnstile gagal pada `register`, `login`, dan `forgot-password` -> ditolak (`403`).
+   - Lupa Password (`forgot-password`) -> `200 OK` generik untuk email tak terdaftar (0 email) & kirim link reset untuk user terdaftar; Reset Password (`reset-password`) -> update password, konsumsi token atomik, dan **revoke seluruh session lama** user.
+   - Google OAuth (`GET /api/auth/google` & `/api/auth/google/callback`): `0` email terkirim, state mismatch (`400`), user baru (`auth_provider = 'google'`), dan account linking aman ketika `email_verified === true` tanpa menimpa `role` atau `password_hash`.
+   - Anti-privilege escalation: injeksi `role: "admin"` saat register diabaikan (`role` tetap `'client'`).
    - Logout -> cookie lama tidak bisa dipakai lagi (`401`).
 2. **Anti-IDOR & Otorisasi (`authorization-idor.test.ts`):**
    - User A membuat undangan `invA`.
@@ -71,12 +82,13 @@ Setiap file tes menggunakan database D1 & R2 terisolasi (via Miniflare / `@cloud
    - Undangan `published` dengan `expires_at` di masa lalu -> berubah menjadi `expired`.
    - Undangan `expired` melewati *grace period* 30 hari -> berubah menjadi `archived` dan file terkait di R2 terhapus.
    - Draft yang tidak dibayar > 30 hari -> aset R2 dibersihkan.
+   - Baris `pending_registrations` dan `password_reset_tokens` yang melewati `expires_at` -> terhapus bersih dari D1.
 
 ### C. End-to-End Tests (`tests/e2e/` — Playwright)
 Menjalankan server lokal (`wrangler dev` / Astro dev dengan `PAYMENT_PROVIDER=mock`, `EMAIL_PROVIDER=mock`, dan Turnstile test key):
 1. **Happy Path Lengkap (`full-journey.spec.ts`):**
    - Pengunjung membuka Showcase (`/`) -> klik Live Demo `the-wedding-times` -> klik "Gunakan Template".
-   - Login dengan Email OTP (membaca OTP dari mock email store/endpoint dev).
+   - Daftar menggunakan Email + Password di `/login` -> baca kode OTP 6 digit dari `/api/auth/mock-outbox` -> verifikasi OTP -> masuk ke `/dashboard`.
    - Mengisi Editor Undangan (nama mempelai, acara, upload 1 gambar, cek Live Preview berubah).
    - Klik "Aktifkan Paket 6 Bulan" -> simulasi pembayaran sukses via `MockPaymentAdapter` -> status berubah menjadi `Published`.
    - Buka halaman undangan publik `/u/[slug]?to=Budi+Santoso` -> memastikan teks "Budi Santoso" tampil -> isi form RSVP & ucapan -> kembali ke Dashboard Klien dan verifikasi RSVP muncul di tabel.

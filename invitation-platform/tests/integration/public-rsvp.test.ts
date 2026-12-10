@@ -4,16 +4,15 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  authOtps,
   createDb,
   guests,
   invitations,
+  passwordResetTokens,
+  pendingRegistrations,
   rsvps,
   sessions,
   users,
 } from "@/db/client";
-import { POST as requestOtpPost } from "@/pages/api/auth/request-otp";
-import { POST as verifyOtpPost } from "@/pages/api/auth/verify-otp";
 import { POST as createInvitationPost } from "@/pages/api/dashboard/invitations/index";
 import {
   GET as listGuestsGet,
@@ -25,11 +24,8 @@ import { PATCH as moderateRsvpPatch } from "@/pages/api/dashboard/invitations/[i
 import { POST as publicRsvpPost } from "@/pages/api/public/invitations/[slug]/rsvp";
 import { GET as publicRsvpsGet } from "@/pages/api/public/invitations/[slug]/rsvps";
 import PublicInvitationPage from "@/pages/u/[slug].astro";
-import { SESSION_COOKIE_NAME } from "@/services/auth/cookies";
-import {
-  clearMockEmailOutbox,
-  getLatestMockEmailFor,
-} from "@/services/email/mock.provider";
+import { clearMockEmailOutbox } from "@/services/email/mock.provider";
+import { registerAndVerifyTestUser } from "./helpers/auth";
 
 function createTestContext(
   request: Request,
@@ -52,33 +48,11 @@ function createTestContext(
 }
 
 async function loginOwner(email = "rsvp-owner@example.com"): Promise<string> {
-  await requestOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/request-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, turnstileToken: "valid-mock-token" }),
-      }),
-    ),
-  );
-  const code = getLatestMockEmailFor(email)?.text?.match(/\b(\d{6})\b/)?.[1];
-  if (!code) throw new Error("OTP not found");
-
-  const res = await verifyOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code, name: "RSVP Owner" }),
-      }),
-    ),
-  );
-  const cookiePair =
-    (res.headers.get("Set-Cookie") ?? "").split(";")[0]?.trim() ?? "";
-  if (!cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`)) {
-    throw new Error("Missing session cookie");
-  }
-  return cookiePair;
+  const { cookie } = await registerAndVerifyTestUser({
+    email,
+    name: "RSVP Owner",
+  });
+  return cookie;
 }
 
 describe("Public RSVP, Anti-XSS, Turnstile, Guest WhatsApp & Moderation Integration", () => {
@@ -93,7 +67,8 @@ describe("Public RSVP, Anti-XSS, Turnstile, Guest WhatsApp & Moderation Integrat
     await db.delete(guests);
     await db.delete(invitations);
     await db.delete(sessions);
-    await db.delete(authOtps);
+    await db.delete(passwordResetTokens);
+    await db.delete(pendingRegistrations);
     await db.delete(users);
 
     cookie = await loginOwner();

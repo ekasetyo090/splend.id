@@ -6,7 +6,11 @@ export const users = sqliteTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   role: text("role", { enum: ["client", "admin"] }).notNull().default("client"),
-  authProvider: text("auth_provider", { enum: ["email_otp", "google"] }).notNull(),
+  authProvider: text("auth_provider", {
+    enum: ["email_password", "google"],
+  }).notNull(),
+  passwordHash: text("password_hash"),
+  googleSub: text("google_sub").unique(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
@@ -21,14 +25,33 @@ export const sessions = sqliteTable("sessions", {
   createdAt: text("created_at").notNull(),
 });
 
-export const authOtps = sqliteTable("auth_otps", {
+export const passwordResetTokens = sqliteTable(
+  "password_reset_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: text("expires_at").notNull(),
+    consumedAt: text("consumed_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_password_reset_tokens_user_id").on(table.userId),
+  ],
+);
+
+export const pendingRegistrations = sqliteTable("pending_registrations", {
   id: text("id").primaryKey(),
-  email: text("email").notNull(),
-  codeHash: text("code_hash").notNull(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  otpCodeHash: text("otp_code_hash").notNull(),
   attempts: integer("attempts").notNull().default(0),
   expiresAt: text("expires_at").notNull(),
-  consumedAt: text("consumed_at"),
   createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 });
 
 export const templates = sqliteTable("templates", {

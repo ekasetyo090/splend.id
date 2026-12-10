@@ -41,3 +41,17 @@ export function jsonError(
     },
   );
 }
+
+export async function parseJsonBody(
+  request: Request,
+): Promise<{ ok: true; data: unknown } | { ok: false; response: Response }> {
+  try {
+    const data = await request.json();
+    return { ok: true, data };
+  } catch {
+    return {
+      ok: false,
+      response: jsonError("INVALID_JSON", "Format body JSON tidak valid.", 400),
+    };
+  }
+}

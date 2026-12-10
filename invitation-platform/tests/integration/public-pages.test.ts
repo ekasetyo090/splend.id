@@ -67,7 +67,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       email: "owner@example.com",
       name: "Owner Test",
       role: "client",
-      authProvider: "email_otp",
+      authProvider: "email_password",
       createdAt: now,
       updatedAt: now,
     });

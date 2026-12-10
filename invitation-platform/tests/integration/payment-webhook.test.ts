@@ -5,20 +5,18 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addMonthsUtc } from "@/core/pricing/lifecycle";
 import {
-  authOtps,
   createDb,
   invitations,
   orders,
+  passwordResetTokens,
+  pendingRegistrations,
   sessions,
   users,
 } from "@/db/client";
-import { POST as requestOtpPost } from "@/pages/api/auth/request-otp";
-import { POST as verifyOtpPost } from "@/pages/api/auth/verify-otp";
 import { POST as createInvitationPost } from "@/pages/api/dashboard/invitations/index";
 import { POST as checkoutPost } from "@/pages/api/payments/checkout";
 import { GET as orderStatusGet } from "@/pages/api/payments/orders/[orderCode]";
 import { POST as tripayWebhookPost } from "@/pages/api/payments/webhooks/tripay";
-import { SESSION_COOKIE_NAME } from "@/services/auth/cookies";
 import { createEmailProvider } from "@/services/email/factory";
 import {
   clearMockEmailOutbox,
@@ -28,6 +26,7 @@ import {
 import { MOCK_VALID_WEBHOOK_SIGNATURE } from "@/services/payment/mock.adapter";
 import { processPaymentWebhook } from "@/services/payment/payment.service";
 import { TripayAdapter } from "@/services/payment/tripay.adapter";
+import { registerAndVerifyTestUser } from "./helpers/auth";
 
 function createTestContext(
   request: Request,
@@ -50,45 +49,8 @@ function createTestContext(
 }
 
 async function loginTestUser(email: string, name: string): Promise<string> {
-  await requestOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/request-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          turnstileToken: "valid-mock-token",
-        }),
-      }),
-    ),
-  );
-
-  const emailRecord = getLatestMockEmailFor(email.toLowerCase());
-  const match = emailRecord?.text?.match(/\b(\d{6})\b/);
-  if (!match?.[1]) {
-    throw new Error(`OTP not found for ${email}`);
-  }
-
-  const verifyRes = await verifyOtpPost(
-    createTestContext(
-      new Request("https://test.example.com/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          code: match[1],
-          name,
-        }),
-      }),
-    ),
-  );
-
-  const setCookie = verifyRes.headers.get("Set-Cookie") ?? "";
-  const cookiePair = setCookie.split(";")[0]?.trim() ?? "";
-  if (!cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`)) {
-    throw new Error(`Missing session cookie for ${email}`);
-  }
-  return cookiePair;
+  const { cookie } = await registerAndVerifyTestUser({ email, name });
+  return cookie;
 }
 
 async function createDraftInvitation(
@@ -158,7 +120,8 @@ describe("Payment Checkout & Tripay Webhook Integration", () => {
     await db.delete(orders);
     await db.delete(invitations);
     await db.delete(sessions);
-    await db.delete(authOtps);
+    await db.delete(passwordResetTokens);
+    await db.delete(pendingRegistrations);
     await db.delete(users);
   });
 

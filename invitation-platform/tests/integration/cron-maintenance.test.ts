@@ -6,12 +6,13 @@ import {
   runDailyMaintenance,
 } from "@/cron/daily-maintenance";
 import {
-  authOtps,
   createDb,
   guests,
   invitations,
   mediaAssets,
   orders,
+  passwordResetTokens,
+  pendingRegistrations,
   rsvps,
   sessions,
   users,
@@ -74,7 +75,8 @@ describe("Cron Daily Maintenance Integration (D1 + R2)", () => {
     await db.delete(orders);
     await db.delete(invitations);
     await db.delete(sessions);
-    await db.delete(authOtps);
+    await db.delete(passwordResetTokens);
+    await db.delete(pendingRegistrations);
     await db.delete(users);
 
     await db.insert(users).values({
@@ -82,7 +84,7 @@ describe("Cron Daily Maintenance Integration (D1 + R2)", () => {
       email: "cron-owner@example.com",
       name: "Cron Owner",
       role: "client",
-      authProvider: "email_otp",
+      authProvider: "email_password",
       createdAt: daysAgoIso(60),
       updatedAt: daysAgoIso(60),
     });
@@ -415,5 +417,68 @@ describe("Cron Daily Maintenance Integration (D1 + R2)", () => {
       .where(eq(invitations.id, recentDraftId));
     expect(rowPendOrder?.status).toBe("draft");
     expect(rowRecent?.status).toBe("draft");
+  });
+
+  it("cleans up expired pending_registrations and expired password_reset_tokens while keeping active rows", async () => {
+    const db = createDb(env.DB);
+
+    await db.insert(pendingRegistrations).values([
+      {
+        id: "pending-expired-1",
+        email: "expired-pending@example.com",
+        name: "Expired Pending",
+        passwordHash: "pbkdf2_sha256$100000$00$00",
+        otpCodeHash: "hash-exp",
+        attempts: 0,
+        expiresAt: new Date(FIXED_NOW.getTime() - 60_000).toISOString(),
+        createdAt: daysAgoIso(1),
+        updatedAt: daysAgoIso(1),
+      },
+      {
+        id: "pending-active-1",
+        email: "active-pending@example.com",
+        name: "Active Pending",
+        passwordHash: "pbkdf2_sha256$100000$00$00",
+        otpCodeHash: "hash-act",
+        attempts: 0,
+        expiresAt: new Date(FIXED_NOW.getTime() + 5 * 60_000).toISOString(),
+        createdAt: FIXED_NOW.toISOString(),
+        updatedAt: FIXED_NOW.toISOString(),
+      },
+    ]);
+
+    await db.insert(passwordResetTokens).values([
+      {
+        id: "reset-expired-1",
+        userId: USER_ID,
+        tokenHash: "reset-hash-exp",
+        expiresAt: new Date(FIXED_NOW.getTime() - 60_000).toISOString(),
+        consumedAt: null,
+        createdAt: daysAgoIso(1),
+      },
+      {
+        id: "reset-active-1",
+        userId: USER_ID,
+        tokenHash: "reset-hash-act",
+        expiresAt: new Date(FIXED_NOW.getTime() + 10 * 60_000).toISOString(),
+        consumedAt: null,
+        createdAt: FIXED_NOW.toISOString(),
+      },
+    ]);
+
+    const report = await runDailyMaintenance({
+      db,
+      bucket: env.MEDIA_BUCKET,
+      now: FIXED_NOW,
+    });
+
+    expect(report.cleanedPendingRegistrationsCount).toBe(1);
+    expect(report.cleanedPasswordResetTokensCount).toBe(1);
+
+    const remainingPending = await db.select().from(pendingRegistrations);
+    expect(remainingPending.map((r) => r.id)).toEqual(["pending-active-1"]);
+
+    const remainingResetTokens = await db.select().from(passwordResetTokens);
+    expect(remainingResetTokens.map((r) => r.id)).toEqual(["reset-active-1"]);
   });
 });
