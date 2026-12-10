@@ -12,7 +12,9 @@ import {
   resolveThemeConfig,
   sanitizeExternalHttpsUrl,
 } from "../shared/helpers";
+import CreditBrandingFooter from "../shared/CreditBrandingFooter.astro";
 import GiftCardsList from "../shared/GiftCardsList.astro";
+import GiftQrisBox from "../shared/GiftQrisBox.astro";
 import LightboxToast from "../shared/LightboxToast.astro";
 import MusicPlayer from "../shared/MusicPlayer.astro";
 import PreviewBanner from "../shared/PreviewBanner.astro";
@@ -28,6 +30,9 @@ const {
   guestName,
   isPreview = false,
   isDraft = false,
+  embedMode = false,
+  openContent = false,
+  focusSection,
   slug,
   wishes = [],
   turnstileSiteKey = "",
@@ -71,10 +76,10 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
     />
   </head>
   <body>
-    <PreviewBanner isPreview={isPreview} isDraft={isDraft} />
+    <PreviewBanner isPreview={isPreview} isDraft={isDraft} embedMode={embedMode} />
 
     <!-- COVER / IG STORY LOCKSCREEN -->
-    <div id="cover-overlay" class="cover-overlay">
+    <div id="cover-overlay" class={openContent ? "cover-overlay hidden" : "cover-overlay"}>
       <div
         class="cover-bg"
         id="cover-bg"
@@ -120,7 +125,12 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
     </div>
 
     <!-- MAIN APP CONTAINER -->
-    <div id="main-app" class="app-shell hidden">
+    <div
+      id="main-app"
+      class={openContent ? "app-shell" : "app-shell hidden"}
+      data-embed-mode={embedMode ? "true" : undefined}
+      data-focus-section={focusSection}
+    >
       <header class="ig-topbar">
         <div class="ig-brand">
           <span class="ig-logo-text">Instawedding</span>
@@ -265,7 +275,7 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
                 <span class="couple-role">The Bride</span>
                 <h3 id="bride-name">{data.couple.bride.fullName}</h3>
                 <p class="couple-parents" id="bride-parents">{data.couple.bride.parentsInfo}</p>
-                <SocialLinks instagram={data.couple.bride.instagram} id="bride-sosmed" iconSize={14} />
+                <SocialLinks person={data.couple.bride} id="bride-sosmed" />
               </div>
             </div>
 
@@ -279,7 +289,7 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
                 <span class="couple-role">The Groom</span>
                 <h3 id="groom-name">{data.couple.groom.fullName}</h3>
                 <p class="couple-parents" id="groom-parents">{data.couple.groom.parentsInfo}</p>
-                <SocialLinks instagram={data.couple.groom.instagram} id="groom-sosmed" iconSize={14} />
+                <SocialLinks person={data.couple.groom} id="groom-sosmed" />
               </div>
             </div>
           </div>
@@ -457,6 +467,12 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
               </div>
               <p class="gift-intro">Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika ingin memberikan tanda kasih, dapat melalui:</p>
               <GiftCardsList templateId={templateId} accounts={data.gifts.accounts} />
+              <GiftQrisBox
+                templateId={templateId}
+                qrisImageUrl={data.gifts.qrisImageUrl}
+                qrisCaption={data.gifts.qrisCaption}
+                recipientFallback={pairName}
+              />
               {data.gifts.shippingAddress && (
                 <div class="gift-address" id="gift-address">
                   <strong>Kirim Kado Fisik:</strong><br />
@@ -469,13 +485,10 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
         }
       </main>
 
-      <footer class="ig-footer" id="credit-branding">
-        <div class="credit-box">
-          <p class="credit-tagline">Thank You For Following Our Story</p>
-          <p class="credit-desc" style="font-style: italic; margin-bottom: 6px;">Based on a True Love Story • {pairName}</p>
-          <h2 class="credit-brand">Instawedding</h2>
-        </div>
-      </footer>
+      <CreditBrandingFooter
+        tagline="Thank You For Following Our Story"
+        footerClass="ig-footer"
+      />
 
       <nav class="ig-bottom-nav" aria-label="Bottom Navigation">
         <a href="#hero-post" class="nav-item active" aria-label="Home">

@@ -1,0 +1,55 @@
+---
+export interface Props {
+  tagline: string;
+  footerClass?: string;
+  variant?: "standard" | "full-foto";
+}
+
+const {
+  tagline,
+  footerClass = "scrapbook-footer",
+  variant = "standard",
+} = Astro.props;
+---
+
+{
+  variant === "full-foto" ? (
+    <div class="brand-promo-wrap" id="credit-branding">
+      <div class="brand-promo-footer">
+        <p class="brand-promo-tagline">{tagline}</p>
+        <p class="brand-promo-crafted">Crafted with ❤️ by</p>
+        <p class="brand-promo-name">splend.id</p>
+        <p class="brand-promo-sub">
+          Digital Wedding Invitation &amp; Storyteller
+        </p>
+        <a
+          href="https://splend.id"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="brand-promo-btn credit-btn"
+        >
+          Buat Undangan Digital Anda &rarr;
+        </a>
+      </div>
+    </div>
+  ) : (
+    <footer class={footerClass} id="credit-branding">
+      <div class="credit-box">
+        <p class="credit-tagline">{tagline}</p>
+        <p class="credit-desc" style="font-style: italic; margin-bottom: 6px;">
+          Crafted with ❤️ by
+        </p>
+        <h2 class="credit-brand">splend.id</h2>
+        <p class="credit-desc">Digital Wedding Invitation &amp; Storyteller</p>
+        <a
+          href="https://splend.id"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="credit-btn"
+        >
+          Buat Undangan Digital Anda &rarr;
+        </a>
+      </div>
+    </footer>
+  )
+}

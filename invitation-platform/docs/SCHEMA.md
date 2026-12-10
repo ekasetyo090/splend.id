@@ -175,7 +175,11 @@ export const PersonSchema = z.object({
   fullName: z.string().min(1).max(120),
   nickName: z.string().min(1).max(40),
   parentsInfo: z.string().max(200).default(""),
-  instagram: z.string().max(60).optional(),
+  instagram: z.string().max(120).optional(),
+  threads: z.string().max(120).optional(),
+  twitter: z.string().max(120).optional(),
+  tiktok: z.string().max(120).optional(),
+  facebook: z.string().max(120).optional(),
   photoUrl: httpsUrl.optional(),
 });
 
@@ -202,12 +206,22 @@ export const GiftAccountSchema = z.object({
   accountHolder: z.string().min(1).max(100),
 });
 
+export const NavThumbsSchema = z.object({
+  saveDate: httpsUrl.optional(),
+  couple: httpsUrl.optional(),
+  story: httpsUrl.optional(),
+  events: httpsUrl.optional(),
+  gallery: httpsUrl.optional(),
+  rsvp: httpsUrl.optional(),
+});
+
 export const InvitationDataSchema = z.object({
   meta: z.object({
     title: z.string().min(1).max(120),       // Untuk <title> & OpenGraph WA
     openingQuote: z.string().max(400).default(""),
     coverImageUrl: httpsUrl.optional(),
     musicUrl: httpsUrl.optional(),
+    navThumbs: NavThumbsSchema.optional(),   // Background kustom 6 ikon navigasi/chapter
   }),
   couple: z.object({
     groom: PersonSchema,
@@ -220,6 +234,8 @@ export const InvitationDataSchema = z.object({
     enabled: z.boolean().default(true),
     accounts: z.array(GiftAccountSchema).max(5).default([]),
     shippingAddress: z.string().max(300).optional(),
+    qrisImageUrl: httpsUrl.optional(),       // URL gambar QRIS (https://)
+    qrisCaption: z.string().max(120).optional(), // Nama merchant/pemilik QRIS
   }),
   settings: z.object({
     themePreset: z.enum([
@@ -245,8 +261,11 @@ export const InvitationDataSchema = z.object({
   }),
 });
 
+export type NavThumbsData = z.infer<typeof NavThumbsSchema>;
 export type InvitationData = z.infer<typeof InvitationDataSchema>;
 ```
+
+- `meta.navThumbs` (opsional): Pengaturan gambar background kustom (URL `https://`) untuk 6 ikon navigasi/chapter (`saveDate`, `couple`, `story`, `events`, `gallery`, `rsvp`) yang diprioritaskan pada `resolveTemplateMedia()` sebelum jatuh ke fallback otomatis.
 
 ---
 

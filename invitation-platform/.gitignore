@@ -6,6 +6,7 @@ dist/
 
 # Local secrets & environment files
 .dev.vars
+.dev.vars.e2e-backup
 .env
 .env.*
 !.dev.vars.example

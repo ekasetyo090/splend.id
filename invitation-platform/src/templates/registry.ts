@@ -228,16 +228,16 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
   },
   "full-foto": {
     id: "full-foto",
-    name: "Full Foto",
-    category: "minimalist",
+    name: "The Lookbook",
+    category: "editorial",
     description:
-      "Layout foto layar penuh yang dramatis dan modern untuk menonjolkan potret prewedding.",
+      "Gaya editorial majalah foto prewedding modern dengan bingkai potret elegan, tipografi kontemporer, dan dukungan 12 tema warna.",
     thumbnailUrl: "/templates/full-foto/thumbnail.png",
     sortOrder: 4,
     defaultTheme: "classic",
     defaultMode: "light",
     dummyData: createBaseDummyData({
-      title: "The Wedding of Hana & Fajar",
+      title: "The Lookbook | Hana & Fajar",
       openingQuote:
         "Dan segala sesuatu Kami ciptakan berpasang-pasangan supaya kamu mengingat kebesaran Allah. (QS. Adz-Dzariyat: 49)",
       groomFullName: "Fajar Pratama Putra",

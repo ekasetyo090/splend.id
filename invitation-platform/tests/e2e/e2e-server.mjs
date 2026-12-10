@@ -1,37 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { restoreE2eDevVars, setupE2eDevVars } from "./dev-vars-guard.mjs";
 
 const rootDir = path.resolve(import.meta.dirname, "../..");
-const devVarsPath = path.join(rootDir, ".dev.vars");
+const e2ePort = process.env.E2E_PORT || "4322";
 const wranglerBin = path.join(rootDir, "node_modules/wrangler/bin/wrangler.js");
 const astroBin = path.join(rootDir, "node_modules/astro/bin/astro.mjs");
-
-const E2E_DEV_VARS = [
-  "# E2E_TEMP_DEV_VARS",
-  'APP_BASE_URL="http://localhost:4321"',
-  'SESSION_SECRET="test-session-secret-minimum-32-chars"',
-  'EMAIL_PROVIDER="mock"',
-  'EMAIL_FROM="splend.id <no-reply@splend.id>"',
-  'PUBLIC_TURNSTILE_SITE_KEY="mock"',
-  'TURNSTILE_SECRET_KEY="mock"',
-  'PAYMENT_PROVIDER="mock"',
-  "",
-].join("\n");
-
-let createdTempDevVars = false;
-
-function cleanupTempDevVars() {
-  if (createdTempDevVars && existsSync(devVarsPath)) {
-    try {
-      unlinkSync(devVarsPath);
-    } catch {
-      // Ignore cleanup errors on exit
-    }
-    createdTempDevVars = false;
-  }
-}
 
 function runSyncOrThrow(args, label) {
   const result = spawnSync(process.execPath, args, {
@@ -47,31 +22,50 @@ function runSyncOrThrow(args, label) {
   }
 }
 
-if (!existsSync(devVarsPath)) {
-  writeFileSync(devVarsPath, E2E_DEV_VARS, "utf8");
-  createdTempDevVars = true;
+setupE2eDevVars(rootDir, e2ePort);
+
+let server;
+function cleanupAndRestore() {
+  restoreE2eDevVars(rootDir);
 }
 
-runSyncOrThrow(
-  [wranglerBin, "d1", "migrations", "apply", "DB", "--local", "-y"],
-  "D1 local migrations",
-);
-runSyncOrThrow(
-  [
-    wranglerBin,
-    "d1",
-    "execute",
-    "DB",
-    "--local",
-    "--file=./src/db/seed.sql",
-    "-y",
-  ],
-  "D1 local seed",
-);
+process.on("exit", cleanupAndRestore);
 
-const server = spawn(
+function shutdown(signal) {
+  if (server && !server.killed) {
+    server.kill(signal);
+  }
+  cleanupAndRestore();
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+try {
+  runSyncOrThrow(
+    [wranglerBin, "d1", "migrations", "apply", "DB", "--local", "-y"],
+    "D1 local migrations",
+  );
+  runSyncOrThrow(
+    [
+      wranglerBin,
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--file=./src/db/seed.sql",
+      "-y",
+    ],
+    "D1 local seed",
+  );
+} catch (err) {
+  cleanupAndRestore();
+  throw err;
+}
+
+server = spawn(
   process.execPath,
-  [astroBin, "dev", "--port", "4321", "--host", "localhost"],
+  [astroBin, "dev", "--port", e2ePort, "--host", "localhost", "--ignore-lock"],
   {
     cwd: rootDir,
     stdio: "inherit",
@@ -82,18 +76,7 @@ const server = spawn(
   },
 );
 
-function shutdown(signal) {
-  if (!server.killed) {
-    server.kill(signal);
-  }
-  cleanupTempDevVars();
-}
-
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("exit", cleanupTempDevVars);
-
 server.on("exit", (code) => {
-  cleanupTempDevVars();
+  cleanupAndRestore();
   process.exit(code ?? 0);
 });

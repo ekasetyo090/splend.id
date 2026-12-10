@@ -1,0 +1,83 @@
+---
+import type { TemplateId } from "../registry";
+import { getBankLogoUrl, sanitizeDisplayUrl } from "./helpers";
+
+export interface Props {
+  templateId: TemplateId;
+  qrisImageUrl?: string;
+  qrisCaption?: string;
+  recipientFallback: string;
+  boxClass?: string;
+}
+
+const {
+  templateId,
+  qrisImageUrl,
+  qrisCaption,
+  recipientFallback,
+  boxClass = "gift-qris",
+} = Astro.props;
+
+const safeQrisUrl = sanitizeDisplayUrl(qrisImageUrl);
+const qrisLogoUrl = getBankLogoUrl(templateId, "QRIS");
+const displayCaption = (qrisCaption ?? "").trim() || recipientFallback;
+const slugSafeName = displayCaption
+  .replace(/[^a-zA-Z0-9_-]+/g, "-")
+  .replace(/^-+|-+$/g, "");
+const downloadFileName = `QRIS-${slugSafeName || "Undangan"}.webp`;
+---
+
+{
+  safeQrisUrl && (
+    <div class={boxClass} id="gift-qris">
+      <div class="gift-qris-card">
+        {qrisLogoUrl && (
+          <div class="gift-qris-logo-wrap">
+            <img
+              src={qrisLogoUrl}
+              alt="QRIS"
+              class="gift-qris-logo"
+              loading="lazy"
+            />
+          </div>
+        )}
+        <div class="gift-qris-frame">
+          <img
+            src={safeQrisUrl}
+            alt={`QRIS ${displayCaption}`}
+            class="gift-qris-img"
+            data-qris-lightbox="true"
+            data-title={`QRIS • ${displayCaption}`}
+            data-caption="Scan dengan aplikasi bank atau e-wallet Anda"
+            loading="lazy"
+          />
+        </div>
+        <p class="gift-qris-caption">a.n. {displayCaption}</p>
+        <a
+          href={safeQrisUrl}
+          download={downloadFileName}
+          class="gift-qris-download"
+          data-qris-download="true"
+          data-qris-filename={downloadFileName}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Unduh QRIS</span>
+        </a>
+      </div>
+    </div>
+  )
+}

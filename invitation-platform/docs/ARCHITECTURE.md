@@ -14,8 +14,9 @@ Platform ini adalah SaaS **Undangan Digital End-to-End** yang mengotomatisasi sh
    - Setiap undangan adalah baris data di **Cloudflare D1** (`data_json`) yang di-render secara SSR oleh komponen template sesuai `template_id` di rute `/u/[slug]`.
    - "Publish" berarti mengubah status undangan menjadi `published` (instan, 0 kuota build).
 2. **Template HTML/CSS/JS Murni First-Class:**
-   - Template undangan berasal dari HTML/CSS/JS murni yang dibungkus sebagai komponen `.astro` tanpa membebani halaman publik dengan bundle React.
+   - Template undangan berasal dari HTML/CSS/JS murni yang dibungkus sebagai komponen `.astro` tanpa membebani halaman publik dengan bundle React, termasuk komponen footer branding resmi `splend.id` (`CreditBrandingFooter.astro`).
    - Semua template memakai **1 kontrak data standar** (`InvitationData` di `docs/SCHEMA.md`) sehingga klien dapat berganti template tanpa mengetik ulang data.
+   - Endpoint pratinjau terautentikasi (`/dashboard/invitations/[id]/preview`) mendukung mode `embedMode` (menyembunyikan pill badge sudut kiri atas di dalam iframe editor sambil mempertahankan watermark draft), `openContent` (membuka layar Cover otomatis saat mengedit section isi undangan), dan `focusSection` (auto-scroll ke section aktif). Editor undangan (`InvitationEditor.tsx`) melakukan *debounced auto-save*, *auto-save* sebelum checkout/preview penuh, serta menahan pembaruan *srcDoc* dengan indikator validasi saat input belum valid.
 3. **Payment Gateway via Adapter Pattern:**
    - Integrasi pembayaran wajib melalui antarmuka `PaymentGatewayAdapter`. Implementasi awal: `TripayAdapter` (produksi/sandbox) dan `MockPaymentAdapter` (testing/lokal).
 4. **Safety & Test-First:**

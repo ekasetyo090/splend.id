@@ -91,8 +91,31 @@
       tryPlayMusic();
       window.setTimeout(() => {
         coverOverlay.classList.add("hidden");
-      }, 500);
+      }, 600);
     });
+  }
+
+  // Adaptive portrait framing for The Lookbook cover photo (contain wide landscape photos)
+  const coverPhotoFull = document.getElementById("cover-photo-full");
+  if (coverPhotoFull instanceof HTMLImageElement) {
+    const syncCoverPhotoFit = () => {
+      const frameMedia = coverPhotoFull.closest(".cover-frame-media");
+      if (!frameMedia) return;
+      if (
+        coverPhotoFull.naturalWidth > 0 &&
+        coverPhotoFull.naturalHeight > 0 &&
+        coverPhotoFull.naturalWidth / coverPhotoFull.naturalHeight > 1.45
+      ) {
+        frameMedia.classList.add("is-wide-photo");
+      } else {
+        frameMedia.classList.remove("is-wide-photo");
+      }
+    };
+    if (coverPhotoFull.complete) {
+      syncCoverPhotoFit();
+    } else {
+      coverPhotoFull.addEventListener("load", syncCoverPhotoFit, { once: true });
+    }
   }
 
   // Cover story slider
@@ -220,6 +243,32 @@
     });
   });
 
+  // Download QRIS image cleanly (blob download with new-tab fallback)
+  document.querySelectorAll("[data-qris-download]").forEach((link) => {
+    link.addEventListener("click", async (e) => {
+      const href = link.getAttribute("href") || "";
+      if (!href) return;
+      e.preventDefault();
+      const fileName =
+        link.getAttribute("data-qris-filename") || "QRIS-Undangan.webp";
+      try {
+        const res = await fetch(href);
+        if (!res.ok) throw new Error("Failed");
+        const blob = await res.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(blobUrl);
+      } catch {
+        window.open(href, "_blank", "noopener,noreferrer");
+      }
+    });
+  });
+
   // Share buttons
   document.querySelectorAll("[data-share-invitation]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -288,6 +337,9 @@
     );
     const storyImages = Array.from(
       document.querySelectorAll("#story-carousel .story-slide img"),
+    );
+    const qrisImages = Array.from(
+      document.querySelectorAll("[data-qris-lightbox]"),
     );
 
     let currentList = [];
@@ -405,6 +457,12 @@
         openLightbox(storyImages, idx, "story"),
       );
     });
+    qrisImages.forEach((img, idx) => {
+      if (img instanceof HTMLElement) img.style.cursor = "pointer";
+      img.addEventListener("click", () =>
+        openLightbox(qrisImages, idx, "gallery"),
+      );
+    });
 
     closeButton.addEventListener("click", closeLightbox);
     if (prevButton) {
@@ -455,7 +513,10 @@
     const targets = document.querySelectorAll(
       ".scrapbook-intro, .chapters-bar, .scrapbook-card, .scrapbook-footer",
     );
-    if (!("IntersectionObserver" in window)) {
+    if (
+      mainApp.getAttribute("data-embed-mode") === "true" ||
+      !("IntersectionObserver" in window)
+    ) {
       targets.forEach((el) => el.classList.add("is-visible"));
     } else {
       const observer = new IntersectionObserver(
@@ -474,6 +535,20 @@
         el.classList.add("reveal-on-scroll");
         observer.observe(el);
       });
+    }
+  }
+
+  // Auto-focus requested section when opened directly in content mode
+  if (mainApp && !mainApp.classList.contains("hidden")) {
+    const focusId = mainApp.getAttribute("data-focus-section");
+    if (focusId) {
+      const target = document.getElementById(focusId);
+      if (target) {
+        window.requestAnimationFrame(() => {
+          const top = target.getBoundingClientRect().top + window.scrollY - 64;
+          window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+        });
+      }
     }
   }
 

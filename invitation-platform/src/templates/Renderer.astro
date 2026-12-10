@@ -15,6 +15,9 @@ export interface Props {
   guestName?: string;
   isPreview?: boolean;
   isDraft?: boolean;
+  embedMode?: boolean;
+  openContent?: boolean;
+  focusSection?: string;
   slug: string;
   wishes?: PublicWishItem[];
   turnstileSiteKey?: string;
@@ -26,6 +29,9 @@ const {
   guestName,
   isPreview = false,
   isDraft = false,
+  embedMode = false,
+  openContent = false,
+  focusSection,
   slug,
   wishes = [],
   turnstileSiteKey,
@@ -42,6 +48,9 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       guestName={guestName}
       isPreview={isPreview}
       isDraft={isDraft}
+      embedMode={embedMode}
+      openContent={openContent}
+      focusSection={focusSection}
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
@@ -55,6 +64,9 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       guestName={guestName}
       isPreview={isPreview}
       isDraft={isDraft}
+      embedMode={embedMode}
+      openContent={openContent}
+      focusSection={focusSection}
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
@@ -68,6 +80,9 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       guestName={guestName}
       isPreview={isPreview}
       isDraft={isDraft}
+      embedMode={embedMode}
+      openContent={openContent}
+      focusSection={focusSection}
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
@@ -81,6 +96,9 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       guestName={guestName}
       isPreview={isPreview}
       isDraft={isDraft}
+      embedMode={embedMode}
+      openContent={openContent}
+      focusSection={focusSection}
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
@@ -94,6 +112,9 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       guestName={guestName}
       isPreview={isPreview}
       isDraft={isDraft}
+      embedMode={embedMode}
+      openContent={openContent}
+      focusSection={focusSection}
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
@@ -107,6 +128,9 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       guestName={guestName}
       isPreview={isPreview}
       isDraft={isDraft}
+      embedMode={embedMode}
+      openContent={openContent}
+      focusSection={focusSection}
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}

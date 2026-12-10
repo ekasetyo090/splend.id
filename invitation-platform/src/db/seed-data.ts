@@ -76,10 +76,10 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
   },
   {
     id: "full-foto",
-    name: "Full Foto",
-    category: "minimalist",
+    name: "The Lookbook",
+    category: "editorial",
     description:
-      "Layout foto layar penuh yang dramatis dan modern untuk menonjolkan potret prewedding.",
+      "Gaya editorial majalah foto prewedding modern dengan bingkai potret elegan, tipografi kontemporer, dan dukungan 12 tema warna.",
     thumbnailUrl: "/templates/full-foto/thumbnail.png",
     isActive: 1,
     sortOrder: 4,

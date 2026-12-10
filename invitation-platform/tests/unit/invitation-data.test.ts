@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InvitationDataSchema } from "@/core/schemas/invitation";
+import { buildSocialUrl } from "@/templates/shared/helpers";
 
 function createValidInvitationData() {
   return {
@@ -140,5 +141,141 @@ describe("InvitationDataSchema", () => {
       },
     };
     expect(InvitationDataSchema.safeParse(invalidPreset).success).toBe(false);
+  });
+
+  it("validates optional meta.navThumbs (accepts https://, allows omission, rejects http:// and javascript:)", () => {
+    const withoutNavThumbs = createValidInvitationData();
+    const parsedWithout = InvitationDataSchema.safeParse(withoutNavThumbs);
+    expect(parsedWithout.success).toBe(true);
+    if (parsedWithout.success) {
+      expect(parsedWithout.data.meta.navThumbs).toBeUndefined();
+    }
+
+    const withAllNavThumbs = {
+      ...createValidInvitationData(),
+      meta: {
+        ...createValidInvitationData().meta,
+        navThumbs: {
+          saveDate: "https://cdn.example.com/nav/save-date.webp",
+          couple: "https://cdn.example.com/nav/couple.webp",
+          story: "https://cdn.example.com/nav/story.webp",
+          events: "https://cdn.example.com/nav/events.webp",
+          gallery: "https://cdn.example.com/nav/gallery.webp",
+          rsvp: "https://cdn.example.com/nav/rsvp.webp",
+        },
+      },
+    };
+    const parsedAll = InvitationDataSchema.safeParse(withAllNavThumbs);
+    expect(parsedAll.success).toBe(true);
+    if (parsedAll.success) {
+      expect(parsedAll.data.meta.navThumbs?.saveDate).toBe(
+        "https://cdn.example.com/nav/save-date.webp",
+      );
+      expect(parsedAll.data.meta.navThumbs?.rsvp).toBe(
+        "https://cdn.example.com/nav/rsvp.webp",
+      );
+    }
+
+    const partialNavThumbs = {
+      ...createValidInvitationData(),
+      meta: {
+        ...createValidInvitationData().meta,
+        navThumbs: {
+          couple: "https://cdn.example.com/nav/only-couple.webp",
+        },
+      },
+    };
+    expect(InvitationDataSchema.safeParse(partialNavThumbs).success).toBe(true);
+
+    const jsNavThumb = {
+      ...createValidInvitationData(),
+      meta: {
+        ...createValidInvitationData().meta,
+        navThumbs: {
+          saveDate: "javascript:alert(1)",
+        },
+      },
+    };
+    expect(InvitationDataSchema.safeParse(jsNavThumb).success).toBe(false);
+
+    const httpNavThumb = {
+      ...createValidInvitationData(),
+      meta: {
+        ...createValidInvitationData().meta,
+        navThumbs: {
+          rsvp: "http://insecure.example.com/nav/rsvp.webp",
+        },
+      },
+    };
+    expect(InvitationDataSchema.safeParse(httpNavThumb).success).toBe(false);
+  });
+
+  it("accepts all 5 social media fields in PersonSchema and gifts.qrisImageUrl/qrisCaption", () => {
+    const payload = createValidInvitationData();
+    Object.assign(payload.couple.bride, {
+      instagram: "@siti.official",
+      threads: "@siti.threads",
+      twitter: "@sitix",
+      tiktok: "@sititiktok",
+      facebook: "siti.rahmawati",
+    });
+    Object.assign(payload.gifts, {
+      qrisImageUrl: "https://cdn.example.com/qris/andi-siti.webp",
+      qrisCaption: "Andi & Siti Wedding",
+    });
+
+    const parsed = InvitationDataSchema.safeParse(payload);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.couple.bride.threads).toBe("@siti.threads");
+      expect(parsed.data.couple.bride.twitter).toBe("@sitix");
+      expect(parsed.data.couple.bride.tiktok).toBe("@sititiktok");
+      expect(parsed.data.couple.bride.facebook).toBe("siti.rahmawati");
+      expect(parsed.data.gifts.qrisImageUrl).toBe(
+        "https://cdn.example.com/qris/andi-siti.webp",
+      );
+      expect(parsed.data.gifts.qrisCaption).toBe("Andi & Siti Wedding");
+    }
+
+    const unsafeQris = createValidInvitationData();
+    Object.assign(unsafeQris.gifts, {
+      qrisImageUrl: "http://insecure.example.com/qris.png",
+    });
+    expect(InvitationDataSchema.safeParse(unsafeQris).success).toBe(false);
+
+    const jsQris = createValidInvitationData();
+    Object.assign(jsQris.gifts, {
+      qrisImageUrl: "javascript:alert(1)",
+    });
+    expect(InvitationDataSchema.safeParse(jsQris).success).toBe(false);
+  });
+});
+
+describe("buildSocialUrl", () => {
+  it("builds official https:// URLs from handles and preserves valid https:// URLs", () => {
+    expect(buildSocialUrl("instagram", "@andi")).toBe(
+      "https://instagram.com/andi",
+    );
+    expect(buildSocialUrl("threads", "@andi.threads")).toBe(
+      "https://www.threads.net/@andi.threads",
+    );
+    expect(buildSocialUrl("twitter", "andi_x")).toBe("https://x.com/andi_x");
+    expect(buildSocialUrl("tiktok", "@andi.tt")).toBe(
+      "https://www.tiktok.com/@andi.tt",
+    );
+    expect(buildSocialUrl("facebook", "andi.pratama")).toBe(
+      "https://www.facebook.com/andi.pratama",
+    );
+    expect(
+      buildSocialUrl("threads", "https://www.threads.net/@andi.threads"),
+    ).toBe("https://www.threads.net/@andi.threads");
+  });
+
+  it("rejects javascript:, http:, data:, and protocol-relative URLs", () => {
+    expect(buildSocialUrl("instagram", "javascript:alert(1)")).toBeNull();
+    expect(buildSocialUrl("threads", "http://threads.net/@andi")).toBeNull();
+    expect(buildSocialUrl("twitter", "data:text/html,hi")).toBeNull();
+    expect(buildSocialUrl("tiktok", "//evil.example.com/tiktok")).toBeNull();
+    expect(buildSocialUrl("facebook", "   ")).toBeNull();
   });
 });

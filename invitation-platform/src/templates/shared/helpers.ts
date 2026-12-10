@@ -120,21 +120,53 @@ export function sanitizeExternalHttpsUrl(
   return trimmed.startsWith("https://") ? trimmed : null;
 }
 
-export function buildInstagramUrl(handleOrUrl: string | undefined): string | null {
+export type SocialPlatform =
+  | "instagram"
+  | "threads"
+  | "twitter"
+  | "tiktok"
+  | "facebook";
+
+const SOCIAL_BASE_URLS: Record<SocialPlatform, string> = {
+  instagram: "https://instagram.com/",
+  threads: "https://www.threads.net/@",
+  twitter: "https://x.com/",
+  tiktok: "https://www.tiktok.com/@",
+  facebook: "https://www.facebook.com/",
+};
+
+export function buildSocialUrl(
+  platform: SocialPlatform,
+  handleOrUrl: string | undefined,
+): string | null {
   if (!handleOrUrl) return null;
   const trimmed = handleOrUrl.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("https://")) {
-    return trimmed;
+  if (!trimmed || trimmed.startsWith("//")) return null;
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    if (!trimmed.toLowerCase().startsWith("https://")) {
+      return null;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" || !parsed.hostname) {
+        return null;
+      }
+      return parsed.toString();
+    } catch {
+      return null;
+    }
   }
-  if (/^[a-z]+:/i.test(trimmed)) {
-    return null;
-  }
+
   const handle = trimmed.replace(/^@+/, "").trim();
-  if (!/^[a-zA-Z0-9._]{1,60}$/.test(handle)) {
+  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(handle)) {
     return null;
   }
-  return `https://instagram.com/${handle}`;
+  return `${SOCIAL_BASE_URLS[platform]}${handle}`;
+}
+
+export function buildInstagramUrl(handleOrUrl: string | undefined): string | null {
+  return buildSocialUrl("instagram", handleOrUrl);
 }
 
 export function getDisplayGuestName(guestName?: string): string {
@@ -282,12 +314,20 @@ export function resolveTemplateMedia(
   );
 
   const navThumbs = [
-    galleryImages[0] ?? defaultCover,
-    bridePhoto,
-    storyPhotos[0] ?? `/templates/${templateId}/asset/story-1.webp`,
-    galleryImages[3] ?? `/templates/${templateId}/asset/galeri-4.webp`,
-    galleryImages[4] ?? `/templates/${templateId}/asset/galeri-5.webp`,
-    groomPhoto,
+    sanitizeDisplayUrl(data.meta.navThumbs?.saveDate) ??
+      galleryImages[0] ??
+      defaultCover,
+    sanitizeDisplayUrl(data.meta.navThumbs?.couple) ?? bridePhoto,
+    sanitizeDisplayUrl(data.meta.navThumbs?.story) ??
+      storyPhotos[0] ??
+      `/templates/${templateId}/asset/story-1.webp`,
+    sanitizeDisplayUrl(data.meta.navThumbs?.events) ??
+      galleryImages[3] ??
+      `/templates/${templateId}/asset/galeri-4.webp`,
+    sanitizeDisplayUrl(data.meta.navThumbs?.gallery) ??
+      galleryImages[4] ??
+      `/templates/${templateId}/asset/galeri-5.webp`,
+    sanitizeDisplayUrl(data.meta.navThumbs?.rsvp) ?? groomPhoto,
   ];
 
   const coverSlides = [coverImage, ...storyPhotos.slice(0, 3)].filter(Boolean);

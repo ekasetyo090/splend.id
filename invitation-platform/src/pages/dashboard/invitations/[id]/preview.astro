@@ -27,12 +27,22 @@ if (!row) {
 const dto = toInvitationDto(row);
 let previewTemplateId = dto.templateId;
 let previewData = dto.data;
+let openContent = Astro.url.searchParams.get("openContent") === "1";
+let embedMode = Astro.url.searchParams.get("embed") === "1";
+const rawQuerySection = Astro.url.searchParams.get("section");
+let focusSection: string | undefined =
+  rawQuerySection && /^[a-z0-9-]+$/i.test(rawQuerySection)
+    ? rawQuerySection.slice(0, 40)
+    : undefined;
 
 if (Astro.request.method === "POST") {
   try {
     const body = (await Astro.request.json()) as {
       templateId?: unknown;
       data?: unknown;
+      openContent?: unknown;
+      embedMode?: unknown;
+      focusSection?: unknown;
     };
     if (
       typeof body.templateId === "string" &&
@@ -45,6 +55,18 @@ if (Astro.request.method === "POST") {
       if (parsed.success) {
         previewData = parsed.data;
       }
+    }
+    if (typeof body.openContent === "boolean") {
+      openContent = body.openContent;
+    }
+    if (typeof body.embedMode === "boolean") {
+      embedMode = body.embedMode;
+    }
+    if (
+      typeof body.focusSection === "string" &&
+      /^[a-z0-9-]+$/i.test(body.focusSection)
+    ) {
+      focusSection = body.focusSection.slice(0, 40);
     }
   } catch {
     // Keep saved DB values if POST body is malformed
@@ -61,5 +83,8 @@ const guestName = rawGuest ? rawGuest.slice(0, 100) : "Budi & Keluarga";
   guestName={guestName}
   isPreview={true}
   isDraft={row.status === "draft"}
+  embedMode={embedMode}
+  openContent={openContent}
+  focusSection={focusSection}
   slug={dto.slug}
 />

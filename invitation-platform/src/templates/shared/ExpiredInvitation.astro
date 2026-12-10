@@ -10,8 +10,8 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta property="og:site_name" content="splend.id" />
     <title>Masa Aktif Undangan Berakhir — splend.id</title>
-    <style>
-      body {
+    <style is:inline>
+      body.expired-page {
         margin: 0;
         min-height: 100vh;
         display: grid;
@@ -43,11 +43,11 @@
         color: #92400e;
         margin-bottom: 16px;
       }
-      h1 {
+      .expired-card h1 {
         font-size: 22px;
         margin: 0 0 10px;
       }
-      p {
+      .expired-card p {
         font-size: 14px;
         line-height: 1.6;
         color: #57534e;
@@ -55,7 +55,7 @@
       }
     </style>
   </head>
-  <body>
+  <body class="expired-page">
     <main class="expired-card">
       <span class="expired-badge">Undangan Kadaluarsa</span>
       <h1>Masa Aktif Undangan Telah Berakhir</h1>

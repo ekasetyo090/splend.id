@@ -1,9 +1,23 @@
 /* ==========================================================================
-   MODULAR THEME SYSTEM — LIGHT & DARK MODE
+   MODULAR THEME SYSTEM — THE LOOKBOOK (LIGHT & DARK MODE)
    Atribut: [data-theme="<nama>"][data-mode="light|dark"], [data-color-theme="<nama>"][data-mode="light|dark"] pada <html>
    ========================================================================== */
 
-/* Semantic Mapping Layer (menghubungkan variabel standar ke style.css) */
+/* Fallback & Semantic Mapping Layer (untuk shared components seperti MusicPlayer) */
+:root {
+    --bg-primary: #f6f2ea;
+    --bg-secondary: #eae3d5;
+    --surface: #fcfbf7;
+    --text-primary: #1a1816;
+    --text-secondary: #666058;
+    --accent: #7d2027;
+    --accent-soft: #a68653;
+    --border: #d9d1c3;
+    --btn-bg: #1a1816;
+    --btn-text: #f6f2ea;
+    --on-accent: #ffffff;
+}
+
 :root,
 [data-theme][data-mode] {
     --bg-paper: var(--bg-primary);
@@ -18,8 +32,18 @@
     --accent-gold: var(--accent-soft);
 }
 
-/* 1. CLASSIC (Default Template: The Wedding Times x Vogue) */
-[data-theme="classic"][data-mode="light"], [data-color-theme="classic"][data-mode="light"] {
+/* Contrasting ink on top of --accent fills in light vs dark mode */
+[data-mode="light"] {
+    --on-accent: #ffffff;
+}
+
+[data-mode="dark"] {
+    --on-accent: var(--bg-primary);
+}
+
+/* 1. CLASSIC (Default Template: The Lookbook) */
+[data-theme="classic"][data-mode="light"],
+[data-color-theme="classic"][data-mode="light"] {
     --bg-primary: #f6f2ea;
     --bg-secondary: #eae3d5;
     --surface: #fcfbf7;
@@ -27,11 +51,14 @@
     --text-secondary: #666058;
     --accent: #7d2027;
     --accent-soft: #a68653;
-    --border: #1a1816;
+    --border: #d9d1c3;
     --btn-bg: #1a1816;
     --btn-text: #f6f2ea;
+    --on-accent: #ffffff;
 }
-[data-theme="classic"][data-mode="dark"], [data-color-theme="classic"][data-mode="dark"] {
+
+[data-theme="classic"][data-mode="dark"],
+[data-color-theme="classic"][data-mode="dark"] {
     --bg-primary: #141210;
     --bg-secondary: #1d1a17;
     --surface: #221f1b;
@@ -39,36 +66,8 @@
     --text-secondary: #b5aea4;
     --accent: #b83b44;
     --accent-soft: #c9a66b;
-    --border: #d9d1c3;
+    --border: #3d362e;
     --btn-bg: #f6f2ea;
     --btn-text: #141210;
-}
-
-/* Explicit Component Overrides with Safe Fallbacks */
-.stamp-badge,
-.hero-overlay-badge,
-.cover-issue-badge {
-    background: var(--accent, #7d2027) !important;
-    color: #ffffff !important;
-}
-
-.btn-scrapbook-open,
-.btn-scrapbook-primary {
-    background: var(--btn-bg, #1a1816) !important;
-    color: var(--btn-text, #f6f2ea) !important;
-    border: 1px solid var(--btn-bg, #1a1816) !important;
-}
-
-/* Dresscode Swatch Border follows Theme */
-.dresscode-swatch,
-.swatch-circle {
-    border-color: var(--border) !important;
-}
-
-/* WhatsApp Button follows Theme */
-.gift-wa-wrap a {
-    background: var(--btn-bg, #1a1816) !important;
-    color: var(--btn-text, #f6f2ea) !important;
-    border: 1px solid var(--btn-bg, #1a1816) !important;
-    border-radius: 0 !important;
+    --on-accent: #ffffff;
 }

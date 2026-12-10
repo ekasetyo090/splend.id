@@ -5,6 +5,7 @@ import { createDb, invitations, users } from "@/db/client";
 import { GET as publicPlansGet } from "@/pages/api/public/plans";
 import { GET as publicTemplatesGet } from "@/pages/api/public/templates";
 import DemoPage from "@/pages/demo/[template].astro";
+import PreviewPage from "@/pages/dashboard/invitations/[id]/preview.astro";
 import ShowcasePage from "@/pages/index.astro";
 import PublicInvitationPage from "@/pages/u/[slug].astro";
 import { TEMPLATE_IDS, TEMPLATE_REGISTRY } from "@/templates/registry";
@@ -20,6 +21,23 @@ async function seedInvitation(options: {
   themePreset?: "classic" | "honey-amber" | "oat-pearl";
   themeMode?: "light" | "dark";
   musicUrl?: string;
+  navThumbs?: {
+    saveDate?: string;
+    couple?: string;
+    story?: string;
+    events?: string;
+    gallery?: string;
+    rsvp?: string;
+  };
+  brideSocials?: {
+    instagram?: string;
+    threads?: string;
+    twitter?: string;
+    tiktok?: string;
+    facebook?: string;
+  };
+  qrisImageUrl?: string;
+  qrisCaption?: string;
 }) {
   const db = createDb(env.DB);
   const now = new Date().toISOString();
@@ -31,6 +49,18 @@ async function seedInvitation(options: {
   }
   if (options.musicUrl !== undefined) {
     baseData.meta.musicUrl = options.musicUrl;
+  }
+  if (options.navThumbs !== undefined) {
+    baseData.meta.navThumbs = options.navThumbs;
+  }
+  if (options.brideSocials !== undefined) {
+    Object.assign(baseData.couple.bride, options.brideSocials);
+  }
+  if (options.qrisImageUrl !== undefined) {
+    baseData.gifts.qrisImageUrl = options.qrisImageUrl;
+  }
+  if (options.qrisCaption !== undefined) {
+    baseData.gifts.qrisCaption = options.qrisCaption;
   }
   if (options.themePreset !== undefined) {
     baseData.settings.themePreset = options.themePreset;
@@ -99,6 +129,13 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       expect(html).not.toContain('id="bg-music"');
       expect(html).toContain('<meta property="og:title"');
       expect(html).toContain('<meta property="og:image"');
+      expect(html).toContain('id="credit-branding"');
+      expect(html).toContain("Crafted with ❤️ by");
+      expect(html).toContain("splend.id");
+      expect(html).toContain("Digital Wedding Invitation &amp; Storyteller");
+      expect(html).toContain('href="https://splend.id"');
+      expect(html).toContain("Buat Undangan Digital Anda");
+      expect(html).not.toContain("domainku.id");
     }
 
     const notFoundRes = await container.renderToResponse(DemoPage, {
@@ -179,6 +216,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
 
     expect(response.status).toBe(200);
     const html = await response.text();
+    expect(html).toContain('class="expired-page"');
     expect(html).toContain("Masa Aktif Undangan Telah Berakhir");
     expect(html).not.toContain("rsvp-form");
     expect(html).not.toContain("Pramarta Chyntia");
@@ -298,5 +336,207 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(html).toContain('id="btn-music-toggle"');
     expect(html).not.toContain("client-config.js");
     expect(html).not.toContain("/js/app.js");
+  });
+
+  it("renders full-foto at /u/[slug] with two-layer hero and without ExpiredInvitation body styles leaking", async () => {
+    await seedInvitation({
+      id: "inv-full-foto-live-1",
+      userId: testUserId,
+      slug: "hana-fajar-live",
+      templateId: "full-foto",
+      status: "published",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+    });
+
+    const container = await AstroContainer.create();
+    const response = await container.renderToResponse(PublicInvitationPage, {
+      request: new Request("https://test.example.com/u/hana-fajar-live"),
+      params: { slug: "hana-fajar-live" },
+    });
+
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('id="hero-full-bg"');
+    expect(html).toContain('id="profile-avatar"');
+    expect(html).toContain('class="hero-full-img"');
+    expect(html).toContain('class="hero-full-scrim"');
+    expect(html).not.toContain("expired-page");
+    expect(html).not.toContain("place-items: center");
+  });
+
+  it("supports embedMode and openContent on authenticated preview endpoint for draft invitations", async () => {
+    await seedInvitation({
+      id: "inv-preview-mode-1",
+      userId: testUserId,
+      slug: "preview-mode-test",
+      templateId: "full-foto",
+      status: "draft",
+    });
+
+    const container = await AstroContainer.create();
+    const ownerLocals = {
+      user: {
+        id: testUserId,
+        email: "owner@example.com",
+        name: "Owner Test",
+        role: "client",
+        authProvider: "email_password",
+      },
+    } as App.Locals;
+
+    const standaloneRes = await container.renderToResponse(PreviewPage, {
+      request: new Request(
+        "https://test.example.com/dashboard/invitations/inv-preview-mode-1/preview",
+      ),
+      params: { id: "inv-preview-mode-1" },
+      locals: ownerLocals,
+    });
+    expect(standaloneRes.status).toBe(200);
+    const standaloneHtml = await standaloneRes.text();
+    expect(standaloneHtml).toContain(
+      "splend.id • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN",
+    );
+    expect(standaloneHtml).toContain('id="cover-overlay" class="cover-overlay"');
+    expect(standaloneHtml).toContain("THE LOOKBOOK");
+    expect(standaloneHtml).toContain("SPECIAL EDITION");
+    expect(standaloneHtml).toContain('class="cover-photo-full"');
+    expect(standaloneHtml).toContain('id="main-app" class="app-shell hidden"');
+
+    const embedRes = await container.renderToResponse(PreviewPage, {
+      request: new Request(
+        "https://test.example.com/dashboard/invitations/inv-preview-mode-1/preview",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            templateId: "full-foto",
+            embedMode: true,
+            openContent: true,
+            focusSection: "events-section",
+          }),
+        },
+      ),
+      params: { id: "inv-preview-mode-1" },
+      locals: ownerLocals,
+    });
+    expect(embedRes.status).toBe(200);
+    const embedHtml = await embedRes.text();
+    expect(embedHtml).not.toContain(
+      'aria-label="splend.id • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN"',
+    );
+    expect(embedHtml).toContain("BELUM DIPUBLIKASIKAN");
+    expect(embedHtml).toContain(
+      'id="cover-overlay" class="cover-overlay hidden"',
+    );
+    expect(embedHtml).toContain('id="cover-couple-name"');
+    expect(embedHtml).toContain('id="main-app" class="app-shell"');
+    expect(embedHtml).toContain('data-focus-section="events-section"');
+    expect(embedHtml).toContain('href="https://splend.id"');
+  });
+
+  it("renders custom meta.navThumbs on full-foto and instawedding templates", async () => {
+    const customNavThumbs = {
+      saveDate: "https://cdn.example.com/nav/1-save-date.webp",
+      couple: "https://cdn.example.com/nav/2-couple.webp",
+      story: "https://cdn.example.com/nav/3-story.webp",
+      events: "https://cdn.example.com/nav/4-events.webp",
+      gallery: "https://cdn.example.com/nav/5-gallery.webp",
+      rsvp: "https://cdn.example.com/nav/6-rsvp.webp",
+    };
+
+    await seedInvitation({
+      id: "inv-nav-full-foto",
+      userId: testUserId,
+      slug: "nav-full-foto",
+      templateId: "full-foto",
+      status: "published",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      navThumbs: customNavThumbs,
+    });
+
+    await seedInvitation({
+      id: "inv-nav-instawedding",
+      userId: testUserId,
+      slug: "nav-instawedding",
+      templateId: "instawedding",
+      status: "published",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      navThumbs: customNavThumbs,
+    });
+
+    const container = await AstroContainer.create();
+
+    for (const slug of ["nav-full-foto", "nav-instawedding"]) {
+      const response = await container.renderToResponse(PublicInvitationPage, {
+        request: new Request(`https://test.example.com/u/${slug}`),
+        params: { slug },
+      });
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      expect(html).toContain(
+        'id="story-thumb-1" src="https://cdn.example.com/nav/1-save-date.webp"',
+      );
+      expect(html).toContain(
+        'id="story-thumb-2" src="https://cdn.example.com/nav/2-couple.webp"',
+      );
+      expect(html).toContain(
+        'id="story-thumb-3" src="https://cdn.example.com/nav/3-story.webp"',
+      );
+      expect(html).toContain(
+        'id="story-thumb-4" src="https://cdn.example.com/nav/4-events.webp"',
+      );
+      expect(html).toContain(
+        'id="story-thumb-5" src="https://cdn.example.com/nav/5-gallery.webp"',
+      );
+      expect(html).toContain(
+        'id="story-thumb-6" src="https://cdn.example.com/nav/6-rsvp.webp"',
+      );
+    }
+  });
+
+  it("renders all 5 enlarged social media icons and QRIS image block across all 6 templates", async () => {
+    const container = await AstroContainer.create();
+    const qrisUrl = "https://cdn.example.com/qris/couple-qr.webp";
+
+    for (const templateId of TEMPLATE_IDS) {
+      const slug = `social-qris-${templateId}`;
+      await seedInvitation({
+        id: `inv-${slug}`,
+        userId: testUserId,
+        slug,
+        templateId,
+        status: "published",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        brideSocials: {
+          instagram: "@bride.ig",
+          threads: "@bride.threads",
+          twitter: "@bride_x",
+          tiktok: "@bride.tt",
+          facebook: "bride.fb",
+        },
+        qrisImageUrl: qrisUrl,
+        qrisCaption: "Mempelai QRIS",
+      });
+
+      const response = await container.renderToResponse(PublicInvitationPage, {
+        request: new Request(`https://test.example.com/u/${slug}`),
+        params: { slug },
+      });
+      expect(response.status).toBe(200);
+      const html = await response.text();
+
+      expect(html).toContain('href="https://instagram.com/bride.ig"');
+      expect(html).toContain('href="https://www.threads.net/@bride.threads"');
+      expect(html).toContain('href="https://x.com/bride_x"');
+      expect(html).toContain('href="https://www.tiktok.com/@bride.tt"');
+      expect(html).toContain('href="https://www.facebook.com/bride.fb"');
+      expect(html).toContain('width="20" height="20"');
+
+      expect(html).toContain('id="gift-qris"');
+      expect(html).toContain(`src="${qrisUrl}"`);
+      expect(html).toContain("a.n. Mempelai QRIS");
+      expect(html).toContain("Unduh QRIS");
+      expect(html).not.toContain(`data-copy-text="${qrisUrl}"`);
+    }
   });
 });

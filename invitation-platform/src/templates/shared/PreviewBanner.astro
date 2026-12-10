@@ -2,30 +2,35 @@
 export interface Props {
   isPreview?: boolean;
   isDraft?: boolean;
+  embedMode?: boolean;
   label?: string;
 }
 
 const {
   isPreview = false,
   isDraft = false,
+  embedMode = false,
   label = isDraft
     ? "splend.id • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN"
     : "splend.id • LIVE DEMO PREVIEW",
 } = Astro.props;
 
-const isLiveDemoPage = isPreview && Astro.url.pathname.startsWith("/demo/");
+const isLiveDemoPage =
+  isPreview && !embedMode && Astro.url.pathname.startsWith("/demo/");
 const demoTemplateId = isLiveDemoPage ? (Astro.params.template ?? "") : "";
 ---
 
 {
   isPreview && (
     <>
-      <div
-        style="position:fixed;top:12px;left:12px;z-index:200000;pointer-events:none;background:rgba(15,23,42,0.82);color:#fff;font-family:system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px);"
-        aria-label={label}
-      >
-        {label}
-      </div>
+      {!embedMode && (
+        <div
+          style="position:fixed;top:12px;left:12px;z-index:200000;pointer-events:none;background:rgba(15,23,42,0.82);color:#fff;font-family:system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px);"
+          aria-label={label}
+        >
+          {label}
+        </div>
+      )}
       {isLiveDemoPage && demoTemplateId && (
         <div style="position:fixed;top:12px;right:12px;z-index:200000;display:flex;gap:8px;align-items:center;">
           <a

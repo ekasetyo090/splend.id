@@ -14,6 +14,9 @@ export interface TemplateRenderProps {
   guestName?: string;
   isPreview?: boolean;
   isDraft?: boolean;
+  embedMode?: boolean;
+  openContent?: boolean;
+  focusSection?: string;
   slug: string;
   wishes?: PublicWishItem[];
   turnstileSiteKey?: string;

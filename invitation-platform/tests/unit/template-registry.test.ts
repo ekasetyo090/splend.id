@@ -35,6 +35,8 @@ describe("Template Registry", () => {
     expect(getTemplateDefinition("the-wedding-times")?.name).toBe(
       "The Wedding Times",
     );
+    expect(getTemplateDefinition("full-foto")?.name).toBe("The Lookbook");
+    expect(getTemplateDefinition("full-foto")?.category).toBe("editorial");
     expect(getTemplateDefinition("unknown-template")).toBeNull();
   });
 });

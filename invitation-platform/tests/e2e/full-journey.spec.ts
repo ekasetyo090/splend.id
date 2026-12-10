@@ -14,6 +14,7 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   const testEmail = `e2e-${uniqueSuffix}@example.com`;
   const testSlug = `e2e-andi-siti-${uniqueSuffix}`;
   const customBrideNick = `Ratu${uniqueSuffix.slice(-3)}`;
+  const customGroomNick = `Bagus${uniqueSuffix.slice(-3)}`;
   const guestDisplayName = "Budi Santoso";
   const rsvpMessage = `Selamat menempuh hidup baru! (${uniqueSuffix})`;
 
@@ -101,17 +102,36 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   expect(invitationIdMatch?.[1]).toBeTruthy();
   const invitationId = invitationIdMatch![1];
 
-  // 5. Edit couple info, upload 1 image (WebP -> R2), verify Live Preview updates, and save
+  // 5. Verify Cover & Info helper text, edit couple info, test Live Preview auto-content & validation indicator, upload 1 image, and save
+  await page.getByRole("button", { name: "Cover & Info", exact: true }).click();
+  await expect(
+    page.getByText(/preview link saat dibagikan di/i),
+  ).toBeVisible();
+
   await page.getByRole("button", { name: "Mempelai", exact: true }).click();
+  const previewFrame = page.frameLocator('iframe[title="Live Preview Undangan"]');
+  await expect(previewFrame.locator("#main-app")).not.toHaveClass(/hidden/);
+  await expect(
+    previewFrame.locator('[aria-label*="DRAFT PREVIEW"]'),
+  ).toHaveCount(0);
+
   const brideCard = page
     .locator("div.rounded-xl", { hasText: "Mempelai Wanita" })
     .first();
   const brideNickInput = brideCard.locator('input[maxlength="40"]');
-  await brideNickInput.fill(customBrideNick);
 
-  // Verify Live Preview reflects the edited bride nickname
-  const previewFrame = page.frameLocator('iframe[title="Live Preview Undangan"]');
+  // Clearing a required field holds preview update and shows friendly validation indicator
+  await brideNickInput.fill("");
+  await expect(page.getByText(/Preview tertahan:/i)).toBeVisible();
+
+  await brideNickInput.fill(customBrideNick);
+  await expect(page.getByText(/Preview tertahan:/i)).toHaveCount(0);
+
+  // Verify Live Preview reflects the edited bride nickname while keeping #cover-couple-name in DOM
   await expect(previewFrame.locator("#cover-couple-name")).toContainText(
+    customBrideNick,
+  );
+  await expect(previewFrame.locator("#bio-couple-name")).toContainText(
     customBrideNick,
   );
 
@@ -132,12 +152,38 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
     page.getByText(/File Tersimpan di Cloudflare R2 \(1\)/i),
   ).toBeVisible();
 
+  // Verify "Background Ikon Navigasi (Opsional)" 6-slot UI: reuse uploaded photo & reset
+  await expect(
+    page.getByRole("heading", { name: /Background Ikon Navigasi/i }),
+  ).toBeVisible();
+  const coupleNavSlot = page.locator('[data-nav-thumb-slot="couple"]');
+  const coupleNavSelect = coupleNavSlot.locator("select");
+  const uploadedAssetValue = await coupleNavSelect
+    .locator("option")
+    .nth(1)
+    .getAttribute("value");
+  expect(uploadedAssetValue).toBeTruthy();
+  await coupleNavSelect.selectOption(uploadedAssetValue!);
+  await expect(
+    coupleNavSlot.locator('img[alt="Background Mempelai"]'),
+  ).toBeVisible();
+  await coupleNavSlot.getByRole("button", { name: "Reset Otomatis" }).click();
+  await expect(coupleNavSlot.getByText("Otomatis", { exact: true })).toBeVisible();
+  await coupleNavSelect.selectOption(uploadedAssetValue!);
+
   await page.getByRole("button", { name: "Simpan Perubahan" }).click();
   await expect(
     page.getByText("Perubahan undangan berhasil disimpan."),
   ).toBeVisible();
 
-  // 6. Activate 6-month plan -> MockPaymentAdapter checkout -> Simulate PAID -> Published
+  // Edit groom nickname WITHOUT clicking "Simpan Perubahan" manually to verify auto-save before Checkout
+  await page.getByRole("button", { name: "Mempelai", exact: true }).click();
+  const groomCard = page
+    .locator("div.rounded-xl", { hasText: "Mempelai Pria" })
+    .first();
+  await groomCard.locator('input[maxlength="40"]').fill(customGroomNick);
+
+  // 6. Activate 6-month plan -> auto-saves dirty changes before opening CheckoutModal -> MockPaymentAdapter checkout -> Simulate PAID -> Published
   await page.getByRole("button", { name: "Aktifkan & Bayar" }).click();
   await expect(
     page.getByRole("heading", { name: "Aktifkan Undangan splend.id" }),
@@ -157,14 +203,23 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   ).toBeVisible();
   await expect(page.getByText("published", { exact: true })).toBeVisible();
 
-  // 7. Open public invitation `/u/[slug]?to=Budi+Santoso` -> verify guest name -> submit RSVP
+  // 7. Open public invitation `/u/[slug]?to=Budi+Santoso` -> verify guest name, auto-saved couple names, footer branding -> submit RSVP
   await page.goto(`/u/${testSlug}?to=Budi+Santoso`);
   await page.waitForLoadState("load");
   await expect(page.locator("#guest-name")).toHaveText(guestDisplayName);
   await expect(page.locator("#cover-couple-name")).toContainText(customBrideNick);
+  await expect(page.locator("#cover-couple-name")).toContainText(customGroomNick);
 
   await page.locator("#btn-open-invitation").click();
   await expect(page.locator("#main-app")).not.toHaveClass(/hidden/);
+  await expect(page.locator("#story-thumb-2")).toHaveAttribute(
+    "src",
+    /\/api\/media\//,
+  );
+  await expect(page.locator("#credit-branding")).toContainText("splend.id");
+  await expect(
+    page.locator('#credit-branding a[href="https://splend.id"]'),
+  ).toContainText("Buat Undangan Digital Anda");
 
   await page.locator("#rsvp-name").fill(guestDisplayName);
   await page.locator("#rsvp-status").selectOption("hadir");
@@ -252,4 +307,200 @@ test("mobile viewport (390x844): no horizontal overflow on /, /login, and /dashb
   );
   expect(dashboardOverflow).toBe(true);
   await expect(page.locator("#btn-dashboard-mobile-menu")).toBeVisible();
+});
+
+test("live /u/[slug] full-foto renders edge-to-edge full-screen on desktop and mobile", async ({
+  page,
+}) => {
+  const suffix = Date.now().toString(36);
+  const email = `fullfoto-${suffix}@example.com`;
+  const slug = `e2e-full-foto-${suffix}`;
+
+  await page.goto("/login");
+  await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
+  await page.getByRole("tab", { name: "Daftar" }).click();
+  await page.locator("#register-name").fill("Full Foto Tester");
+  await page.locator("#register-email").fill(email);
+  await page.locator("#register-password").fill("FullFotoPass123!");
+  await page.locator("#register-confirm-password").fill("FullFotoPass123!");
+  await page.getByRole("button", { name: "Kirim Kode Verifikasi" }).click();
+
+  await expect(page.locator("#register-otp")).toBeVisible();
+  const outboxRes = await page.request.get(
+    `/api/auth/mock-outbox?email=${encodeURIComponent(email)}`,
+  );
+  expect(outboxRes.ok()).toBe(true);
+  const outboxJson = (await outboxRes.json()) as {
+    ok: boolean;
+    data: { email: { text: string } };
+  };
+  const otpMatch = outboxJson.data.email.text.match(/\b(\d{6})\b/);
+  expect(otpMatch?.[1]).toBeTruthy();
+
+  await page.locator("#register-otp").fill(otpMatch![1]);
+  await page
+    .getByRole("button", { name: "Verifikasi & Masuk ke Dashboard" })
+    .click();
+
+  await page.waitForURL(/\/dashboard/);
+  await page.goto("/dashboard?template=full-foto");
+  await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
+  await page.locator("#create-slug").fill(slug);
+  await page.getByRole("button", { name: "Buat & Buka Editor" }).click();
+  await page.waitForURL(/\/dashboard\/invitations\/[^/]+\/edit$/);
+
+  await page.getByRole("button", { name: "Aktifkan & Bayar" }).click();
+  await page.getByRole("button", { name: /Bayar Rp/i }).click();
+  await page.waitForURL(/\/dashboard\/orders\/INV-/);
+  await page
+    .getByRole("button", { name: "Simulasi Pembayaran Sukses (PAID)" })
+    .click();
+  await expect(
+    page.getByText("Pembayaran Berhasil", { exact: true }),
+  ).toBeVisible();
+
+  const viewports = [
+    { width: 1280, height: 720, query: "" },
+    { width: 1440, height: 900, query: "?tema=oat-pearl&mode=dark" },
+    { width: 390, height: 844, query: "" },
+  ];
+
+  for (const vp of viewports) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto(`/u/${slug}${vp.query}`, { waitUntil: "networkidle" });
+
+    // Verify Lookbook editorial cover fits within 100dvh with no overflow before opening
+    const coverMetrics = await page.evaluate(() => {
+      const cover = document.getElementById("cover-overlay")!;
+      const frame = document.querySelector(".cover-editorial-frame")!.getBoundingClientRect();
+      const btn = document.getElementById("btn-open-invitation")!.getBoundingClientRect();
+      return {
+        coverHeight: cover.getBoundingClientRect().height,
+        coverScrollHeight: cover.scrollHeight,
+        innerHeight: window.innerHeight,
+        frameTop: frame.top,
+        btnBottom: btn.bottom,
+      };
+    });
+    expect(coverMetrics.frameTop).toBeGreaterThanOrEqual(0);
+    expect(coverMetrics.btnBottom).toBeLessThanOrEqual(coverMetrics.innerHeight + 1);
+    expect(coverMetrics.coverScrollHeight).toBeLessThanOrEqual(coverMetrics.innerHeight + 1);
+
+    await page.locator("#btn-open-invitation").click();
+    await expect(page.locator("#main-app")).not.toHaveClass(/hidden/);
+    await page.waitForTimeout(650);
+    await expect(page.locator("#cover-overlay")).toBeHidden();
+
+    const metrics = await page.evaluate(() => {
+      const clientWidth = document.documentElement.clientWidth;
+      const bodyStyle = getComputedStyle(document.body);
+      const topbarRect = document
+        .querySelector(".topbar-float")!
+        .getBoundingClientRect();
+      const hero = document.getElementById("hero-post")!;
+      const heroRect = hero.getBoundingClientRect();
+      const bgStyle = getComputedStyle(
+        document.getElementById("hero-full-bg")!,
+      );
+      const imgStyle = getComputedStyle(
+        document.getElementById("profile-avatar")!,
+      );
+      const scrimStyle = getComputedStyle(
+        document.querySelector(".hero-full-scrim")!,
+      );
+      const cdRect = document
+        .getElementById("countdown-timer")!
+        .getBoundingClientRect();
+
+      const photoSelectors = [
+        "#quote-section",
+        "#gift-section",
+        "#rsvp-section",
+        ".footer-photo-banner",
+      ];
+      const photoSections = photoSelectors.map((selector) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const style = getComputedStyle(el);
+        return {
+          selector,
+          backgroundAttachment: style.backgroundAttachment,
+          backgroundImage: style.backgroundImage,
+          backgroundSize: style.backgroundSize,
+          backgroundRepeat: style.backgroundRepeat,
+          contain: style.contain,
+        };
+      });
+      const sharedFixedBgAttachment = getComputedStyle(
+        document.getElementById("shared-fixed-bg")!,
+      ).backgroundAttachment;
+      const sectionBgImgCount = document.querySelectorAll(".section-bg-img").length;
+
+      return {
+        clientWidth,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        bodyPadding: `${bodyStyle.paddingTop} ${bodyStyle.paddingRight} ${bodyStyle.paddingBottom} ${bodyStyle.paddingLeft}`,
+        bodyDisplay: bodyStyle.display,
+        topbarRect: {
+          top: topbarRect.top,
+          left: topbarRect.left,
+          right: topbarRect.right,
+          bottom: topbarRect.bottom,
+          width: topbarRect.width,
+          height: topbarRect.height,
+        },
+        heroRect: {
+          top: heroRect.top,
+          left: heroRect.left,
+          right: heroRect.right,
+          bottom: heroRect.bottom,
+          width: heroRect.width,
+          height: heroRect.height,
+        },
+        cdBottom: cdRect.bottom,
+        heroContain: getComputedStyle(hero).contain,
+        bgFilter: bgStyle.filter,
+        imgObjectFit: imgStyle.objectFit,
+        scrimZIndex: scrimStyle.zIndex,
+        photoSections,
+        sharedFixedBgAttachment,
+        sectionBgImgCount,
+      };
+    });
+
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(metrics.bodyPadding).toBe("0px 0px 0px 0px");
+    expect(metrics.bodyDisplay).toBe("block");
+    expect(metrics.topbarRect.top).toBe(0);
+    expect(metrics.topbarRect.left).toBe(0);
+    expect(
+      Math.abs(metrics.topbarRect.right - metrics.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    expect(metrics.heroRect.left).toBe(0);
+    expect(
+      Math.abs(metrics.heroRect.right - metrics.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    expect(metrics.cdBottom).toBeLessThanOrEqual(metrics.innerHeight + 1);
+    expect(metrics.heroContain).toBe("layout paint");
+    expect(metrics.imgObjectFit).toBe("contain");
+    expect(metrics.bgFilter).toContain("blur(22px)");
+    expect(metrics.scrimZIndex).toBe("2");
+    expect(metrics.sectionBgImgCount).toBe(0);
+
+    const expectedAttachment = vp.width >= 1024 ? "fixed" : "scroll";
+    expect(metrics.sharedFixedBgAttachment).toBe(expectedAttachment);
+    expect(metrics.photoSections).toHaveLength(4);
+    for (const sec of metrics.photoSections) {
+      expect(sec).not.toBeNull();
+      expect(sec!.backgroundImage).toContain("url(");
+      expect(sec!.backgroundSize).toBe("cover");
+      expect(sec!.backgroundRepeat).toBe("no-repeat");
+      expect(sec!.backgroundAttachment).toBe(expectedAttachment);
+      if (vp.width >= 1024) {
+        expect(sec!.contain).toBe("none");
+      }
+    }
+  }
 });

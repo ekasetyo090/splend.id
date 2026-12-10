@@ -1,6 +1,9 @@
 import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 
+const e2ePort = process.env.E2E_PORT || "4322";
+const e2eBaseUrl = `http://localhost:${e2ePort}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   globalTeardown: "./tests/e2e/teardown.mjs",
@@ -13,7 +16,7 @@ export default defineConfig({
   },
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   use: {
-    baseURL: "http://localhost:4321",
+    baseURL: e2eBaseUrl,
     trace: "on-first-retry",
   },
   projects: [
@@ -24,8 +27,8 @@ export default defineConfig({
   ],
   webServer: {
     command: "node tests/e2e/e2e-server.mjs",
-    url: "http://localhost:4321",
-    reuseExistingServer: !process.env.CI,
+    url: e2eBaseUrl,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
