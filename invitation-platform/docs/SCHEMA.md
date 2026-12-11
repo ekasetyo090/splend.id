@@ -7,7 +7,7 @@
 
 ## 1. Skema Database Cloudflare D1 (SQLite / Drizzle ORM)
 
-Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `2026-12-09T02:30:00.000Z`) atau integer Unix epoch konsisten. **Standar proyek ini: ISO 8601 UTC string (`TEXT`)** untuk keterbacaan & kemudahan debugging.
+Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `2026-12-09T02:30:00.000Z`). **Standar proyek ini: ISO 8601 UTC string (`TEXT`)** untuk keterbacaan & kemudahan debugging. Total terdapat **12 tabel** yang dikelola di `src/db/schema.ts` dan migrasi Drizzle `drizzle/0000_organic_maximus.sql` s.d. `0005_good_stryfe.sql`.
 
 ### 1.1 `users`
 | Kolom | Tipe | Constraint | Keterangan |
@@ -61,11 +61,11 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 ### 1.5 `templates`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `id` | `TEXT` | `PRIMARY KEY` | Slug unik, misal `'the-wedding-times'` |
-| `name` | `TEXT` | `NOT NULL` | Nama tampilan, misal `'The Wedding Times'` |
-| `category` | `TEXT` | `NOT NULL` | Misal `'editorial'`, `'minimalist'`, `'floral'` |
+| `id` | `TEXT` | `PRIMARY KEY` | Slug unik, misal `'the-wedding-times'`, `'full-foto'` |
+| `name` | `TEXT` | `NOT NULL` | Nama tampilan, misal `'The Wedding Times'`, `'The Lookbook'` (untuk `id = 'full-foto'`) |
+| `category` | `TEXT` | `NOT NULL` | Kategori aktual: `'editorial'`, `'vintage'`, `'creative'`, `'modern'` |
 | `description` | `TEXT` | `NOT NULL` | Deskripsi singkat untuk katalog |
-| `thumbnail_url` | `TEXT` | `NOT NULL` | URL gambar preview |
+| `thumbnail_url` | `TEXT` | `NOT NULL` | URL gambar preview (`/templates/<id>/thumbnail.png`) |
 | `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
 | `sort_order` | `INTEGER` | `NOT NULL DEFAULT 0` | Urutan tampil di showcase |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
@@ -73,13 +73,13 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 ### 1.6 `plans`
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `id` | `TEXT` | `PRIMARY KEY` | Misal `'plan-6m'`, `'plan-12m'` |
-| `name` | `TEXT` | `NOT NULL` | Misal `'Paket 6 Bulan'`, `'Paket 12 Bulan'` |
-| `price_idr` | `INTEGER` | `NOT NULL` | Harga aktif dalam Rupiah (bilangan bulat) |
-| `original_price_idr` | `INTEGER` | `NULL` | Harga normal sebelum promo (harga coret, harus `> price_idr` bila diisi) |
+| `id` | `TEXT` | `PRIMARY KEY` | Slug paket (`^[a-z0-9-]{3,40}$`), seed awal: `'plan-6m'`, `'plan-12m'` |
+| `name` | `TEXT` | `NOT NULL` | Nama paket (2–80 karakter), misal `'Paket 6 Bulan'`, `'Paket 12 Bulan'` |
+| `price_idr` | `INTEGER` | `NOT NULL` | Harga aktif dalam Rupiah (`10.000`–`100.000.000`) |
+| `original_price_idr` | `INTEGER` | `NULL` | Harga normal sebelum promo (harga coret, opsional; harus `> price_idr` bila diisi) |
 | `promo_label` | `TEXT` | `NULL` | Badge promo singkat (maks 40 karakter) |
-| `duration_months` | `INTEGER` | `NOT NULL` | `6` atau `12` |
-| `max_photos` | `INTEGER` | `NOT NULL` | Batas jumlah foto galeri (misal `10` atau `25`) |
+| `duration_months` | `INTEGER` | `NOT NULL` | Durasi aktif dalam bulan (`1`–`60`; seed awal `6` dan `12`) |
+| `max_photos` | `INTEGER` | `NOT NULL` | Batas jumlah foto galeri (`1`–`25`; seed awal `10` dan `25`) |
 | `allow_custom_music` | `INTEGER` | `NOT NULL DEFAULT 0` | Boolean (`0` / `1`) |
 | `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
 
@@ -90,8 +90,8 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `code` | `TEXT` | `NOT NULL UNIQUE` | Disimpan UPPERCASE, regex `^[A-Z0-9_-]{3,32}$` |
 | `description` | `TEXT` | `NOT NULL DEFAULT ''` | Catatan/deskripsi voucher (maks 160 karakter) |
 | `discount_type` | `TEXT` | `NOT NULL` | Enum: `'percent' \| 'fixed'` |
-| `discount_value` | `INTEGER` | `NOT NULL` | Jika `'percent'`: `1..90`; jika `'fixed'`: `>= 1000` |
-| `max_discount_idr` | `INTEGER` | `NULL` | Batas maksimal potongan IDR (khusus `'percent'`) |
+| `discount_value` | `INTEGER` | `NOT NULL` | Jika `'percent'`: `1..90`; jika `'fixed'`: `1.000..100.000.000` |
+| `max_discount_idr` | `INTEGER` | `NULL` | Batas maksimal potongan IDR (`>= 1.000`, khusus `'percent'`) |
 | `min_order_idr` | `INTEGER` | `NOT NULL DEFAULT 0` | Minimal harga paket agar voucher berlaku |
 | `max_uses` | `INTEGER` | `NULL` | Batas total pemakaian sukses (`NULL` = tanpa batas) |
 | `used_count` | `INTEGER` | `NOT NULL DEFAULT 0` | Jumlah pemakaian sukses (`paid`) |
@@ -185,15 +185,33 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 
 ## 2. Kontrak JSON Template (`InvitationDataSchema` — Zod)
 
-Semua template `.astro` menerima props `{ data: InvitationData, guestName?: string, isPreview?: boolean, slug: string }`.
+Sumber kode: `src/core/schemas/invitation.ts`. Semua template `.astro` menerima props `TemplateRenderProps` (`src/templates/shared/types.ts`): `{ data, guestName?, isPreview?, isDraft?, embedMode?, openContent?, focusSection?, slug, wishes?, turnstileSiteKey?, partnerName?, partnerUrl? }`.
 
 ```ts
 import { z } from "zod";
 
-const httpsUrl = z.string().url().refine(
-  (u) => u.startsWith("https://"),
-  "URL harus menggunakan protokol https://"
-);
+const httpsUrl = z
+  .url()
+  .refine((u) => u.startsWith("https://"), "URL harus menggunakan protokol https://");
+
+export const THEME_PRESET_IDS = [
+  "classic",
+  "oat-pearl",
+  "matcha-linen",
+  "blue-aura",
+  "persimmon-clay",
+  "jade-mineral",
+  "velvet-plum",
+  "mocha-suede",
+  "lilac-haze",
+  "ballet-blush",
+  "chrome-slate",
+  "honey-amber",
+] as const;
+
+export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
+export const ThemePresetSchema = z.enum(THEME_PRESET_IDS);
+export const ThemeModeSchema = z.enum(["light", "dark"]);
 
 export const PersonSchema = z.object({
   fullName: z.string().min(1).max(120),
@@ -225,7 +243,7 @@ export const StoryItemSchema = z.object({
 });
 
 export const GiftAccountSchema = z.object({
-  bankOrWallet: z.string().min(1).max(60),   // Contoh: "BCA", "Mandiri", "GoPay"
+  bankOrWallet: z.string().min(1).max(60),   // Contoh: "BCA", "MANDIRI", "GOPAY"
   accountNumber: z.string().min(1).max(50),
   accountHolder: z.string().min(1).max(100),
 });
@@ -262,34 +280,31 @@ export const InvitationDataSchema = z.object({
     qrisCaption: z.string().max(120).optional(), // Nama merchant/pemilik QRIS
   }),
   settings: z.object({
-    themePreset: z.enum([
-      "classic",
-      "oat-pearl",
-      "matcha-linen",
-      "blue-aura",
-      "persimmon-clay",
-      "jade-mineral",
-      "velvet-plum",
-      "mocha-suede",
-      "lilac-haze",
-      "ballet-blush",
-      "chrome-slate",
-      "honey-amber",
-    ]).optional(),
-    themeMode: z.enum(["light", "dark"]).optional(),
+    themePreset: ThemePresetSchema.optional(),
+    themeMode: ThemeModeSchema.optional(),
     rsvpEnabled: z.boolean().default(true),
     showWishes: z.boolean().default(true),
-    whatsappMessageTemplate: z.string().max(1000).default(
-      "Kepada Yth. {guestName},\n\nTanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri acara pernikahan kami:\n{link}"
-    ),
+    whatsappMessageTemplate: z
+      .string()
+      .max(1000)
+      .default(
+        "Kepada Yth. {guestName},\n\nTanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri acara pernikahan kami:\n{link}",
+      ),
   }),
 });
 
+export type PersonData = z.infer<typeof PersonSchema>;
+export type EventItemData = z.infer<typeof EventItemSchema>;
+export type StoryItemData = z.infer<typeof StoryItemSchema>;
+export type GiftAccountData = z.infer<typeof GiftAccountSchema>;
 export type NavThumbsData = z.infer<typeof NavThumbsSchema>;
 export type InvitationData = z.infer<typeof InvitationDataSchema>;
 ```
 
 - `meta.navThumbs` (opsional): Pengaturan gambar background kustom (URL `https://`) untuk 6 ikon navigasi/chapter (`saveDate`, `couple`, `story`, `events`, `gallery`, `rsvp`) yang diprioritaskan pada `resolveTemplateMedia()` sebelum jatuh ke fallback otomatis.
+- `couple.groom` & `couple.bride`: Mendukung hingga 5 tautan media sosial (`instagram`, `threads`, `twitter`, `tiktok`, `facebook`) yang dirender melalui `SocialLinks.astro` + `buildSocialUrl()` (menolak URL non-`https://`).
+- `gifts.qrisImageUrl` & `gifts.qrisCaption`: Menampilkan kartu QRIS terdedikasi (`GiftQrisBox.astro`) lengkap dengan lightbox preview dan tombol **Unduh QRIS**.
+- `settings.themePreset` & `settings.themeMode`: Mendukung 12 preset warna (`THEME_PRESET_IDS`) dan mode `"light" | "dark"`.
 
 ---
 
@@ -311,50 +326,56 @@ Format respons standar untuk semua endpoint JSON:
 | `GET` | `/api/auth/google/callback` | Publik | Validasi `state`, tukar `code`, tautkan/buat user (`email_verified === true`), bersihkan `pending_registrations` bila ada, buat `sessions`, dan redirect (`0` email terkirim) |
 | `POST` | `/api/auth/logout` | User | Hapus session dari D1 & bersihkan cookie |
 | `GET` | `/api/auth/me` | User | Mengembalikan profil user aktif |
+| `GET` | `/api/auth/mock-outbox` | Lokal/Test (`EMAIL_PROVIDER=mock`) | Membaca email mock terbaru berdasarkan query `?email=...` (`403 MOCK_DISABLED` di mode `resend`) |
 
-### 3.2 Publik (`/api/public/*`)
+### 3.2 Publik & Media (`/api/public/*`, `/api/media/*`)
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/public/templates` | Publik | Daftar template aktif untuk katalog |
-| `GET` | `/api/public/plans` | Publik | Daftar paket aktif terurut (`priceIdr ASC, durationMonths ASC`) lengkap dengan `originalPriceIdr`, `promoLabel`, dan flag dinamis `isMostPopular` (berdasarkan penjualan `paid` tertinggi; tanpa membocorkan jumlah order mentah) |
-| `GET` | `/api/public/invitations/:slug/rsvps` | Publik | Daftar ucapan yang tidak di-hide (`is_hidden = 0`) |
+| `GET` | `/api/public/templates` | Publik | Daftar template aktif terurut `sortOrder ASC` untuk katalog |
+| `GET` | `/api/public/plans` | Publik | Daftar paket aktif terurut (`priceIdr ASC, durationMonths ASC, id ASC`) lengkap dengan `originalPriceIdr`, `promoLabel`, dan flag dinamis `isMostPopular` (berdasarkan penjualan `paid` tertinggi; tanpa membocorkan jumlah order mentah) |
+| `GET` | `/api/public/invitations/:slug/rsvps` | Publik | Daftar ucapan yang tidak di-hide (`is_hidden = 0`) untuk undangan `published` (maks 100) |
 | `POST` | `/api/public/invitations/:slug/rsvp` | Publik + Turnstile | Kirim RSVP & ucapan (hanya jika undangan `published`) |
+| `GET` | `/api/media/:key` (`[...key]`) | Publik | Menyajikan objek gambar/audio dari Cloudflare R2 (`MEDIA_BUCKET`) dengan validasi `isValidMediaR2Key`, `Cache-Control: public, max-age=31536000, immutable`, dan `X-Content-Type-Options: nosniff` |
 
 ### 3.3 Client Dashboard (`/api/dashboard/*` — Wajib Login & Kepemilikan Data)
 | Method | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
 | `GET` | `/api/dashboard/invitations` | List semua undangan milik user |
-| `POST` | `/api/dashboard/invitations` | Buat draft undangan baru (`template_id`, `slug`) |
-| `GET` | `/api/dashboard/invitations/:id` | Ambil detail undangan milik user |
-| `PATCH` | `/api/dashboard/invitations/:id` | Update `template_id`, `slug`, atau `data_json` (validasi Zod) |
+| `POST` | `/api/dashboard/invitations` | Buat draft undangan baru (`templateId`, `slug`, `data` opsional) |
+| `GET` | `/api/dashboard/invitations/:id` | Ambil detail undangan milik user (beserta limit paket & daftar media) |
+| `PATCH` | `/api/dashboard/invitations/:id` | Update `templateId`, `slug`, atau `data` / `data_json` (validasi Zod) |
 | `DELETE` | `/api/dashboard/invitations/:id` | Hapus undangan draft (+ hapus aset R2 terkait) |
+| `GET` | `/api/dashboard/invitations/:id/media` | List aset media yang sudah diupload untuk undangan terkait |
 | `POST` | `/api/dashboard/invitations/:id/media` | Upload foto/audio ke R2 + simpan ke `media_assets` |
 | `DELETE` | `/api/dashboard/invitations/:id/media/:assetId` | Hapus aset dari R2 & `media_assets` |
 | `GET` | `/api/dashboard/invitations/:id/guests` | List daftar tamu |
 | `POST` | `/api/dashboard/invitations/:id/guests` | Tambah 1 atau bulk daftar tamu |
 | `PATCH` | `/api/dashboard/invitations/:id/guests/:guestId` | Update data tamu / tandai `is_sent` |
 | `DELETE` | `/api/dashboard/invitations/:id/guests/:guestId` | Hapus tamu |
-| `GET` | `/api/dashboard/invitations/:id/rsvps` | List semua RSVP + ringkasan hadir/tidak hadir + export CSV |
+| `GET` | `/api/dashboard/invitations/:id/rsvps` | List semua RSVP + ringkasan hadir/tidak hadir + export CSV (`?format=csv`) |
 | `PATCH` | `/api/dashboard/invitations/:id/rsvps/:rsvpId` | Toggle moderasi `is_hidden` |
+
+> **Catatan Preview SSR Terautentikasi:** Halaman `/dashboard/invitations/:id/preview` mendukung `GET` (`?openContent=1&embed=1&section=...&to=...`) dan `POST` (JSON `{ templateId, data, openContent, embedMode, focusSection }`) untuk merender Live Preview di `InvitationEditor.tsx`.
 
 ### 3.4 Pembayaran & Webhook (`/api/payments/*`)
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/payments/validate-promo` | User | Validasi kode voucher terhadap `planId` di server via `evaluatePromoDiscount` & kembalikan preview diskon |
-| `POST` | `/api/payments/checkout` | User | Validasi paket + `promoCode` opsional di server, buat `orders` (`pending`, simpan `promo_code` & `discount_idr`), & panggil `PaymentGatewayAdapter.createInvoice()` dengan `finalAmountIdr` |
-| `GET` | `/api/payments/orders/:orderCode` | User | Cek status order milik user |
+| `POST` | `/api/payments/checkout` | User | Validasi paket + `promoCode` opsional di server, buat `orders` (`pending`, simpan `promo_code` & `discount_idr`), & panggil `PaymentGatewayAdapter.createInvoice()` dengan `finalAmountIdr` (`201 Created`) |
+| `GET` | `/api/payments/orders/:orderCode` | User | Cek status order milik user (atau semua order untuk `admin`) |
+| `POST` | `/api/payments/mock-complete` | User (`PAYMENT_PROVIDER=mock`) | Mensimulasikan webhook `PAID` / `EXPIRED` / `FAILED` untuk order milik user saat pengembangan lokal / E2E (`403 MOCK_DISABLED` di mode `tripay`) |
 | `POST` | `/api/payments/webhooks/tripay` | HMAC Signature | Verifikasi signature Tripay -> update order, aktifkan/perpanjang undangan, & naikkan `promo_codes.used_count` secara atomik dan idempoten |
 
 ### 3.5 Mini Admin Panel (`/api/admin/*` — Wajib Login & `role === 'admin'`)
 | Method | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
-| `GET` | `/api/admin/overview` | Ringkasan metrik platform (user, undangan per status, order, omzet) |
+| `GET` | `/api/admin/overview` | Ringkasan metrik platform (total user, undangan per status, order, omzet `paid` IDR) |
 | `GET` / `POST` | `/api/admin/plans` | List paket (termasuk `paidOrderCount` & `isMostPopular`) dan tambah paket baru (`id` slug `^[a-z0-9-]{3,40}$`, tolak duplikat `409`) |
 | `PATCH` / `DELETE` | `/api/admin/plans/:id` | Update paket (`priceIdr`, `originalPriceIdr`, `promoLabel`, durasi, kuota, status) atau hapus paket yang belum pernah dipakai (tolak `409 PLAN_IN_USE` jika sudah direferensikan `orders`/`invitations`) |
 | `GET` / `POST` | `/api/admin/promos` | List & buat kode voucher diskon (`promo_codes`) |
 | `PATCH` / `DELETE` | `/api/admin/promos/:id` | Update detail/kuota/jadwal/status atau hapus kode voucher |
-| `GET` / `PATCH` | `/api/admin/templates`, `/api/admin/templates/:id` | List & toggle `is_active` / `sort_order` template |
-| `GET` / `PATCH` | `/api/admin/invitations`, `/api/admin/invitations/:id/override` | Cari undangan & override CS (`slug`, `status`, `expiresAt`) |
-| `GET` | `/api/admin/orders` | List transaksi terbaru beserta filter status & pencarian |
-| `GET` | `/api/admin/users` | Cari user berdasarkan `email`/`name`/`partner_name` & filter `partnersOnly=1` |
+| `GET` / `PATCH` | `/api/admin/templates`, `/api/admin/templates/:id` | List & toggle `isActive` / `sortOrder` template |
+| `GET` / `PATCH` | `/api/admin/invitations`, `/api/admin/invitations/:id/override` | Cari undangan (`?q=&status=`) & override CS (`slug`, `status`, `expiresAt`, `extendMonths`) |
+| `GET` | `/api/admin/orders` | List transaksi terbaru beserta filter `?status=`, pencarian `?q=`, dan `?limit=` (maks 100) |
+| `GET` | `/api/admin/users` | Cari user berdasarkan `email`/`name`/`partner_name` (`?q=`), filter `?partnersOnly=1`, dan `?limit=` |
 | `PATCH` | `/api/admin/users/:id/partner` | Atur/nonaktifkan Co-Branding mitra (`partnerName`, `partnerUrl` wajib `https://`) pada user |

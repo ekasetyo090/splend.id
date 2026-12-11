@@ -147,26 +147,50 @@
 
 ---
 
-## Fase 6 — Pembaruan Sistem Autentikasi (Email + Password, Google OAuth PKCE & Pre-Signup OTP)
+## Fase 6 — Pembaruan Sistem Autentikasi (`Email + Password`, `Google OAuth PKCE`, `Pre-Signup OTP` & `Password Policy`)
 
 ### [x] Task 6.1 — Migrasi ke Email + Password, Google OAuth 2.0 PKCE & Lupa/Reset Password
-- Ganti alur login OTP harian dengan **Email + Password** (`PBKDF2-SHA256`), **Google OAuth 2.0 + PKCE (`S256`)**, serta **Lupa/Reset Password** (`password_reset_tokens` TTL 15 menit).
-- Hapus tabel `auth_otps` pada migrasi `0002_drop_auth_otps.sql` dan perbarui UI `/login` (`LoginForm.tsx`) ke desain Editorial Luxury.
+- Ganti alur login OTP harian dengan **Email + Password** (`PBKDF2-SHA256`), **Google OAuth 2.0 + PKCE (`S256`)**, serta **Lupa/Reset Password** (`password_reset_tokens` TTL 15 menit, pencabutan seluruh session lama saat reset).
+- Hapus tabel `auth_otps` pada migrasi `0002_drop_auth_otps.sql` (setelah `0001_add_password_and_google_auth.sql`) dan perbarui UI `/login` (`LoginForm.tsx`) ke desain Editorial Luxury.
 
 ### [x] Task 6.2 — Pre-Signup OTP Verifikasi Email saat Pendaftaran
-- Tambahkan tabel `pending_registrations` (`src/db/schema.ts` & migrasi Drizzle `0003_*`) untuk menyimpan registrasi tertunda hingga kode OTP 6 digit terverifikasi (TTL 10 menit, maks 5 percobaan).
+- Tambahkan tabel `pending_registrations` (`src/db/schema.ts` & migrasi Drizzle `0003_sticky_omega_sentinel.sql`) untuk menyimpan registrasi tertunda hingga kode OTP 6 digit terverifikasi (TTL 10 menit, maks 5 percobaan).
 - Perbarui `POST /api/auth/register` menjadi tahap request OTP (kirim 1 email via `buildRegistrationOtpEmail`, belum membuat `users` atau `sessions`) dan tambahkan `POST /api/auth/register/verify` untuk memvalidasi OTP, memindahkan user ke `users` (`role = 'client'`), menghapus `pending_registrations`, dan menerbitkan session cookie.
-- Pastikan `POST /api/auth/login` dan Google OAuth tetap mengirim **0 email**, serta `src/cron/daily-maintenance.ts` membersihkan `pending_registrations` dan `password_reset_tokens` kadaluarsa.
-- Perbarui UI `/login` (langkah input OTP 6 digit, Kirim Ulang Kode, Ubah Data Pendaftaran), seluruh dokumentasi `docs/`, serta unit/integration/E2E tests.
+- Pastikan `POST /api/auth/login` dan Google OAuth mengirim **0 email**, serta `src/cron/daily-maintenance.ts` membersihkan `pending_registrations` dan `password_reset_tokens` kadaluarsa.
+
+### [x] Task 6.3 — Password Strength Policy & Google OAuth Placeholder Guard
+- Implementasikan `src/core/security/password-policy.ts` (`StrongPasswordSchema` & `evaluatePasswordStrength`) dan `PasswordStrengthIndicator.tsx` pada form daftar & reset password (meter 4 segmen, checklist syarat, toggle visibility, konfirmasi password) dengan tetap menjaga kompatibilitas login akun lama.
+- Implementasikan guard `isGoogleOAuthConfigured(env)` (`src/services/auth/google.provider.ts`) agar nilai kosong maupun placeholder dari `.dev.vars.example` tidak memicu error OAuth dan menonaktifkan tombol Google secara informatif di UI.
 - **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.
 
 ---
 
-## Fase 7 — Sistem Promo Paket (Harga Coret & Badge) & Kode Voucher Diskon
+## Fase 7 — Redesain Editorial, UX Editor & Live Preview, `The Lookbook`, Multi-Social, QRIS & Clean Copy
 
-### [x] Task 7.1 — Skema D1, Core Promo Logic, Admin & Payment API, UI & Pengujian
-- Perbarui `plans` (`original_price_idr`, `promo_label`), `orders` (`promo_code`, `discount_idr`), serta tambahkan tabel `promo_codes` + migrasi Drizzle (`0004_*`).
-- Implementasikan `src/core/pricing/promo.ts` (`normalizePromoCode`, `PromoCodeFormatSchema`, `MIN_PAYABLE_AMOUNT_IDR = 10_000`, `evaluatePromoDiscount`).
-- Perbarui Admin API (`/api/admin/plans/:id`, `GET/POST /api/admin/promos`, `PATCH/DELETE /api/admin/promos/:id`), Public Plans API, `POST /api/payments/validate-promo`, `POST /api/payments/checkout`, dan increment atomik `promo_codes.used_count` di webhook `PAID` secara idempoten.
-- Perbarui UI Admin Panel (harga coret, label promo + preview di Kelola Harga & Paket, tab **Kode Voucher**, info voucher di Daftar Transaksi), Landing Page (`/`), `CheckoutModal.tsx`, dan `OrderStatusClient.tsx`.
+### [x] Task 7.1 — Redesain Editorial Luxury, Thumbnail Nyata & Hero Anti-Overlap
+- Redesain landing page `/`, `/dashboard`, `/admin`, dan `/login` bergaya Editorial Luxury responsif penuh tanpa horizontal overflow (`390x844` hingga desktop lebar).
+- Tangkap thumbnail nyata keenam template (`public/templates/*/thumbnail.png`) dan tambahkan verifikasi E2E Hero anti-overlap & loading thumbnail di `tests/e2e/full-journey.spec.ts`.
+
+### [x] Task 7.2 — `The Lookbook` (`full-foto`), 12 Tema Warna, Musik, Nav Thumbs, Multi-Social & QRIS
+- Perbarui nama tampilan `full-foto` menjadi **The Lookbook**, implementasikan hero dua lapis edge-to-edge dan `background-attachment: fixed` khusus desktop (`>=1024px` dengan pointer halus).
+- Integrasikan 12 preset warna (`THEME_PRESET_IDS`) + mode `light`/`dark`, pemutar musik latar (`MusicPlayer.astro`), 6 slot `meta.navThumbs` dengan pemakaian ulang/reset aset di editor, 5 platform media sosial (`SocialLinks.astro`: Instagram, Threads, X/Twitter, TikTok, Facebook), kartu QRIS + Unduh QRIS (`GiftQrisBox.astro`), serta footer `splend.id` (`CreditBrandingFooter.astro`).
+
+### [x] Task 7.3 — Peningkatan UX Editor & Live Preview serta Clean Public Copywriting
+- Tingkatkan `InvitationEditor.tsx` & `/dashboard/invitations/[id]/preview.astro`: debounced Live Preview (350 ms) dengan indikator *Preview tertahan*, auto-save debounced (1.6 detik), *save-before-checkout* & *save-before-full-preview* (`ensureSavedBeforeAction`), *smart cover/content preview*, serta preservasi `scrollY` iframe.
+- Bersihkan seluruh copy publik/klien dari istilah teknis/vendor internal (`Cloudflare`, `Workers`, `D1`, `Tripay`, `Turnstile`, `WebP`, `Vogue`, dan query `?to=...` mentah) dengan regression guard otomatis di `tests/integration/public-pages.test.ts`.
+- **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.
+
+---
+
+## Fase 8 — Promo Codes, Paket Fleksibel (`Dynamic Most Popular`), Co-Branding Mitra & CI Fix
+
+### [x] Task 8.1 — Sistem Promo Paket, Kode Voucher Diskon & Paket Fleksibel
+- Perbarui `plans` (`original_price_idr`, `promo_label`), `orders` (`promo_code`, `discount_idr`), serta tambahkan tabel `promo_codes` pada migrasi `0004_tan_surge.sql`.
+- Implementasikan `src/core/pricing/promo.ts` (`MIN_PAYABLE_AMOUNT_IDR = 10_000`, `evaluatePromoDiscount`) dan `src/core/pricing/plans.ts` (`resolveMostPopularPlanId` dinamis berdasarkan `orders.status = 'paid'`).
+- Tambahkan CRUD paket fleksibel di Admin (`POST /api/admin/plans`, `PATCH/DELETE /api/admin/plans/:id` dengan proteksi `409 PLAN_IN_USE`), CRUD `promo_codes` (`/api/admin/promos*`), `POST /api/payments/validate-promo`, validasi diskon server-side di `POST /api/payments/checkout`, increment `used_count` atomik & idempoten pada webhook `PAID`, serta UI `AdminPlansTab.tsx`, `AdminPromosTab.tsx`, `CheckoutModal.tsx`, dan `OrderStatusClient.tsx`.
+
+### [x] Task 8.2 — Mitra Co-Branding & Perbaikan GitHub Actions CI
+- Tambahkan kolom `users.partner_name` dan `users.partner_url` pada migrasi `0005_good_stryfe.sql`.
+- Implementasikan `GET /api/admin/users`, `PATCH /api/admin/users/:id/partner` (khusus `admin`, validasi `https://`), tab **Mitra Co-Branding** (`AdminPartnersTab.tsx`), serta rendering footer mitra ter-escape bersama `"Powered by splend.id"` dan CTA `https://splend.id` di `CreditBrandingFooter.astro`.
+- Perbaiki `.github/workflows/ci.yml` dengan memindahkan pengecekan `CLOUDFLARE_API_TOKEN` ke step `cf-check` di dalam job `deploy` agar pipeline tetap berjalan bersih ketika secret deploy belum diisi.
 - **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.

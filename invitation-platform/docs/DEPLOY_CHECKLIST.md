@@ -42,16 +42,17 @@ Salin `database_id` (UUID) yang muncul, lalu perbarui field `database_id` di `wr
   ],
 ```
 
-Jalankan migrasi skema Drizzle & seed data awal ke **D1 Remote (Production)**:
+Jalankan seluruh migrasi skema Drizzle (`drizzle/0000_organic_maximus.sql` s.d. `0005_good_stryfe.sql` — total 12 tabel) & seed data awal (`src/db/seed.sql` — 2 paket awal & 6 template termasuk `full-foto` / `The Lookbook`) ke **D1 Remote (Production)**:
 ```bash
 npx wrangler d1 migrations apply DB --remote
 npx wrangler d1 execute DB --remote --file=./src/db/seed.sql
 ```
 
-Verifikasi tabel & seed di D1 Remote:
+Verifikasi tabel, migrasi & seed di D1 Remote:
 ```bash
-npx wrangler d1 execute DB --remote --command="SELECT id, name, price_idr, duration_months FROM plans;"
-npx wrangler d1 execute DB --remote --command="SELECT id, name, is_active FROM templates ORDER BY sort_order;"
+npx wrangler d1 execute DB --remote --command="SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"
+npx wrangler d1 execute DB --remote --command="SELECT id, name, price_idr, original_price_idr, promo_label, duration_months FROM plans;"
+npx wrangler d1 execute DB --remote --command="SELECT id, name, is_active, sort_order FROM templates ORDER BY sort_order;"
 ```
 
 ### 1.2 Buat Bucket Cloudflare R2 (`invitation-platform-media`)
@@ -164,6 +165,21 @@ npm run build
 npx wrangler deploy
 ```
 
+### Tahap B — Menetapkan Akun Admin Produksi (`/admin`)
+
+Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `role = 'client'`. Untuk mengangkat akun pengelola menjadi administrator:
+
+1. Daftarkan/login akun pengelola terlebih dahulu di `https://splend.id/login` (via Email+Password atau Google OAuth).
+2. Jalankan perintah SQL ke D1 Remote untuk mengubah `role` menjadi `'admin'`:
+   ```bash
+   npx wrangler d1 execute DB --remote --command="UPDATE users SET role = 'admin', updated_at = datetime('now') WHERE email = 'admin@splend.id';"
+   ```
+3. Verifikasi hasilnya:
+   ```bash
+   npx wrangler d1 execute DB --remote --command="SELECT id, email, role FROM users WHERE role = 'admin';"
+   ```
+4. Buka `https://splend.id/admin` untuk mengelola paket harga, kode voucher, mitra co-branding, template, override CS, dan transaksi.
+
 ---
 
 ## 4. Verifikasi Webhook Tripay Sandbox (Sebelum Go-Live)
@@ -254,12 +270,14 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    # Isi: <Private Key Production>
    ```
 
-3. **Setup GitHub Actions CI/CD Secrets (Opsional untuk Auto-Deploy):**
-   Di **GitHub Repository → Settings → Secrets and variables → Actions**, tambahkan:
-   - `CLOUDFLARE_API_TOKEN` (Token dengan izin `Workers Scripts:Edit`, `D1:Edit`, `Workers R2 Storage:Edit`)
-   - `CLOUDFLARE_ACCOUNT_ID` (Account ID Cloudflare Anda)
-
-   Workflow `.github/workflows/ci.yml` akan otomatis memblokir deploy ke produksi apabila `typecheck`, `lint`, `test`, `test:e2e`, atau `build` gagal.
+3. **Setup GitHub Actions CI/CD Secrets & Perilaku `cf-check` (`.github/workflows/ci.yml`):**
+   - Job `quality-gate` otomatis berjalan pada setiap `push` dan `pull_request` ke `main` dengan urutan: `npm ci` -> `npm run typecheck` -> `npm run lint` -> `npm run test` -> `npx playwright install --with-deps chromium` -> `npm run test:e2e` -> `npm run build`.
+   - Job `deploy` (`needs: quality-gate`, hanya pada `push` ke `refs/heads/main`) memiliki step `cf-check` yang memeriksa apakah `CLOUDFLARE_API_TOKEN` tersedia di GitHub Secrets:
+     - **Jika `CLOUDFLARE_API_TOKEN` belum diisi:** `cf-check` menetapkan `enabled=false` dan **melewati** step checkout/build/migrasi/deploy secara aman tanpa membuat workflow CI gagal (merah).
+     - **Jika `CLOUDFLARE_API_TOKEN` sudah diisi:** `cf-check` menetapkan `enabled=true`, lalu menjalankan `npm run build`, `npx wrangler d1 migrations apply DB --remote`, dan `npx wrangler deploy` (pastikan `database_id` asli di `wrangler.jsonc` sudah diisi serta `seed.sql` sudah dieksekusi minimal sekali secara manual).
+   - Untuk mengaktifkan auto-deploy, tambahkan di **GitHub Repository → Settings → Secrets and variables → Actions**:
+     - `CLOUDFLARE_API_TOKEN` (Token dengan izin `Workers Scripts:Edit`, `D1:Edit`, `Workers R2 Storage:Edit`)
+     - `CLOUDFLARE_ACCOUNT_ID` (Account ID Cloudflare Anda)
 
 4. **Final Deploy & Smoke Check:**
    ```bash
