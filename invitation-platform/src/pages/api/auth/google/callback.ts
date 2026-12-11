@@ -10,6 +10,7 @@ import {
 } from "@/services/auth/cookies";
 import {
   HttpGoogleOAuthProvider,
+  isGoogleOAuthConfigured,
   type GoogleOAuthProvider,
 } from "@/services/auth/google.provider";
 import { completeGoogleLogin } from "@/services/auth/service";
@@ -74,13 +75,13 @@ export async function handleGoogleCallback(
   let googleProvider = deps?.googleProvider;
 
   if (!googleProvider) {
-    const clientId = runtimeEnv.GOOGLE_CLIENT_ID?.trim();
-    const clientSecret = runtimeEnv.GOOGLE_CLIENT_SECRET?.trim();
-    if (!clientId || !clientSecret) {
+    if (!isGoogleOAuthConfigured(runtimeEnv)) {
       return redirectWithClearedOAuthCookie(
         "/login?error=google_not_configured",
       );
     }
+    const clientId = runtimeEnv.GOOGLE_CLIENT_ID!.trim();
+    const clientSecret = runtimeEnv.GOOGLE_CLIENT_SECRET!.trim();
     googleProvider = new HttpGoogleOAuthProvider({ clientId, clientSecret });
   }
 

@@ -772,6 +772,76 @@ describe("Auth Email+Password (Pre-Signup OTP), Google OAuth, Password Reset & S
     expect(newLoginRes.status).toBe(200);
   });
 
+  it("rejects weak passwords with 400 VALIDATION_ERROR on register and reset-password while still allowing legacy passwords on login", async () => {
+    const weakPasswords = ["password123", "PASSWORD123", "Password", "Ab1"];
+
+    for (const weakPassword of weakPasswords) {
+      const regRes = await registerPost(
+        createTestContext(
+          new Request("https://test.example.com/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: "Weak Pass User",
+              email: "weak@example.com",
+              password: weakPassword,
+              turnstileToken: "valid-mock-token",
+            }),
+          }),
+        ),
+      );
+      expect(regRes.status).toBe(400);
+      const regBody = (await regRes.json()) as { error: { code: string } };
+      expect(regBody.error.code).toBe("VALIDATION_ERROR");
+
+      const resetRes = await resetPasswordPost(
+        createTestContext(
+          new Request("https://test.example.com/api/auth/reset-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: "valid-length-reset-token-123456",
+              newPassword: weakPassword,
+            }),
+          }),
+        ),
+      );
+      expect(resetRes.status).toBe(400);
+      const resetBody = (await resetRes.json()) as { error: { code: string } };
+      expect(resetBody.error.code).toBe("VALIDATION_ERROR");
+    }
+
+    // Legacy user with simple password stored in DB can still log in
+    const db = createDb(env.DB);
+    const now = new Date().toISOString();
+    await db.insert(users).values({
+      id: crypto.randomUUID(),
+      email: "legacy@example.com",
+      name: "Legacy User",
+      role: "client",
+      authProvider: "email_password",
+      passwordHash: await hashPassword("legacypass"),
+      googleSub: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const legacyLoginRes = await loginPost(
+      createTestContext(
+        new Request("https://test.example.com/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: "legacy@example.com",
+            password: "legacypass",
+            turnstileToken: "valid-mock-token",
+          }),
+        }),
+      ),
+    );
+    expect(legacyLoginRes.status).toBe(200);
+  });
+
   it("rejects expired password reset tokens", async () => {
     await registerAndVerifyTestUser({
       name: "Expired Reset",
@@ -824,7 +894,7 @@ describe("Auth Email+Password (Pre-Signup OTP), Google OAuth, Password Reset & S
     const prevClientSecret = runtimeEnv.GOOGLE_CLIENT_SECRET;
 
     try {
-      // 1. Unconfigured Google OAuth -> redirects to /login?error=google_not_configured
+      // 1. Unconfigured or placeholder Google OAuth -> redirects to /login?error=google_not_configured
       delete runtimeEnv.GOOGLE_CLIENT_ID;
       const unconfiguredRes = await googleAuthGet(
         createTestContext(
@@ -833,6 +903,19 @@ describe("Auth Email+Password (Pre-Signup OTP), Google OAuth, Password Reset & S
       );
       expect(unconfiguredRes.status).toBe(302);
       expect(unconfiguredRes.headers.get("Location")).toBe(
+        "/login?error=google_not_configured",
+      );
+
+      runtimeEnv.GOOGLE_CLIENT_ID =
+        "your-google-client-id.apps.googleusercontent.com";
+      runtimeEnv.GOOGLE_CLIENT_SECRET = "your-google-client-secret";
+      const placeholderRes = await googleAuthGet(
+        createTestContext(
+          new Request("https://test.example.com/api/auth/google"),
+        ),
+      );
+      expect(placeholderRes.status).toBe(302);
+      expect(placeholderRes.headers.get("Location")).toBe(
         "/login?error=google_not_configured",
       );
 

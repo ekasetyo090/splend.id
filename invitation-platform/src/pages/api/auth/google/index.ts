@@ -7,14 +7,16 @@ import {
 } from "@/core/security/crypto";
 import { safeRedirectPath } from "@/core/security/redirect";
 import { buildGoogleOAuthStateCookie } from "@/services/auth/cookies";
-import { buildGoogleAuthorizationUrl } from "@/services/auth/google.provider";
+import {
+  buildGoogleAuthorizationUrl,
+  isGoogleOAuthConfigured,
+} from "@/services/auth/google.provider";
 import type { AppEnv } from "@/services/config/env";
 
 export const GET: APIRoute = async ({ url }) => {
   const runtimeEnv = env as AppEnv;
-  const clientId = runtimeEnv.GOOGLE_CLIENT_ID?.trim();
 
-  if (!clientId) {
+  if (!isGoogleOAuthConfigured(runtimeEnv)) {
     return new Response(null, {
       status: 302,
       headers: {
@@ -22,6 +24,8 @@ export const GET: APIRoute = async ({ url }) => {
       },
     });
   }
+
+  const clientId = runtimeEnv.GOOGLE_CLIENT_ID!.trim();
 
   const redirectTo = safeRedirectPath(
     url.searchParams.get("redirect"),

@@ -281,6 +281,19 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(html).toContain("99.000");
     expect(html).toContain("149.000");
 
+    // Regression guard: no internal/vendor jargon exposed on public landing page
+    expect(html).not.toMatch(
+      /\b(Cloudflare|Workers|D1|Tripay|Turnstile|WebP|Vogue)\b/i,
+    );
+    expect(html).not.toContain("?to=Nama+Tamu");
+    expect(html).not.toContain("?to=...");
+    expect(html).toContain("Pilihan Tema Warna");
+    expect(html).toContain("Koleksi Desain &amp; Pilihan Warna");
+    expect(html).toContain("Galeri Foto &amp; Amplop Digital");
+    expect(html).toContain("METODE PEMBAYARAN OTOMATIS &amp; INSTAN");
+    expect(html).toContain("SPECIAL EDITION");
+    expect(html).toContain("Platform Undangan Pernikahan Digital.");
+
     const tplApiRes = await publicTemplatesGet({
       request: new Request("https://test.example.com/api/public/templates"),
     } as never);

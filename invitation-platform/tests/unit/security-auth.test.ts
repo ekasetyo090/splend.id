@@ -7,7 +7,12 @@ import {
   hashPassword,
   verifyPassword,
 } from "@/core/security/crypto";
+import {
+  evaluatePasswordStrength,
+  StrongPasswordSchema,
+} from "@/core/security/password-policy";
 import { safeRedirectPath } from "@/core/security/redirect";
+import { isGoogleOAuthConfigured } from "@/services/auth/google.provider";
 
 describe("PBKDF2 Password Hashing & Verification", () => {
   it("hashes passwords using pbkdf2_sha256 with >= 100,000 iterations and unique 16-byte salts", async () => {
@@ -96,5 +101,102 @@ describe("generateOtpCode", () => {
       generated.add(code);
     }
     expect(generated.size).toBeGreaterThan(1);
+  });
+});
+
+describe("Password Policy & Strength Evaluation", () => {
+  it("rejects weak passwords in StrongPasswordSchema with specific Indonesian messages", () => {
+    expect(StrongPasswordSchema.safeParse("Ab1").success).toBe(false);
+    expect(StrongPasswordSchema.safeParse("password123").success).toBe(false);
+    expect(StrongPasswordSchema.safeParse("PASSWORD123").success).toBe(false);
+    expect(StrongPasswordSchema.safeParse("Password").success).toBe(false);
+    expect(StrongPasswordSchema.safeParse("A".repeat(129) + "a1").success).toBe(
+      false,
+    );
+
+    expect(StrongPasswordSchema.safeParse("Password123").success).toBe(true);
+    expect(StrongPasswordSchema.safeParse("Password123!").success).toBe(true);
+  });
+
+  it("evaluates strength checks, acceptability, score, and label accurately", () => {
+    const empty = evaluatePasswordStrength("");
+    expect(empty.isAcceptable).toBe(false);
+    expect(empty.score).toBe(0);
+    expect(empty.label).toBe("Sangat Lemah");
+
+    const tooShort = evaluatePasswordStrength("Ab1!xy");
+    expect(tooShort.checks.minLength).toBe(false);
+    expect(tooShort.isAcceptable).toBe(false);
+    expect(tooShort.score).toBe(1);
+    expect(tooShort.label).toBe("Lemah");
+
+    const missingUpper = evaluatePasswordStrength("password123");
+    expect(missingUpper.checks).toEqual({
+      minLength: true,
+      hasLowercase: true,
+      hasUppercase: false,
+      hasNumber: true,
+      hasSymbol: false,
+    });
+    expect(missingUpper.isAcceptable).toBe(false);
+    expect(missingUpper.score).toBe(2);
+    expect(missingUpper.label).toBe("Sedang");
+
+    const acceptable = evaluatePasswordStrength("Password123");
+    expect(acceptable.checks).toEqual({
+      minLength: true,
+      hasLowercase: true,
+      hasUppercase: true,
+      hasNumber: true,
+      hasSymbol: false,
+    });
+    expect(acceptable.isAcceptable).toBe(true);
+    expect(acceptable.score).toBe(3);
+    expect(acceptable.label).toBe("Kuat");
+
+    const veryStrong = evaluatePasswordStrength("Password123!");
+    expect(veryStrong.checks.hasSymbol).toBe(true);
+    expect(veryStrong.isAcceptable).toBe(true);
+    expect(veryStrong.score).toBe(4);
+    expect(veryStrong.label).toBe("Sangat Kuat");
+  });
+});
+
+describe("isGoogleOAuthConfigured", () => {
+  it("rejects missing, empty, and .dev.vars.example placeholder credentials", () => {
+    expect(isGoogleOAuthConfigured({})).toBe(false);
+    expect(
+      isGoogleOAuthConfigured({
+        GOOGLE_CLIENT_ID: "   ",
+        GOOGLE_CLIENT_SECRET: "real-secret-value",
+      }),
+    ).toBe(false);
+    expect(
+      isGoogleOAuthConfigured({
+        GOOGLE_CLIENT_ID: "your-google-client-id.apps.googleusercontent.com",
+        GOOGLE_CLIENT_SECRET: "your-google-client-secret",
+      }),
+    ).toBe(false);
+    expect(
+      isGoogleOAuthConfigured({
+        GOOGLE_CLIENT_ID: "123456.apps.googleusercontent.com",
+        GOOGLE_CLIENT_SECRET: "replace-with-google-secret",
+      }),
+    ).toBe(false);
+    expect(
+      isGoogleOAuthConfigured({
+        GOOGLE_CLIENT_ID: "example-client-id",
+        GOOGLE_CLIENT_SECRET: "valid-secret",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts valid non-placeholder client ID and secret pairs", () => {
+    expect(
+      isGoogleOAuthConfigured({
+        GOOGLE_CLIENT_ID: "1234567890-abc.apps.googleusercontent.com",
+        GOOGLE_CLIENT_SECRET: "GOCSPX-validSecretValue",
+      }),
+    ).toBe(true);
   });
 });

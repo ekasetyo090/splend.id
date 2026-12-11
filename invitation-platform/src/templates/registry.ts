@@ -141,7 +141,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateDefinition> = {
     name: "The Wedding Times",
     category: "editorial",
     description:
-      "Desain koran klasik bergaya Vogue Special Edition dengan tipografi editorial elegan.",
+      "Desain koran klasik edisi spesial dengan tipografi editorial elegan.",
     thumbnailUrl: "/templates/the-wedding-times/thumbnail.png",
     sortOrder: 1,
     defaultTheme: "classic",

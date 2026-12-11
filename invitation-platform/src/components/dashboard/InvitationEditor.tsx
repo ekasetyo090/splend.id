@@ -785,7 +785,7 @@ export default function InvitationEditor({
       if (!res.ok || !body.ok || !body.data) {
         setStatusMessage({
           type: "error",
-          text: body.error?.message ?? "Upload foto ke R2 gagal.",
+          text: body.error?.message ?? "Gagal mengunggah foto.",
         });
         return null;
       }
@@ -794,7 +794,7 @@ export default function InvitationEditor({
       setMediaAssets((prev) => [uploaded, ...prev]);
       setStatusMessage({
         type: "success",
-        text: `Foto berhasil dikompres ke WebP (${Math.round(uploaded.sizeBytes / 1024)} KB) dan diunggah.`,
+        text: `Foto berhasil dioptimalkan (${Math.round(uploaded.sizeBytes / 1024)} KB) dan diunggah.`,
       });
       return uploaded;
     } catch (err) {
@@ -870,7 +870,7 @@ export default function InvitationEditor({
       if (!res.ok || !body.ok) {
         setStatusMessage({
           type: "error",
-          text: body.error?.message ?? "Gagal menghapus aset R2.",
+          text: body.error?.message ?? "Gagal menghapus file.",
         });
         return;
       }
@@ -918,7 +918,7 @@ export default function InvitationEditor({
       }));
       setStatusMessage({
         type: "success",
-        text: "Aset media dihapus dari R2.",
+        text: "File media berhasil dihapus.",
       });
     } catch {
       setStatusMessage({
@@ -1385,7 +1385,7 @@ export default function InvitationEditor({
 
                 <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Foto Cover Utama (Otomatis kompres WebP)
+                    Foto Cover Utama (Otomatis dioptimalkan)
                   </label>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     {data.meta.coverImageUrl && (
@@ -1399,7 +1399,7 @@ export default function InvitationEditor({
                     )}
                     <label className="cursor-pointer rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-white hover:bg-stone-800">
                       {uploadingKey === "cover"
-                        ? "Mengompres & Mengunggah..."
+                        ? "Mengoptimalkan & Mengunggah..."
                         : "Upload Foto Cover"}
                       <input
                         type="file"
@@ -1550,7 +1550,7 @@ export default function InvitationEditor({
 
                       <div>
                         <label className="block text-xs font-medium text-stone-700">
-                          Foto Profil (WebP otomatis)
+                          Foto Profil (Otomatis dioptimalkan)
                         </label>
                         <div className="mt-1 flex items-center gap-2">
                           {person.photoUrl && (
@@ -1793,7 +1793,7 @@ export default function InvitationEditor({
               </div>
             )}
 
-            {/* TAB: Gallery & R2 Media */}
+            {/* TAB: Gallery & Media */}
             {activeTab === "gallery" && (
               <div className="space-y-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1802,8 +1802,8 @@ export default function InvitationEditor({
                       Galeri Foto ({data.gallery.length}/{limits.maxPhotos})
                     </h2>
                     <p className="text-xs text-stone-500">
-                      Foto dikompres ke WebP di browser sebelum diunggah ke R2.
-                      Aset R2 terpakai: {imageAssets.length}/{limits.maxPhotos}.
+                      Foto dioptimalkan otomatis di browser sebelum diunggah.
+                      Kuota foto terpakai: {imageAssets.length}/{limits.maxPhotos}.
                     </p>
                   </div>
 
@@ -2025,7 +2025,7 @@ export default function InvitationEditor({
                 {mediaAssets.length > 0 && (
                   <div className="border-t border-stone-200 pt-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                      File Tersimpan di Cloudflare R2 ({mediaAssets.length})
+                      File Media Tersimpan ({mediaAssets.length})
                     </h3>
                     <div className="mt-2 space-y-2">
                       {mediaAssets.map((asset) => (
@@ -2057,7 +2057,7 @@ export default function InvitationEditor({
                             onClick={() => void handleDeleteAsset(asset)}
                             className="shrink-0 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100"
                           >
-                            Hapus R2
+                            Hapus File
                           </button>
                         </div>
                       ))}
@@ -2349,7 +2349,7 @@ export default function InvitationEditor({
                       QRIS (Upload Gambar Kode QR)
                     </h3>
                     <p className="mt-0.5 text-xs text-stone-500">
-                      Unggah gambar kode QRIS (PNG/JPG/WebP) agar tamu dapat
+                      Unggah gambar kode QRIS agar tamu dapat
                       memindai langsung atau mengunduhnya. Ditampilkan dengan
                       latar putih bersih pada mode terang maupun gelap.
                     </p>

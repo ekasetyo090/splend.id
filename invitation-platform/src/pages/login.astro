@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import LoginForm from "@/components/auth/LoginForm";
 import { safeRedirectPath } from "@/core/security/redirect";
+import { isGoogleOAuthConfigured } from "@/services/auth/google.provider";
 import type { AppEnv } from "@/services/config/env";
 import "../styles/global.css";
 
@@ -21,6 +22,7 @@ const initialErrorCode = Astro.url.searchParams.get("error")?.trim() ?? "";
 const runtimeEnv = env as AppEnv;
 const turnstileSiteKey =
   runtimeEnv.PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA";
+const googleEnabled = isGoogleOAuthConfigured(runtimeEnv);
 ---
 
 <!doctype html>
@@ -127,6 +129,7 @@ const turnstileSiteKey =
             client:load
             redirectTo={redirectTo}
             turnstileSiteKey={turnstileSiteKey}
+            googleEnabled={googleEnabled}
             initialResetToken={initialResetToken}
             initialErrorCode={initialErrorCode}
           />

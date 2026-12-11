@@ -1,13 +1,129 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import {
+  evaluatePasswordStrength,
+  PASSWORD_MAX_LENGTH,
+  StrongPasswordSchema,
+} from "@/core/security/password-policy";
 import { safeRedirectPath } from "@/core/security/redirect";
+import PasswordStrengthIndicator from "./PasswordStrengthIndicator";
 
 type AuthMode = "login" | "register" | "forgot" | "reset";
 
 interface LoginFormProps {
   redirectTo: string;
   turnstileSiteKey: string;
+  googleEnabled?: boolean;
   initialResetToken?: string;
   initialErrorCode?: string;
+}
+
+interface PasswordInputProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoComplete: string;
+  minLength?: number;
+  maxLength?: number;
+  visible: boolean;
+  onToggleVisibility: () => void;
+  hasError?: boolean;
+}
+
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  minLength,
+  maxLength = PASSWORD_MAX_LENGTH,
+  visible,
+  onToggleVisibility,
+  hasError = false,
+}: PasswordInputProps) {
+  return (
+    <div className="relative mt-2">
+      <input
+        id={id}
+        type={visible ? "text" : "password"}
+        required
+        minLength={minLength}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`min-h-[44px] w-full border bg-[#FAF7F2] py-2.5 pr-11 pl-3.5 text-sm text-[#1A1816] transition focus:bg-white focus:outline-none ${
+          hasError
+            ? "border-rose-400 focus:border-rose-600"
+            : "border-[#E6DDD0] focus:border-[#1A1816]"
+        }`}
+      />
+      <button
+        type="button"
+        onClick={onToggleVisibility}
+        aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
+        aria-pressed={visible}
+        className="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center px-3 text-[#6B6257] transition hover:text-[#1A1816]"
+      >
+        {visible ? (
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.81 21.81 0 0 1 5.06-5.94" />
+            <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19" />
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+            <path d="m1 1 22 22" />
+          </svg>
+        ) : (
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
 }
 
 declare global {
@@ -42,6 +158,7 @@ const GOOGLE_OAUTH_ERROR_MESSAGES: Record<string, string> = {
 export default function LoginForm({
   redirectTo,
   turnstileSiteKey,
+  googleEnabled = false,
   initialResetToken = "",
   initialErrorCode = "",
 }: LoginFormProps) {
@@ -61,6 +178,13 @@ export default function LoginForm({
   const [resetToken, setResetToken] = useState(initialResetToken);
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [showRegisterConfirmPassword, setShowRegisterConfirmPassword] =
+    useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [showResetConfirmPassword, setShowResetConfirmPassword] =
+    useState(false);
 
   const [turnstileToken, setTurnstileToken] = useState(
     isMockTurnstile ? "mock-turnstile-token" : "",
@@ -160,7 +284,7 @@ export default function LoginForm({
     setInfo(null);
 
     if (!turnstileToken) {
-      setError("Selesaikan verifikasi keamanan Turnstile terlebih dahulu.");
+      setError("Selesaikan verifikasi keamanan terlebih dahulu.");
       return;
     }
 
@@ -193,8 +317,12 @@ export default function LoginForm({
     setError(null);
     setInfo(null);
 
-    if (password.length < 8) {
-      setError("Password minimal 8 karakter.");
+    const parsedPass = StrongPasswordSchema.safeParse(password);
+    if (!parsedPass.success) {
+      setError(
+        parsedPass.error.issues[0]?.message ??
+          "Password belum memenuhi syarat keamanan.",
+      );
       return;
     }
 
@@ -204,7 +332,7 @@ export default function LoginForm({
     }
 
     if (!turnstileToken) {
-      setError("Selesaikan verifikasi keamanan Turnstile terlebih dahulu.");
+      setError("Selesaikan verifikasi keamanan terlebih dahulu.");
       return;
     }
 
@@ -294,7 +422,7 @@ export default function LoginForm({
 
     if (!turnstileToken) {
       setError(
-        "Selesaikan verifikasi keamanan Turnstile terlebih dahulu sebelum mengirim ulang kode.",
+        "Selesaikan verifikasi keamanan terlebih dahulu sebelum mengirim ulang kode.",
       );
       return;
     }
@@ -340,7 +468,7 @@ export default function LoginForm({
     setInfo(null);
 
     if (!turnstileToken) {
-      setError("Selesaikan verifikasi keamanan Turnstile terlebih dahulu.");
+      setError("Selesaikan verifikasi keamanan terlebih dahulu.");
       return;
     }
 
@@ -380,8 +508,12 @@ export default function LoginForm({
     setError(null);
     setInfo(null);
 
-    if (newPassword.length < 8) {
-      setError("Password baru minimal 8 karakter.");
+    const parsedPass = StrongPasswordSchema.safeParse(newPassword);
+    if (!parsedPass.success) {
+      setError(
+        parsedPass.error.issues[0]?.message ??
+          "Password baru belum memenuhi syarat keamanan.",
+      );
       return;
     }
 
@@ -432,6 +564,23 @@ export default function LoginForm({
   }
 
   const googleLoginHref = `/api/auth/google?redirect=${encodeURIComponent(safeRedirect)}`;
+  const registerStrength = evaluatePasswordStrength(password);
+  const registerPasswordMismatch =
+    confirmPassword.length > 0 && password !== confirmPassword;
+  const registerCanSubmit =
+    registerStrength.isAcceptable &&
+    password.length <= PASSWORD_MAX_LENGTH &&
+    confirmPassword.length > 0 &&
+    password === confirmPassword;
+
+  const resetStrength = evaluatePasswordStrength(newPassword);
+  const resetPasswordMismatch =
+    confirmNewPassword.length > 0 && newPassword !== confirmNewPassword;
+  const resetCanSubmit =
+    resetStrength.isAcceptable &&
+    newPassword.length <= PASSWORD_MAX_LENGTH &&
+    confirmNewPassword.length > 0 &&
+    newPassword === confirmNewPassword;
 
   return (
     <div className="border border-[#E6DDD0] bg-white p-7 sm:p-8">
@@ -451,34 +600,33 @@ export default function LoginForm({
 
       {(mode === "login" || mode === "register") && (
         <>
-          <a
-            href={googleLoginHref}
-            className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1816] transition hover:border-[#B5935B] hover:bg-white"
-          >
-            <svg
-              className="h-4 w-4 shrink-0"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
+          {googleEnabled ? (
+            <a
+              href={googleLoginHref}
+              className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1816] transition hover:border-[#B5935B] hover:bg-white"
             >
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-              />
-            </svg>
-            <span>Lanjutkan dengan Google</span>
-          </a>
+              <GoogleIcon />
+              <span>Lanjutkan dengan Google</span>
+            </a>
+          ) : (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-3 rounded-full border border-[#E6DDD0] bg-[#FAF7F2] px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#9B9185] opacity-70"
+              >
+                <GoogleIcon />
+                <span>Lanjutkan dengan Google</span>
+              </button>
+              <p
+                data-testid="google-oauth-disabled-info"
+                className="text-center text-xs text-[#6B6257]"
+              >
+                Login Google belum aktif pada server ini. Silakan gunakan Email &amp; Password.
+              </p>
+            </div>
+          )}
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-[#E6DDD0]" />
@@ -564,16 +712,14 @@ export default function LoginForm({
                 Lupa Password?
               </button>
             </div>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
-              required
-              maxLength={128}
-              autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={setPassword}
               placeholder="Masukkan password Anda"
-              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
+              autoComplete="current-password"
+              visible={showLoginPassword}
+              onToggleVisibility={() => setShowLoginPassword((prev) => !prev)}
             />
           </div>
 
@@ -641,17 +787,22 @@ export default function LoginForm({
             >
               Password (Min. 8 Karakter)
             </label>
-            <input
+            <PasswordInput
               id="register-password"
-              type="password"
-              required
-              minLength={8}
-              maxLength={128}
-              autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimal 8 karakter"
-              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
+              onChange={setPassword}
+              placeholder="Contoh: SandiKuat123!"
+              autoComplete="new-password"
+              minLength={8}
+              visible={showRegisterPassword}
+              onToggleVisibility={() =>
+                setShowRegisterPassword((prev) => !prev)
+              }
+            />
+            <PasswordStrengthIndicator
+              password={password}
+              strength={registerStrength}
+              idPrefix="register"
             />
           </div>
 
@@ -662,26 +813,36 @@ export default function LoginForm({
             >
               Konfirmasi Password
             </label>
-            <input
+            <PasswordInput
               id="register-confirm-password"
-              type="password"
-              required
-              minLength={8}
-              maxLength={128}
-              autoComplete="new-password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={setConfirmPassword}
               placeholder="Ulangi password Anda"
-              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
+              autoComplete="new-password"
+              minLength={8}
+              visible={showRegisterConfirmPassword}
+              onToggleVisibility={() =>
+                setShowRegisterConfirmPassword((prev) => !prev)
+              }
+              hasError={registerPasswordMismatch}
             />
+            {registerPasswordMismatch && (
+              <p
+                role="alert"
+                data-testid="register-confirm-mismatch"
+                className="mt-1.5 text-xs text-rose-700"
+              >
+                Konfirmasi password tidak sama dengan password di atas.
+              </p>
+            )}
           </div>
 
           {!isMockTurnstile && <div ref={widgetRef} className="min-h-[65px]" />}
 
           <button
             type="submit"
-            disabled={loading || !hydrated}
-            className="min-h-[48px] w-full rounded-full bg-[#1A1816] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26] disabled:opacity-50"
+            disabled={loading || !hydrated || !registerCanSubmit}
+            className="min-h-[48px] w-full rounded-full bg-[#1A1816] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Mengirim Kode OTP..." : "Kirim Kode Verifikasi"}
           </button>
@@ -844,17 +1005,20 @@ export default function LoginForm({
             >
               Password Baru (Min. 8 Karakter)
             </label>
-            <input
+            <PasswordInput
               id="reset-password"
-              type="password"
-              required
-              minLength={8}
-              maxLength={128}
-              autoComplete="new-password"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Minimal 8 karakter"
-              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
+              onChange={setNewPassword}
+              placeholder="Contoh: SandiBaru123!"
+              autoComplete="new-password"
+              minLength={8}
+              visible={showResetPassword}
+              onToggleVisibility={() => setShowResetPassword((prev) => !prev)}
+            />
+            <PasswordStrengthIndicator
+              password={newPassword}
+              strength={resetStrength}
+              idPrefix="reset"
             />
           </div>
 
@@ -865,24 +1029,34 @@ export default function LoginForm({
             >
               Konfirmasi Password Baru
             </label>
-            <input
+            <PasswordInput
               id="reset-confirm-password"
-              type="password"
-              required
-              minLength={8}
-              maxLength={128}
-              autoComplete="new-password"
               value={confirmNewPassword}
-              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              onChange={setConfirmNewPassword}
               placeholder="Ulangi password baru"
-              className="mt-2 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none"
+              autoComplete="new-password"
+              minLength={8}
+              visible={showResetConfirmPassword}
+              onToggleVisibility={() =>
+                setShowResetConfirmPassword((prev) => !prev)
+              }
+              hasError={resetPasswordMismatch}
             />
+            {resetPasswordMismatch && (
+              <p
+                role="alert"
+                data-testid="reset-confirm-mismatch"
+                className="mt-1.5 text-xs text-rose-700"
+              >
+                Konfirmasi password baru tidak sama dengan password baru di atas.
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
-            disabled={loading || !hydrated}
-            className="min-h-[48px] w-full rounded-full bg-[#1A1816] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26] disabled:opacity-50"
+            disabled={loading || !hydrated || !resetCanSubmit}
+            className="min-h-[48px] w-full rounded-full bg-[#1A1816] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition hover:bg-[#2E2A26] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Menyimpan..." : "Simpan Password Baru"}
           </button>

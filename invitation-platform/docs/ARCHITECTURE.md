@@ -59,7 +59,7 @@ invitation-platform/
 ├── src/
 │   ├── core/                     # Logika bisnis murni (tanpa I/O) -> 100% Unit Tested
 │   │   ├── schemas/              # Zod schemas (InvitationData, API DTOs, Webhook)
-│   │   ├── security/             # Sanitizer, HMAC verifier, slug validator, password/token helpers
+│   │   ├── security/             # Sanitizer, HMAC verifier, slug validator, password policy & token helpers
 │   │   ├── pricing/              # Kalkulasi harga, masa aktif, grace period
 │   │   └── whatsapp/             # Generator link personal (?to=...) & pesan WA
 │   ├── db/
@@ -176,8 +176,9 @@ export interface PaymentGatewayAdapter {
 ## 6. Aturan Keamanan Wajib (Security Checklist)
 
 1. **Autentikasi & Session (3 Jalur Terstandar):**
-   - **Google OAuth 2.0 + PKCE (`0` email):** `GET /api/auth/google` & `/api/auth/google/callback` memakai PKCE (`S256`) + state cookie `HttpOnly`, mewajibkan `email_verified === true` dari Google sebelum menautkan/membuat akun di `users`.
+   - **Google OAuth 2.0 + PKCE (`0` email):** `GET /api/auth/google` & `/api/auth/google/callback` memakai PKCE (`S256`) + state cookie `HttpOnly`, mewajibkan `email_verified === true` dari Google sebelum menautkan/membuat akun di `users`. Guard `isGoogleOAuthConfigured(env)` menolak kredensial kosong maupun placeholder contoh dari `.dev.vars.example` (`your-*`, `replace-with*`, `example*`) dan mengarahkan aman ke `/login?error=google_not_configured`.
    - **Email + Password dengan Pre-Signup OTP 1x saat Daftar (`0` email saat login berikutnya):**
+     - **Kebijakan Kekuatan Password (`src/core/security/password-policy.ts`):** `RegisterInputSchema` dan `ResetPasswordInputSchema` mewajibkan `StrongPasswordSchema` (panjang 8–128 karakter, minimal 1 huruf kecil, 1 huruf besar, dan 1 angka; UI `/login` juga menampilkan meter bar real-time 4 segmen, checklist syarat, toggle tampil/sembunyikan password, dan validasi konfirmasi). `LoginInputSchema` tetap longgar (`min(1).max(128)`) agar akun lama tetap dapat masuk lalu diverifikasi lewat PBKDF2.
      - Tahap 1 (`POST /api/auth/register`): memvalidasi Turnstile, memastikan email belum terdaftar di `users`, melakukan hashing password PBKDF2-SHA256, menyimpan sementara di `pending_registrations` (TTL 10 menit, OTP SHA-256 `${email}:${otpCode}`), dan mengirim **1 email OTP 6 digit** sebelum akun resmi dibuat di `users`.
      - Tahap 2 (`POST /api/auth/register/verify`): memverifikasi OTP secara *constant-time* (maks 5 percobaan salah -> `429`), memindahkan user ke tabel `users` (`role = 'client'` hardcoded), menghapus `pending_registrations`, dan menerbitkan session cookie.
      - Login harian (`POST /api/auth/login`): memverifikasi password PBKDF2 dan langsung membuat session (**0 email terkirim**).

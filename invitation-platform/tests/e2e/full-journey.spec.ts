@@ -62,15 +62,33 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
     page.getByRole("heading", { name: /Masuk atau Daftar/i }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /Lanjutkan dengan Google/i }),
-  ).toBeVisible();
+    page.getByRole("button", { name: /Lanjutkan dengan Google/i }),
+  ).toBeDisabled();
+  await expect(page.getByTestId("google-oauth-disabled-info")).toBeVisible();
 
   await page.getByRole("tab", { name: "Daftar" }).click();
   await page.locator("#register-name").fill("Andi & Siti");
   await page.locator("#register-email").fill(testEmail);
+
+  const registerSubmitBtn = page.getByRole("button", {
+    name: "Kirim Kode Verifikasi",
+  });
+  await page.locator("#register-password").fill("password123");
+  await expect(page.getByTestId("register-strength-label")).toHaveText("Sedang");
+  await expect(registerSubmitBtn).toBeDisabled();
+
   await page.locator("#register-password").fill("PasswordE2E123!");
+  await expect(page.getByTestId("register-strength-label")).toHaveText(
+    "Sangat Kuat",
+  );
+  await page.locator("#register-confirm-password").fill("BedaPassword123!");
+  await expect(page.getByTestId("register-confirm-mismatch")).toBeVisible();
+  await expect(registerSubmitBtn).toBeDisabled();
+
   await page.locator("#register-confirm-password").fill("PasswordE2E123!");
-  await page.getByRole("button", { name: "Kirim Kode Verifikasi" }).click();
+  await expect(page.getByTestId("register-confirm-mismatch")).toHaveCount(0);
+  await expect(registerSubmitBtn).toBeEnabled();
+  await registerSubmitBtn.click();
 
   await expect(page.locator("#register-otp")).toBeVisible();
   const outboxRes = await page.request.get(
@@ -146,10 +164,10 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   });
 
   await expect(
-    page.getByText(/Foto berhasil dikompres ke WebP/i),
+    page.getByText(/Foto berhasil dioptimalkan/i),
   ).toBeVisible();
   await expect(
-    page.getByText(/File Tersimpan di Cloudflare R2 \(1\)/i),
+    page.getByText(/File Media Tersimpan \(1\)/i),
   ).toBeVisible();
 
   // Verify "Background Ikon Navigasi (Opsional)" 6-slot UI: reuse uploaded photo & reset
@@ -502,5 +520,59 @@ test("live /u/[slug] full-foto renders edge-to-edge full-screen on desktop and m
         expect(sec!.contain).toBe("none");
       }
     }
+  }
+});
+
+test("hero editorial showcase renders without tablet bezel or card overlap on 1280x720 and 1440x900", async ({
+  page,
+}) => {
+  type Box = { x: number; y: number; width: number; height: number };
+  const overlaps = (a: Box, b: Box) =>
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y;
+
+  for (const vp of [
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const mainCard = page.locator('[data-hero-card="main"]');
+    const airmailCard = page.locator('[data-hero-card="airmail"]');
+    const scrapbookCard = page.locator('[data-hero-card="scrapbook"]');
+    const heroTitle = page.locator("[data-hero-title]");
+    const heroCta = page.locator("[data-hero-cta]");
+
+    await expect(mainCard).toBeVisible();
+    await expect(airmailCard).toBeVisible();
+    await expect(scrapbookCard).toBeVisible();
+    await expect(heroTitle).toHaveText("The Wedding Times");
+    await expect(heroCta).toContainText("Lihat di Katalog");
+
+    const mainClass = await mainCard.getAttribute("class");
+    expect(mainClass).not.toContain("rounded-[2.2rem]");
+    expect(mainClass).not.toContain("border-[7px]");
+
+    const mainBox = await mainCard.boundingBox();
+    const airmailBox = await airmailCard.boundingBox();
+    const scrapbookBox = await scrapbookCard.boundingBox();
+    const titleBox = await heroTitle.boundingBox();
+    const ctaBox = await heroCta.boundingBox();
+
+    expect(mainBox).not.toBeNull();
+    expect(airmailBox).not.toBeNull();
+    expect(scrapbookBox).not.toBeNull();
+    expect(titleBox).not.toBeNull();
+    expect(ctaBox).not.toBeNull();
+
+    expect(overlaps(titleBox!, airmailBox!)).toBe(false);
+    expect(overlaps(titleBox!, scrapbookBox!)).toBe(false);
+    expect(overlaps(ctaBox!, airmailBox!)).toBe(false);
+    expect(overlaps(ctaBox!, scrapbookBox!)).toBe(false);
+    expect(overlaps(mainBox!, airmailBox!)).toBe(false);
+    expect(overlaps(mainBox!, scrapbookBox!)).toBe(false);
   }
 });

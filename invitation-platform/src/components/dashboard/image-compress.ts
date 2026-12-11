@@ -90,7 +90,7 @@ export async function compressImageToWebP(
     if (file.size <= maxBytes && file.type.startsWith("image/")) {
       return file;
     }
-    throw new Error("Gagal mengonversi gambar ke format WebP.");
+    throw new Error("Gagal mengoptimalkan gambar.");
   }
 
   if (resultBlob.size > maxBytes) {

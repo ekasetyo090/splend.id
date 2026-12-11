@@ -187,7 +187,7 @@ export default function CheckoutModal({
             </div>
           </div>
 
-          {/* Step 2: Pilih Metode Pembayaran Tripay */}
+          {/* Step 2: Pilih Metode Pembayaran */}
           <div>
             <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
               2. Pilih Metode Pembayaran

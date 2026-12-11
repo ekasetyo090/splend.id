@@ -7,7 +7,7 @@ VALUES
 
 INSERT INTO templates (id, name, category, description, thumbnail_url, is_active, sort_order, created_at)
 VALUES
-  ('the-wedding-times', 'The Wedding Times', 'editorial', 'Desain koran klasik bergaya Vogue Special Edition dengan tipografi editorial elegan.', '/templates/the-wedding-times/thumbnail.png', 1, 1, '2026-12-09T00:00:00.000Z'),
+  ('the-wedding-times', 'The Wedding Times', 'editorial', 'Desain koran klasik edisi spesial dengan tipografi editorial elegan.', '/templates/the-wedding-times/thumbnail.png', 1, 1, '2026-12-09T00:00:00.000Z'),
   ('airmail-to-forever', 'Airmail to Forever', 'vintage', 'Tema surat cinta pos udara vintage dengan perangko, tulisan tangan, dan nuansa romantis.', '/templates/airmail-to-forever/thumbnail.png', 1, 2, '2026-12-09T00:00:00.000Z'),
   ('boarding-pass', 'Boarding Pass', 'creative', 'Undangan unik berbentuk tiket penerbangan menuju hari bahagia bersama pasangan.', '/templates/boarding-pass/thumbnail.png', 1, 3, '2026-12-09T00:00:00.000Z'),
   ('full-foto', 'The Lookbook', 'editorial', 'Gaya editorial majalah foto prewedding modern dengan bingkai potret elegan, tipografi kontemporer, dan dukungan 12 tema warna.', '/templates/full-foto/thumbnail.png', 1, 4, '2026-12-09T00:00:00.000Z'),

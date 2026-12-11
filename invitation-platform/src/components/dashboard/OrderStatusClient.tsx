@@ -188,13 +188,14 @@ export default function OrderStatusClient({
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">Metode &amp; Gateway</dt>
+            <dt className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">Metode Pembayaran</dt>
             <dd className="mt-1 font-semibold text-[#1A1816]">
-              {order.paymentMethod} ({order.paymentGateway.toUpperCase()})
+              {order.paymentMethod}{" "}
+              {order.paymentGateway === "mock" ? "(Simulasi Lokal)" : "(Otomatis)"}
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">Referensi Gateway</dt>
+            <dt className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">Kode Referensi Pembayaran</dt>
             <dd className="mt-1 font-mono text-xs text-[#6B6257]">
               {order.gatewayRef ?? "-"}
             </dd>
@@ -236,7 +237,7 @@ export default function OrderStatusClient({
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center rounded-full bg-[#1A1816] px-6 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A]"
                 >
-                  Lanjutkan Pembayaran di Tripay ↗
+                  Lanjutkan Pembayaran ↗
                 </a>
               </div>
             )}
@@ -244,10 +245,10 @@ export default function OrderStatusClient({
             {isMockProvider && order.paymentGateway === "mock" && (
               <div className="rounded-xl border border-[#E6DDD0] bg-[#F3EDE2] p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
-                  Mode Simulasi Pembayaran Lokal (MockPaymentAdapter)
+                  Mode Simulasi Pembayaran Lokal
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#6B6257]">
-                  Gateway pembayaran sedang berjalan dalam mode mock. Gunakan tombol di bawah untuk mensimulasikan callback webhook terverifikasi.
+                  Simulasi pembayaran lokal aktif. Gunakan tombol di bawah untuk menguji pembaruan status pembayaran.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <button

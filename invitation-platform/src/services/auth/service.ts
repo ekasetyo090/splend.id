@@ -8,6 +8,7 @@ import {
   timingSafeEqualStrings,
   verifyPassword,
 } from "@/core/security/crypto";
+import { StrongPasswordSchema } from "@/core/security/password-policy";
 import type { Database } from "@/db/client";
 import {
   passwordResetTokens,
@@ -35,10 +36,7 @@ export const RegisterInputSchema = z.object({
     .min(1, "Nama lengkap wajib diisi.")
     .max(100, "Nama lengkap maksimal 100 karakter."),
   email: z.email("Format email tidak valid.").max(254),
-  password: z
-    .string()
-    .min(8, "Password minimal 8 karakter.")
-    .max(128, "Password maksimal 128 karakter."),
+  password: StrongPasswordSchema,
   turnstileToken: z.string().min(1, "Verifikasi keamanan wajib diisi.").max(2048),
 });
 
@@ -70,10 +68,7 @@ export const ResetPasswordInputSchema = z.object({
     .trim()
     .min(16, "Token reset password tidak valid.")
     .max(256, "Token reset password tidak valid."),
-  newPassword: z
-    .string()
-    .min(8, "Password baru minimal 8 karakter.")
-    .max(128, "Password baru maksimal 128 karakter."),
+  newPassword: StrongPasswordSchema,
 });
 
 export interface AuthUser {

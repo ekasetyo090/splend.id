@@ -2,6 +2,39 @@ const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo";
 
+function isPlaceholderOAuthValue(value: string | undefined): boolean {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) {
+    return true;
+  }
+
+  const lower = trimmed.toLowerCase();
+  return (
+    lower.startsWith("your-") ||
+    lower.startsWith("your_") ||
+    lower.includes("replace-with") ||
+    lower.includes("replace_with") ||
+    lower.includes("example") ||
+    lower.includes("placeholder") ||
+    lower.startsWith("http://") ||
+    lower.startsWith("https://")
+  );
+}
+
+/**
+ * Checks whether Google OAuth credentials are configured with non-empty,
+ * non-placeholder values (ignoring .dev.vars.example sample strings).
+ */
+export function isGoogleOAuthConfigured(env: {
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+}): boolean {
+  return (
+    !isPlaceholderOAuthValue(env.GOOGLE_CLIENT_ID) &&
+    !isPlaceholderOAuthValue(env.GOOGLE_CLIENT_SECRET)
+  );
+}
+
 export interface GoogleUserProfile {
   sub: string;
   email: string;

@@ -278,12 +278,12 @@ Format respons standar untuk semua endpoint JSON:
 ### 3.1 Auth (`/api/auth/*`)
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Publik + Turnstile | Tahap Pre-Signup OTP: validasi data, cek duplikat `users`, upsert ke `pending_registrations` (TTL 10 menit), kirim 1 email OTP 6 digit (`200 OK { verificationRequired: true, email, expiresInSeconds: 600 }`) tanpa membuat user/session |
+| `POST` | `/api/auth/register` | Publik + Turnstile | Tahap Pre-Signup OTP: validasi data & `StrongPasswordSchema` (8–128 karakter, huruf kecil, huruf besar, angka), cek duplikat `users`, upsert ke `pending_registrations` (TTL 10 menit), kirim 1 email OTP 6 digit (`200 OK { verificationRequired: true, email, expiresInSeconds: 600 }`) tanpa membuat user/session |
 | `POST` | `/api/auth/register/verify` | Publik | Verifikasi OTP 6 digit (maks 5 percobaan), insert user ke `users` (`role = 'client'`, `auth_provider = 'email_password'`), hapus `pending_registrations`, buat `sessions`, dan set HTTP-only cookie (`201 Created`) |
-| `POST` | `/api/auth/login` | Publik + Turnstile | Login Email + Password, verifikasi PBKDF2 hash, buat `sessions`, set HTTP-only cookie (`0` email terkirim) |
+| `POST` | `/api/auth/login` | Publik + Turnstile | Login Email + Password (`min(1).max(128)` agar kompatibel dengan akun lama), verifikasi PBKDF2 hash, buat `sessions`, set HTTP-only cookie (`0` email terkirim) |
 | `POST` | `/api/auth/forgot-password` | Publik + Turnstile | Kirim email tautan reset password (TTL 15 menit) dengan respons generik `200 OK` |
-| `POST` | `/api/auth/reset-password` | Publik | Verifikasi token reset, update `password_hash`, dan hapus seluruh `sessions` lama user |
-| `GET` | `/api/auth/google` | Publik | Mulai alur Google OAuth 2.0 + PKCE (`state` & `code_verifier` di cookie `HttpOnly`, `0` email terkirim) |
+| `POST` | `/api/auth/reset-password` | Publik | Verifikasi token reset, validasi `StrongPasswordSchema` pada `newPassword`, update `password_hash`, dan hapus seluruh `sessions` lama user |
+| `GET` | `/api/auth/google` | Publik | Guard `isGoogleOAuthConfigured(env)` (redirect ke `/login?error=google_not_configured` bila kosong/placeholder), lalu mulai alur Google OAuth 2.0 + PKCE (`state` & `code_verifier` di cookie `HttpOnly`, `0` email terkirim) |
 | `GET` | `/api/auth/google/callback` | Publik | Validasi `state`, tukar `code`, tautkan/buat user (`email_verified === true`), bersihkan `pending_registrations` bila ada, buat `sessions`, dan redirect (`0` email terkirim) |
 | `POST` | `/api/auth/logout` | User | Hapus session dari D1 & bersihkan cookie |
 | `GET` | `/api/auth/me` | User | Mengembalikan profil user aktif |

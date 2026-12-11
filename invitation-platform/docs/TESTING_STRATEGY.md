@@ -38,6 +38,8 @@
    - Normalisasi nomor telepon (`0812...` -> `62812...`).
 6. **Keamanan Auth & Kriptografi (`security-auth.test.ts`):**
    - Hashing & verifikasi password PBKDF2-SHA256 (`pbkdf2_sha256$100000$<salt>$<hash>`), salt acak per user, serta penolakan format hash rusak/password salah.
+   - Kebijakan & evaluasi kekuatan password (`StrongPasswordSchema` & `evaluatePasswordStrength`): menolak `<8` karakter, tanpa huruf besar, tanpa huruf kecil, atau tanpa angka; menerima kombinasi valid & menaikkan skor menjadi `Sangat Kuat` (`score = 4`) dengan simbol.
+   - Guard kredensial Google OAuth (`isGoogleOAuthConfigured`): menolak string kosong dan placeholder `.dev.vars.example` (`your-*`, `replace-with*`, `example*`), serta menerima kredensial non-placeholder.
    - Generator OTP 6 digit (`generateOtpCode`) seragam dan selalu berformat `/^\d{6}$/`.
    - Generator PKCE (`generateCodeVerifier`, `computeCodeChallengeS256`) sesuai RFC 7636.
    - Validasi `safeRedirectPath`: menerima path relatif aman (`/dashboard...`), menolak `//evil.com`, URL eksternal, dan karakter kontrol.
@@ -50,10 +52,11 @@ Setiap file tes menggunakan database D1 & R2 terisolasi (via Miniflare / `@cloud
    - Verifikasi OTP (`POST /api/auth/register/verify`): OTP salah menambah `attempts` dan mengembalikan `400`; salah > 5 kali ditolak `429`; OTP kadaluarsa ditolak `400`.
    - Verifikasi OTP benar (`POST /api/auth/register/verify`): memindahkan user ke `users`, menghapus `pending_registrations`, mengembalikan `201`, set cookie `HttpOnly; Secure; SameSite=Lax`, dan `GET /api/auth/me` sukses (`200`).
    - Registrasi email duplikat (sudah di `users`) -> ditolak (`409`).
-   - Login password benar (`POST /api/auth/login`) -> sukses (`200`, **0 email baru terkirim**); email tidak terdaftar atau password salah -> `401` generik (anti-user-enumeration).
+   - Login password benar (`POST /api/auth/login`) -> sukses (`200`, **0 email baru terkirim**); email tidak terdaftar atau password salah -> `401` generik (anti-user-enumeration); akun lama dengan password non-kompleks tetap bisa login.
+   - Kebijakan password kuat pada `POST /api/auth/register` dan `POST /api/auth/reset-password`: menolak password lemah (`"password123"`, `"PASSWORD123"`, `"Password"`, `"Ab1"`) dengan `400 VALIDATION_ERROR`.
    - Verifikasi Turnstile gagal pada `register`, `login`, dan `forgot-password` -> ditolak (`403`).
    - Lupa Password (`forgot-password`) -> `200 OK` generik untuk email tak terdaftar (0 email) & kirim link reset untuk user terdaftar; Reset Password (`reset-password`) -> update password, konsumsi token atomik, dan **revoke seluruh session lama** user.
-   - Google OAuth (`GET /api/auth/google` & `/api/auth/google/callback`): `0` email terkirim, state mismatch (`400`), user baru (`auth_provider = 'google'`), dan account linking aman ketika `email_verified === true` tanpa menimpa `role` atau `password_hash`.
+   - Google OAuth (`GET /api/auth/google` & `/api/auth/google/callback`): `0` email terkirim, placeholder `GOOGLE_CLIENT_ID` redirect aman ke `/login?error=google_not_configured`, state mismatch (`400`), user baru (`auth_provider = 'google'`), dan account linking aman ketika `email_verified === true` tanpa menimpa `role` atau `password_hash`.
    - Anti-privilege escalation: injeksi `role: "admin"` saat register diabaikan (`role` tetap `'client'`).
    - Logout -> cookie lama tidak bisa dipakai lagi (`401`).
 2. **Anti-IDOR & Otorisasi (`authorization-idor.test.ts`):**
@@ -88,7 +91,7 @@ Setiap file tes menggunakan database D1 & R2 terisolasi (via Miniflare / `@cloud
 Menjalankan server lokal (`wrangler dev` / Astro dev dengan `PAYMENT_PROVIDER=mock`, `EMAIL_PROVIDER=mock`, dan Turnstile test key):
 1. **Happy Path Lengkap (`full-journey.spec.ts`):**
    - Pengunjung membuka Showcase (`/`) -> klik Live Demo `the-wedding-times` -> klik "Gunakan Template".
-   - Daftar menggunakan Email + Password di `/login` -> baca kode OTP 6 digit dari `/api/auth/mock-outbox` -> verifikasi OTP -> masuk ke `/dashboard`.
+   - Daftar menggunakan Email + Password kuat di `/login` (memverifikasi indikator kekuatan password & validasi konfirmasi password, serta tombol Google nonaktif saat belum dikonfigurasi) -> baca kode OTP 6 digit dari `/api/auth/mock-outbox` -> verifikasi OTP -> masuk ke `/dashboard`.
    - Mengisi Editor Undangan (nama mempelai, acara, upload 1 gambar, cek Live Preview berubah).
    - Klik "Aktifkan Paket 6 Bulan" -> simulasi pembayaran sukses via `MockPaymentAdapter` -> status berubah menjadi `Published`.
    - Buka halaman undangan publik `/u/[slug]?to=Budi+Santoso` -> memastikan teks "Budi Santoso" tampil -> isi form RSVP & ucapan -> kembali ke Dashboard Klien dan verifikasi RSVP muncul di tabel.
