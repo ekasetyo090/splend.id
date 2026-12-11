@@ -1,8 +1,14 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { calculatePaidLifecycle } from "@/core/pricing/lifecycle";
+import { resolveMostPopularPlanId } from "@/core/pricing/plans";
+import {
+  evaluatePromoDiscount,
+  normalizePromoCode,
+  PromoCodeFormatSchema,
+} from "@/core/pricing/promo";
 import type { Database } from "@/db/client";
-import { invitations, orders, plans, users } from "@/db/schema";
+import { invitations, orders, plans, promoCodes, users } from "@/db/schema";
 import type { AuthUser, ServiceResult } from "@/services/auth/service";
 import { findOwnedInvitation } from "@/services/dashboard/invitations.service";
 import { buildPaymentConfirmationEmail } from "@/services/email/templates";
@@ -11,6 +17,11 @@ import {
   SUPPORTED_PAYMENT_METHOD_CODES,
   type PaymentGatewayAdapter,
 } from "./types";
+
+export const ValidatePromoInputSchema = z.object({
+  planId: z.string().trim().min(1, "Paket langganan wajib dipilih."),
+  promoCode: PromoCodeFormatSchema,
+});
 
 export const CheckoutInputSchema = z.object({
   invitationId: z.string().min(1, "ID undangan wajib diisi."),
@@ -22,6 +33,20 @@ export const CheckoutInputSchema = z.object({
     .refine(
       (v) => SUPPORTED_PAYMENT_METHOD_CODES.includes(v),
       "Metode pembayaran tidak didukung.",
+    ),
+  promoCode: z
+    .union([
+      z
+        .string()
+        .trim()
+        .transform((v) => (v.length === 0 ? undefined : normalizePromoCode(v))),
+      z.null(),
+    ])
+    .optional()
+    .transform((v) => (v === null ? undefined : v))
+    .refine(
+      (v) => v === undefined || /^[A-Z0-9_-]{3,32}$/.test(v),
+      "Format kode voucher tidak valid.",
     ),
 });
 
@@ -38,6 +63,8 @@ export interface OrderDto {
   planDurationMonths: number;
   orderType: "activation" | "renewal";
   amountIdr: number;
+  promoCode: string | null;
+  discountIdr: number;
   paymentGateway: string;
   paymentMethod: string;
   status: "pending" | "paid" | "expired" | "failed";
@@ -67,9 +94,20 @@ export interface PlanDto {
   id: string;
   name: string;
   priceIdr: number;
+  originalPriceIdr: number | null;
+  promoLabel: string | null;
   durationMonths: number;
   maxPhotos: number;
   allowCustomMusic: boolean;
+  isMostPopular: boolean;
+}
+
+export interface ValidatePromoPreviewDto {
+  promoCode: string;
+  originalAmountIdr: number;
+  discountIdr: number;
+  finalAmountIdr: number;
+  description: string;
 }
 
 export function generateOrderCode(now: Date = new Date()): string {
@@ -85,20 +123,103 @@ export function generateOrderCode(now: Date = new Date()): string {
 }
 
 export async function listActivePlans(db: Database): Promise<PlanDto[]> {
-  const rows = await db
-    .select()
-    .from(plans)
-    .where(eq(plans.isActive, 1))
-    .orderBy(asc(plans.durationMonths));
+  const [rows, paidCountRows] = await Promise.all([
+    db
+      .select()
+      .from(plans)
+      .where(eq(plans.isActive, 1))
+      .orderBy(asc(plans.priceIdr), asc(plans.durationMonths), asc(plans.id)),
+    db
+      .select({
+        planId: orders.planId,
+        paidCount: sql<number>`COUNT(*)`,
+      })
+      .from(orders)
+      .where(eq(orders.status, "paid"))
+      .groupBy(orders.planId),
+  ]);
+
+  const paidCountByPlan = new Map<string, number>();
+  for (const row of paidCountRows) {
+    paidCountByPlan.set(row.planId, Number(row.paidCount ?? 0));
+  }
+
+  const mostPopularPlanId = resolveMostPopularPlanId(
+    rows.map((row) => ({
+      id: row.id,
+      priceIdr: row.priceIdr,
+      durationMonths: row.durationMonths,
+      isActive: row.isActive,
+      paidCount: paidCountByPlan.get(row.id) ?? 0,
+    })),
+  );
 
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
     priceIdr: row.priceIdr,
+    originalPriceIdr: row.originalPriceIdr ?? null,
+    promoLabel: row.promoLabel ?? null,
     durationMonths: row.durationMonths,
     maxPhotos: row.maxPhotos,
     allowCustomMusic: row.allowCustomMusic === 1,
+    isMostPopular: row.id === mostPopularPlanId,
   }));
+}
+
+export async function validatePromoForPlan(params: {
+  db: Database;
+  planId: string;
+  promoCode: string;
+  now?: Date;
+}): Promise<ServiceResult<ValidatePromoPreviewDto>> {
+  const [plan] = await params.db
+    .select()
+    .from(plans)
+    .where(and(eq(plans.id, params.planId), eq(plans.isActive, 1)))
+    .limit(1);
+
+  if (!plan) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_PLAN",
+      message: "Paket langganan tidak tersedia atau tidak aktif.",
+    };
+  }
+
+  const cleanCode = normalizePromoCode(params.promoCode);
+  const [promoRow] = await params.db
+    .select()
+    .from(promoCodes)
+    .where(eq(promoCodes.code, cleanCode))
+    .limit(1);
+
+  const evaluation = evaluatePromoDiscount({
+    planPriceIdr: plan.priceIdr,
+    promo: promoRow ?? null,
+    now: params.now,
+  });
+
+  if (!evaluation.ok) {
+    return {
+      ok: false,
+      status: 400,
+      code: evaluation.code,
+      message: evaluation.message,
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      promoCode: evaluation.promoCode,
+      originalAmountIdr: evaluation.originalAmountIdr,
+      discountIdr: evaluation.discountIdr,
+      finalAmountIdr: evaluation.finalAmountIdr,
+      description: evaluation.description,
+    },
+  };
 }
 
 export async function createCheckoutOrder(params: {
@@ -159,6 +280,38 @@ export async function createCheckoutOrder(params: {
     now,
   });
 
+  let appliedPromoCode: string | null = null;
+  let discountIdr = 0;
+  let finalAmountIdr = plan.priceIdr;
+
+  if (params.input.promoCode) {
+    const cleanCode = normalizePromoCode(params.input.promoCode);
+    const [promoRow] = await params.db
+      .select()
+      .from(promoCodes)
+      .where(eq(promoCodes.code, cleanCode))
+      .limit(1);
+
+    const evaluation = evaluatePromoDiscount({
+      planPriceIdr: plan.priceIdr,
+      promo: promoRow ?? null,
+      now,
+    });
+
+    if (!evaluation.ok) {
+      return {
+        ok: false,
+        status: 400,
+        code: evaluation.code,
+        message: evaluation.message,
+      };
+    }
+
+    appliedPromoCode = evaluation.promoCode;
+    discountIdr = evaluation.discountIdr;
+    finalAmountIdr = evaluation.finalAmountIdr;
+  }
+
   const orderCode = generateOrderCode(now);
   const expiredTimeUnix = Math.floor(now.getTime() / 1000) + 24 * 60 * 60;
   const callbackUrl = `${cleanBaseUrl}/api/payments/webhooks/tripay`;
@@ -168,7 +321,7 @@ export async function createCheckoutOrder(params: {
   try {
     invoiceResult = await params.paymentAdapter.createInvoice({
       orderCode,
-      amountIdr: plan.priceIdr,
+      amountIdr: finalAmountIdr,
       method: params.input.method,
       customerName: params.user.name,
       customerEmail: params.user.email,
@@ -206,7 +359,9 @@ export async function createCheckoutOrder(params: {
       invitationId: invitation.id,
       planId: plan.id,
       orderType: lifecyclePreview.orderType,
-      amountIdr: plan.priceIdr,
+      amountIdr: finalAmountIdr,
+      promoCode: appliedPromoCode,
+      discountIdr,
       paymentGateway: params.paymentAdapter.providerName,
       paymentMethod: params.input.method,
       status: "pending",
@@ -235,6 +390,9 @@ export async function createCheckoutOrder(params: {
       invitationId: invitation.id,
       planId: plan.id,
       orderType: createdOrder.orderType,
+      promoCode: createdOrder.promoCode,
+      discountIdr: createdOrder.discountIdr,
+      amountIdr: createdOrder.amountIdr,
       provider: params.paymentAdapter.providerName,
       method: params.input.method,
     }),
@@ -256,6 +414,8 @@ export async function createCheckoutOrder(params: {
         planDurationMonths: plan.durationMonths,
         orderType: createdOrder.orderType,
         amountIdr: createdOrder.amountIdr,
+        promoCode: createdOrder.promoCode ?? null,
+        discountIdr: createdOrder.discountIdr,
         paymentGateway: createdOrder.paymentGateway,
         paymentMethod: createdOrder.paymentMethod,
         status: createdOrder.status,
@@ -333,6 +493,8 @@ export async function getOwnedOrderByCode(params: {
         planDurationMonths: row.planDurationMonths,
         orderType: row.order.orderType,
         amountIdr: row.order.amountIdr,
+        promoCode: row.order.promoCode ?? null,
+        discountIdr: row.order.discountIdr,
         paymentGateway: row.order.paymentGateway,
         paymentMethod: row.order.paymentMethod,
         status: row.order.status,
@@ -378,6 +540,8 @@ export async function listUserOrders(
     planDurationMonths: row.planDurationMonths,
     orderType: row.order.orderType,
     amountIdr: row.order.amountIdr,
+    promoCode: row.order.promoCode ?? null,
+    discountIdr: row.order.discountIdr,
     paymentGateway: row.order.paymentGateway,
     paymentMethod: row.order.paymentMethod,
     status: row.order.status,
@@ -618,12 +782,27 @@ export async function processPaymentWebhook(params: {
       order.id,
     );
 
-  const batchResults = await params.rawDb.batch([
-    updateInvitationStmt,
-    updateOrderStmt,
-  ]);
+  const batchStatements = [updateInvitationStmt];
 
-  const orderRowsChanged = Number(batchResults[1]?.meta?.changes ?? 0);
+  if (order.promoCode) {
+    const updatePromoUsageStmt = params.rawDb
+      .prepare(
+        `UPDATE promo_codes
+         SET used_count = used_count + 1, updated_at = ?
+         WHERE code = ?
+           AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'pending')`,
+      )
+      .bind(nowIso, order.promoCode, order.id);
+    batchStatements.push(updatePromoUsageStmt);
+  }
+
+  batchStatements.push(updateOrderStmt);
+
+  const batchResults = await params.rawDb.batch(batchStatements);
+
+  const orderRowsChanged = Number(
+    batchResults[batchStatements.length - 1]?.meta?.changes ?? 0,
+  );
   if (orderRowsChanged === 0) {
     return {
       ok: true,

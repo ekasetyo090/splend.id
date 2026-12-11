@@ -11,6 +11,8 @@ export const users = sqliteTable("users", {
   }).notNull(),
   passwordHash: text("password_hash"),
   googleSub: text("google_sub").unique(),
+  partnerName: text("partner_name"),
+  partnerUrl: text("partner_url"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
@@ -69,10 +71,29 @@ export const plans = sqliteTable("plans", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   priceIdr: integer("price_idr").notNull(),
+  originalPriceIdr: integer("original_price_idr"),
+  promoLabel: text("promo_label"),
   durationMonths: integer("duration_months").notNull(),
   maxPhotos: integer("max_photos").notNull(),
   allowCustomMusic: integer("allow_custom_music").notNull().default(0),
   isActive: integer("is_active").notNull().default(1),
+});
+
+export const promoCodes = sqliteTable("promo_codes", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  description: text("description").notNull().default(""),
+  discountType: text("discount_type", { enum: ["percent", "fixed"] }).notNull(),
+  discountValue: integer("discount_value").notNull(),
+  maxDiscountIdr: integer("max_discount_idr"),
+  minOrderIdr: integer("min_order_idr").notNull().default(0),
+  maxUses: integer("max_uses"),
+  usedCount: integer("used_count").notNull().default(0),
+  startsAt: text("starts_at"),
+  expiresAt: text("expires_at"),
+  isActive: integer("is_active").notNull().default(1),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 });
 
 export const invitations = sqliteTable(
@@ -120,6 +141,8 @@ export const orders = sqliteTable(
       .references(() => plans.id),
     orderType: text("order_type", { enum: ["activation", "renewal"] }).notNull(),
     amountIdr: integer("amount_idr").notNull(),
+    promoCode: text("promo_code"),
+    discountIdr: integer("discount_idr").notNull().default(0),
     paymentGateway: text("payment_gateway").notNull(),
     paymentMethod: text("payment_method").notNull(),
     status: text("status", {

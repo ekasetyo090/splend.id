@@ -11,13 +11,15 @@ beforeAll(async () => {
   // Ensure baseline reference rows (plans & templates) exist for integration tests
   for (const plan of SEED_PLANS) {
     await env.DB.prepare(
-      `INSERT OR IGNORE INTO plans (id, name, price_idr, duration_months, max_photos, allow_custom_music, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO plans (id, name, price_idr, original_price_idr, promo_label, duration_months, max_photos, allow_custom_music, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         plan.id,
         plan.name,
         plan.priceIdr,
+        plan.originalPriceIdr,
+        plan.promoLabel,
         plan.durationMonths,
         plan.maxPhotos,
         plan.allowCustomMusic,

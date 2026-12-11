@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import { and, desc, eq } from "drizzle-orm";
 import { InvitationDataSchema } from "@/core/schemas/invitation";
-import { createDb, invitations, rsvps } from "@/db/client";
+import { createDb, invitations, rsvps, users } from "@/db/client";
 import type { AppEnv } from "@/services/config/env";
 import Renderer from "@/templates/Renderer.astro";
 import ExpiredInvitation from "@/templates/shared/ExpiredInvitation.astro";
@@ -19,11 +19,20 @@ if (!slug) {
 const runtimeEnv = env as AppEnv;
 const db = createDb(runtimeEnv.DB);
 
-const [invitation] = await db
-  .select()
+const [invitationRow] = await db
+  .select({
+    invitation: invitations,
+    partnerName: users.partnerName,
+    partnerUrl: users.partnerUrl,
+  })
   .from(invitations)
+  .leftJoin(users, eq(invitations.userId, users.id))
   .where(eq(invitations.slug, slug))
   .limit(1);
+
+const invitation = invitationRow?.invitation;
+const partnerName = invitationRow?.partnerName ?? null;
+const partnerUrl = invitationRow?.partnerUrl ?? null;
 
 if (
   !invitation ||
@@ -97,6 +106,8 @@ const turnstileSiteKey = runtimeEnv.PUBLIC_TURNSTILE_SITE_KEY ?? "";
         slug={invitation.slug}
         wishes={visibleWishes}
         turnstileSiteKey={turnstileSiteKey}
+        partnerName={partnerName}
+        partnerUrl={partnerUrl}
       />
     )
   )

@@ -3,6 +3,7 @@ import type { InvitationDto } from "@/services/dashboard/invitations.service";
 import type {
   CheckoutOrderResult,
   PlanDto,
+  ValidatePromoPreviewDto,
 } from "@/services/payment/payment.service";
 import { SUPPORTED_PAYMENT_METHODS } from "@/services/payment/types";
 
@@ -27,16 +28,79 @@ export default function CheckoutModal({
     plans.find((p) => p.id === defaultPlanId)?.id ??
     plans.find((p) => p.id === invitation.planId)?.id ??
     plans[0]?.id ??
-    "plan-6m";
+    "";
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlan);
   const [selectedMethod, setSelectedMethod] = useState<string>("QRIS");
+  const [promoInput, setPromoInput] = useState<string>("");
+  const [appliedPromo, setAppliedPromo] =
+    useState<ValidatePromoPreviewDto | null>(null);
+  const [applyingPromo, setApplyingPromo] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isRenewal =
     invitation.status === "published" || invitation.status === "expired";
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) ?? plans[0];
+  const basePriceIdr = selectedPlan?.priceIdr ?? 0;
+  const discountIdr = appliedPromo?.discountIdr ?? 0;
+  const finalAmountIdr = appliedPromo?.finalAmountIdr ?? basePriceIdr;
+
+  async function validatePromoForSelectedPlan(
+    planId: string,
+    rawCode: string,
+  ): Promise<void> {
+    const cleanCode = rawCode.trim().toUpperCase();
+    if (!cleanCode) {
+      setPromoError("Masukkan kode voucher terlebih dahulu.");
+      return;
+    }
+
+    setPromoError(null);
+    setApplyingPromo(true);
+    try {
+      const res = await fetch("/api/payments/validate-promo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planId,
+          promoCode: cleanCode,
+        }),
+      });
+      const body = (await res.json()) as {
+        ok: boolean;
+        data?: ValidatePromoPreviewDto;
+        error?: { message: string };
+      };
+      if (!res.ok || !body.ok || !body.data) {
+        setAppliedPromo(null);
+        setPromoError(body.error?.message ?? "Kode voucher tidak valid.");
+        return;
+      }
+      setAppliedPromo(body.data);
+      setPromoInput(body.data.promoCode);
+    } catch {
+      setPromoError("Gangguan jaringan saat memvalidasi voucher.");
+    } finally {
+      setApplyingPromo(false);
+    }
+  }
+
+  function handleSelectPlan(nextPlanId: string) {
+    setSelectedPlanId(nextPlanId);
+    if (appliedPromo) {
+      void validatePromoForSelectedPlan(nextPlanId, appliedPromo.promoCode);
+    } else {
+      setPromoError(null);
+    }
+  }
+
+  function handleClearPromo() {
+    setAppliedPromo(null);
+    setPromoInput("");
+    setPromoError(null);
+  }
 
   async function handleCheckoutSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,6 +115,7 @@ export default function CheckoutModal({
           invitationId: invitation.id,
           planId: selectedPlanId,
           method: selectedMethod,
+          ...(appliedPromo ? { promoCode: appliedPromo.promoCode } : {}),
         }),
       });
 
@@ -76,6 +141,13 @@ export default function CheckoutModal({
     }
   }
 
+  const plansGridClass =
+    plans.length <= 1
+      ? "mt-2.5 grid grid-cols-1 gap-3"
+      : plans.length === 2
+        ? "mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2"
+        : "mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1816]/60 p-4 backdrop-blur-xs"
@@ -83,7 +155,11 @@ export default function CheckoutModal({
       aria-modal="true"
       aria-labelledby="checkout-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto border border-[#E6DDD0] bg-white p-6 sm:p-8">
+      <div
+        className={`max-h-[92vh] w-full overflow-y-auto border border-[#E6DDD0] bg-white p-6 sm:p-8 ${
+          plans.length >= 3 ? "max-w-4xl" : "max-w-2xl"
+        }`}
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[#E6DDD0] pb-4">
           <div>
             <span className="inline-block rounded-full border border-[#B5935B]/40 bg-[#FAF7F2] px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9E7B42]">
@@ -135,14 +211,17 @@ export default function CheckoutModal({
             <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
               1. Pilih Paket Masa Aktif
             </span>
-            <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className={plansGridClass}>
               {plans.map((plan) => {
                 const active = plan.id === selectedPlanId;
+                const hasStrikePrice =
+                  plan.originalPriceIdr !== null &&
+                  plan.originalPriceIdr > plan.priceIdr;
                 return (
                   <button
                     key={plan.id}
                     type="button"
-                    onClick={() => setSelectedPlanId(plan.id)}
+                    onClick={() => handleSelectPlan(plan.id)}
                     className={`flex flex-col justify-between border p-4 text-left transition ${
                       active
                         ? "border-[#1A1816] bg-[#FAF7F2] ring-1 ring-[#1A1816]"
@@ -150,17 +229,29 @@ export default function CheckoutModal({
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-serif text-xl font-medium text-[#1A1816]">
                           {plan.name}
                         </span>
-                        {plan.durationMonths >= 12 && (
-                          <span className="rounded-full border border-[#B5935B]/40 bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9E7B42]">
-                            Populer
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {plan.promoLabel && (
+                            <span className="rounded-full border border-[#B5935B] bg-[#B5935B]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9E7B42]">
+                              {plan.promoLabel}
+                            </span>
+                          )}
+                          {plan.isMostPopular && (
+                            <span className="rounded-full border border-[#B5935B]/40 bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9E7B42]">
+                              PALING POPULER
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <p className="mt-1.5 font-serif text-2xl font-semibold text-[#1A1816]">
+                      {hasStrikePrice && (
+                        <p className="mt-1.5 text-xs font-medium text-[#9B9185]">
+                          <s>{formatRupiah(plan.originalPriceIdr!)}</s>
+                        </p>
+                      )}
+                      <p className="mt-0.5 font-serif text-2xl font-semibold text-[#1A1816]">
                         {formatRupiah(plan.priceIdr)}
                       </p>
                       <ul className="mt-2.5 space-y-1 text-xs text-[#6B6257]">
@@ -230,37 +321,121 @@ export default function CheckoutModal({
             </div>
           </div>
 
+          {/* Step 2.5: Kode Voucher */}
+          <div>
+            <label
+              htmlFor="checkout-promo-code"
+              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
+            >
+              Punya Kode Voucher?
+            </label>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <input
+                id="checkout-promo-code"
+                type="text"
+                maxLength={32}
+                disabled={Boolean(appliedPromo) || applyingPromo}
+                value={promoInput}
+                onChange={(e) => {
+                  setPromoInput(e.target.value.toUpperCase());
+                  setPromoError(null);
+                }}
+                placeholder="Masukkan kode voucher (opsional)"
+                className="min-h-[44px] flex-1 border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 font-mono text-sm uppercase text-[#1A1816] transition focus:border-[#1A1816] focus:bg-white focus:outline-none disabled:opacity-70"
+              />
+              {appliedPromo ? (
+                <button
+                  type="button"
+                  onClick={handleClearPromo}
+                  className="min-h-[44px] rounded-full border border-rose-200 bg-rose-50 px-5 text-xs font-semibold uppercase tracking-[0.1em] text-rose-700 transition hover:bg-rose-100"
+                >
+                  Hapus
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={applyingPromo || !promoInput.trim() || !selectedPlan}
+                  onClick={() =>
+                    selectedPlan &&
+                    void validatePromoForSelectedPlan(
+                      selectedPlan.id,
+                      promoInput,
+                    )
+                  }
+                  className="min-h-[44px] rounded-full border border-[#1A1816] bg-white px-5 text-xs font-semibold uppercase tracking-[0.1em] text-[#1A1816] transition hover:bg-[#1A1816] hover:text-[#FAF7F2] disabled:opacity-50"
+                >
+                  {applyingPromo ? "Memeriksa..." : "Terapkan"}
+                </button>
+              )}
+            </div>
+            {promoError && (
+              <p role="alert" className="mt-1.5 text-xs text-rose-700">
+                {promoError}
+              </p>
+            )}
+            {appliedPromo && (
+              <p className="mt-1.5 text-xs text-emerald-800">
+                Voucher <strong className="font-mono">{appliedPromo.promoCode}</strong> diterapkan
+                {appliedPromo.description ? ` — ${appliedPromo.description}` : ""}.
+              </p>
+            )}
+          </div>
+
           {/* Summary & Submit */}
-          <div className="flex flex-col gap-3 border border-[#E6DDD0] bg-[#FAF7F2] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">
-                Total Tagihan
-              </p>
-              <p className="font-serif text-2xl font-semibold text-[#1A1816]">
-                {selectedPlan ? formatRupiah(selectedPlan.priceIdr) : "Rp 0"}
-              </p>
-              <p className="text-[11px] text-[#6B6257]">
-                {selectedPlan?.name} • Metode {selectedMethod}
-              </p>
+          <div className="space-y-4 border border-[#E6DDD0] bg-[#FAF7F2] p-4">
+            <div className="space-y-1.5 border-b border-[#E6DDD0] pb-3 text-xs">
+              <div className="flex items-center justify-between text-[#6B6257]">
+                <span>Harga Paket ({selectedPlan?.name})</span>
+                <span className="font-medium text-[#1A1816]">
+                  {formatRupiah(basePriceIdr)}
+                </span>
+              </div>
+              {appliedPromo && discountIdr > 0 && (
+                <div className="flex items-center justify-between text-emerald-800">
+                  <span>
+                    Diskon Voucher (<code className="font-mono">{appliedPromo.promoCode}</code>)
+                  </span>
+                  <span className="font-semibold">
+                    -{formatRupiah(discountIdr)}
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-full border border-[#E6DDD0] bg-white px-4 py-2.5 text-xs font-medium text-[#6B6257] hover:border-[#B5935B] hover:text-[#1A1816]"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={submitting || !selectedPlan}
-                className="rounded-full bg-[#1A1816] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27] disabled:opacity-50"
-              >
-                {submitting
-                  ? "Membuat Invoice..."
-                  : `Bayar ${selectedPlan ? formatRupiah(selectedPlan.priceIdr) : ""}`}
-              </button>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">
+                  Total Pembayaran
+                </p>
+                <p
+                  data-testid="checkout-final-amount"
+                  className="font-serif text-2xl font-semibold text-[#1A1816]"
+                >
+                  {selectedPlan ? formatRupiah(finalAmountIdr) : "Rp 0"}
+                </p>
+                <p className="text-[11px] text-[#6B6257]">
+                  {selectedPlan?.name} • Metode {selectedMethod}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-full border border-[#E6DDD0] bg-white px-4 py-2.5 text-xs font-medium text-[#6B6257] hover:border-[#B5935B] hover:text-[#1A1816]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || !selectedPlan}
+                  className="rounded-full bg-[#1A1816] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27] disabled:opacity-50"
+                >
+                  {submitting
+                    ? "Membuat Invoice..."
+                    : `Bayar ${selectedPlan ? formatRupiah(finalAmountIdr) : ""}`}
+                </button>
+              </div>
             </div>
           </div>
         </form>

@@ -36,6 +36,8 @@ const {
   slug,
   wishes = [],
   turnstileSiteKey = "",
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
 const templateId = "instawedding" as const;
 const pairName = getCouplePairName(data);
@@ -488,6 +490,8 @@ const coupleHashtag = pairName.replace(/[^a-zA-Z0-9]/g, "");
       <CreditBrandingFooter
         tagline="Thank You For Following Our Story"
         footerClass="ig-footer"
+        partnerName={partnerName}
+        partnerUrl={partnerUrl}
       />
 
       <nav class="ig-bottom-nav" aria-label="Bottom Navigation">

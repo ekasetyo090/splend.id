@@ -2,6 +2,8 @@ export interface SeedPlan {
   id: string;
   name: string;
   priceIdr: number;
+  originalPriceIdr: number | null;
+  promoLabel: string | null;
   durationMonths: number;
   maxPhotos: number;
   allowCustomMusic: number;
@@ -24,6 +26,8 @@ export const SEED_PLANS: SeedPlan[] = [
     id: "plan-6m",
     name: "Paket 6 Bulan",
     priceIdr: 99000,
+    originalPriceIdr: null,
+    promoLabel: null,
     durationMonths: 6,
     maxPhotos: 10,
     allowCustomMusic: 0,
@@ -33,6 +37,8 @@ export const SEED_PLANS: SeedPlan[] = [
     id: "plan-12m",
     name: "Paket 12 Bulan",
     priceIdr: 149000,
+    originalPriceIdr: null,
+    promoLabel: null,
     durationMonths: 12,
     maxPhotos: 25,
     allowCustomMusic: 1,

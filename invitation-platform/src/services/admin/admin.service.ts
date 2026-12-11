@@ -1,40 +1,128 @@
-import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { addMonthsUtc } from "@/core/pricing/lifecycle";
+import { resolveMostPopularPlanId } from "@/core/pricing/plans";
+import { PromoCodeFormatSchema } from "@/core/pricing/promo";
 import { validateSlug } from "@/core/security/slug";
 import type { Database } from "@/db/client";
-import { invitations, orders, plans, templates, users } from "@/db/schema";
+import {
+  invitations,
+  orders,
+  plans,
+  promoCodes,
+  templates,
+  users,
+} from "@/db/schema";
 import type { AuthUser, ServiceResult } from "@/services/auth/service";
 
 const booleanOrBitSchema = z
   .union([z.boolean(), z.literal(0), z.literal(1)])
   .transform((val) => Boolean(val));
 
+export const CreateAdminPlanInputSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .transform((v) => v.toLowerCase())
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^[a-z0-9-]{3,40}$/,
+          "ID paket wajib 3–40 karakter huruf kecil (a-z), angka (0-9), atau tanda hubung (-).",
+        ),
+    ),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama paket minimal 2 karakter.")
+    .max(80, "Nama paket maksimal 80 karakter."),
+  priceIdr: z
+    .number({ error: "Harga paket harus berupa angka bulat." })
+    .int("Harga paket harus berupa bilangan bulat IDR.")
+    .min(10_000, "Harga paket minimal Rp 10.000.")
+    .max(100_000_000, "Harga paket maksimal Rp 100.000.000."),
+  originalPriceIdr: z
+    .union([
+      z
+        .number({ error: "Harga coret harus berupa angka bulat." })
+        .int("Harga coret harus berupa bilangan bulat IDR.")
+        .min(10_000, "Harga coret minimal Rp 10.000.")
+        .max(100_000_000, "Harga coret maksimal Rp 100.000.000."),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  promoLabel: z
+    .union([
+      z
+        .string()
+        .trim()
+        .max(40, "Label promo maksimal 40 karakter.")
+        .transform((val) => (val.length === 0 ? null : val)),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  durationMonths: z
+    .number({ error: "Durasi harus berupa angka bulat." })
+    .int("Durasi harus berupa bilangan bulat.")
+    .min(1, "Durasi minimal 1 bulan.")
+    .max(60, "Durasi maksimal 60 bulan."),
+  maxPhotos: z
+    .number({ error: "Kuota foto harus berupa angka bulat." })
+    .int("Kuota foto harus berupa bilangan bulat.")
+    .min(1, "Kuota foto minimal 1.")
+    .max(25, "Kuota foto maksimal 25."),
+  allowCustomMusic: booleanOrBitSchema.default(false),
+  isActive: booleanOrBitSchema.default(true),
+});
+
 export const UpdateAdminPlanInputSchema = z
   .object({
     name: z
       .string()
       .trim()
-      .min(1, "Nama paket wajib diisi.")
-      .max(100, "Nama paket maksimal 100 karakter.")
+      .min(2, "Nama paket minimal 2 karakter.")
+      .max(80, "Nama paket maksimal 80 karakter.")
       .optional(),
     priceIdr: z
       .number({ error: "Harga paket harus berupa angka bulat." })
       .int("Harga paket harus berupa bilangan bulat IDR.")
-      .min(1, "Harga paket harus lebih dari 0 IDR.")
+      .min(10_000, "Harga paket minimal Rp 10.000.")
       .max(100_000_000, "Harga paket maksimal Rp 100.000.000.")
+      .optional(),
+    originalPriceIdr: z
+      .union([
+        z
+          .number({ error: "Harga coret harus berupa angka bulat." })
+          .int("Harga coret harus berupa bilangan bulat IDR.")
+          .min(10_000, "Harga coret minimal Rp 10.000.")
+          .max(100_000_000, "Harga coret maksimal Rp 100.000.000."),
+        z.null(),
+      ])
+      .optional(),
+    promoLabel: z
+      .union([
+        z
+          .string()
+          .trim()
+          .max(40, "Label promo maksimal 40 karakter.")
+          .transform((val) => (val.length === 0 ? null : val)),
+        z.null(),
+      ])
       .optional(),
     durationMonths: z
       .number({ error: "Durasi harus berupa angka bulat." })
       .int("Durasi harus berupa bilangan bulat.")
       .min(1, "Durasi minimal 1 bulan.")
-      .max(120, "Durasi maksimal 120 bulan.")
+      .max(60, "Durasi maksimal 60 bulan.")
       .optional(),
     maxPhotos: z
       .number({ error: "Kuota foto harus berupa angka bulat." })
       .int("Kuota foto harus berupa bilangan bulat.")
       .min(1, "Kuota foto minimal 1.")
-      .max(100, "Kuota foto maksimal 100.")
+      .max(25, "Kuota foto maksimal 25.")
       .optional(),
     allowCustomMusic: booleanOrBitSchema.optional(),
     isActive: booleanOrBitSchema.optional(),
@@ -43,6 +131,8 @@ export const UpdateAdminPlanInputSchema = z
     (val) =>
       val.name !== undefined ||
       val.priceIdr !== undefined ||
+      val.originalPriceIdr !== undefined ||
+      val.promoLabel !== undefined ||
       val.durationMonths !== undefined ||
       val.maxPhotos !== undefined ||
       val.allowCustomMusic !== undefined ||
@@ -91,6 +181,190 @@ export const AdminOrdersFilterSchema = z.object({
   limit: z.number().int().min(1).max(100).default(50),
 });
 
+export const UpdateAdminUserPartnerInputSchema = z.object({
+  partnerName: z.union([
+    z
+      .string()
+      .trim()
+      .transform((v) => (v.length === 0 ? null : v))
+      .pipe(
+        z.union([
+          z
+            .string()
+            .min(2, "Nama brand mitra minimal 2 karakter.")
+            .max(80, "Nama brand mitra maksimal 80 karakter."),
+          z.null(),
+        ]),
+      ),
+    z.null(),
+  ]),
+  partnerUrl: z
+    .union([
+      z
+        .string()
+        .trim()
+        .transform((v) => (v.length === 0 ? null : v))
+        .pipe(
+          z.union([
+            z
+              .string()
+              .max(200, "Link mitra maksimal 200 karakter.")
+              .url("Format link mitra tidak valid.")
+              .refine((val) => {
+                try {
+                  const parsed = new URL(val);
+                  return parsed.protocol === "https:";
+                } catch {
+                  return false;
+                }
+              }, "Link mitra wajib menggunakan protokol https://."),
+            z.null(),
+          ]),
+        ),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+});
+
+export const CreateAdminPromoInputSchema = z.object({
+  code: PromoCodeFormatSchema,
+  description: z
+    .string()
+    .trim()
+    .max(160, "Deskripsi voucher maksimal 160 karakter.")
+    .default(""),
+  discountType: z.enum(["percent", "fixed"]),
+  discountValue: z
+    .number({ error: "Nilai diskon harus berupa angka bulat." })
+    .int("Nilai diskon harus berupa bilangan bulat.")
+    .min(1, "Nilai diskon minimal 1."),
+  maxDiscountIdr: z
+    .union([
+      z
+        .number({ error: "Maksimal diskon harus berupa angka bulat." })
+        .int("Maksimal diskon harus berupa bilangan bulat IDR.")
+        .min(1000, "Maksimal diskon minimal Rp 1.000.")
+        .max(100_000_000, "Maksimal diskon terlalu besar."),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  minOrderIdr: z
+    .number({ error: "Minimal order harus berupa angka bulat." })
+    .int("Minimal order harus berupa bilangan bulat IDR.")
+    .min(0, "Minimal order tidak boleh negatif.")
+    .max(100_000_000, "Minimal order terlalu besar.")
+    .default(0),
+  maxUses: z
+    .union([
+      z
+        .number({ error: "Kuota maksimal harus berupa angka bulat." })
+        .int("Kuota maksimal harus berupa bilangan bulat.")
+        .min(1, "Kuota maksimal minimal 1.")
+        .max(1_000_000, "Kuota maksimal terlalu besar."),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  startsAt: z
+    .union([
+      z
+        .string()
+        .trim()
+        .transform((v) => (v.length === 0 ? null : v)),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  expiresAt: z
+    .union([
+      z
+        .string()
+        .trim()
+        .transform((v) => (v.length === 0 ? null : v)),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  isActive: booleanOrBitSchema.default(true),
+});
+
+export const UpdateAdminPromoInputSchema = z
+  .object({
+    code: PromoCodeFormatSchema.optional(),
+    description: z
+      .string()
+      .trim()
+      .max(160, "Deskripsi voucher maksimal 160 karakter.")
+      .optional(),
+    discountType: z.enum(["percent", "fixed"]).optional(),
+    discountValue: z
+      .number({ error: "Nilai diskon harus berupa angka bulat." })
+      .int("Nilai diskon harus berupa bilangan bulat.")
+      .min(1, "Nilai diskon minimal 1.")
+      .optional(),
+    maxDiscountIdr: z
+      .union([
+        z
+          .number({ error: "Maksimal diskon harus berupa angka bulat." })
+          .int("Maksimal diskon harus berupa bilangan bulat IDR.")
+          .min(1000, "Maksimal diskon minimal Rp 1.000.")
+          .max(100_000_000, "Maksimal diskon terlalu besar."),
+        z.null(),
+      ])
+      .optional(),
+    minOrderIdr: z
+      .number({ error: "Minimal order harus berupa angka bulat." })
+      .int("Minimal order harus berupa bilangan bulat IDR.")
+      .min(0, "Minimal order tidak boleh negatif.")
+      .max(100_000_000, "Minimal order terlalu besar.")
+      .optional(),
+    maxUses: z
+      .union([
+        z
+          .number({ error: "Kuota maksimal harus berupa angka bulat." })
+          .int("Kuota maksimal harus berupa bilangan bulat.")
+          .min(1, "Kuota maksimal minimal 1.")
+          .max(1_000_000, "Kuota maksimal terlalu besar."),
+        z.null(),
+      ])
+      .optional(),
+    startsAt: z
+      .union([
+        z
+          .string()
+          .trim()
+          .transform((v) => (v.length === 0 ? null : v)),
+        z.null(),
+      ])
+      .optional(),
+    expiresAt: z
+      .union([
+        z
+          .string()
+          .trim()
+          .transform((v) => (v.length === 0 ? null : v)),
+        z.null(),
+      ])
+      .optional(),
+    isActive: booleanOrBitSchema.optional(),
+  })
+  .refine(
+    (val) =>
+      val.code !== undefined ||
+      val.description !== undefined ||
+      val.discountType !== undefined ||
+      val.discountValue !== undefined ||
+      val.maxDiscountIdr !== undefined ||
+      val.minOrderIdr !== undefined ||
+      val.maxUses !== undefined ||
+      val.startsAt !== undefined ||
+      val.expiresAt !== undefined ||
+      val.isActive !== undefined,
+    { message: "Minimal satu field voucher harus diperbarui." },
+  );
+
 export interface AdminOverviewDto {
   totalUsers: number;
   invitations: {
@@ -115,10 +389,31 @@ export interface AdminPlanDto {
   id: string;
   name: string;
   priceIdr: number;
+  originalPriceIdr: number | null;
+  promoLabel: string | null;
   durationMonths: number;
   maxPhotos: number;
   allowCustomMusic: boolean;
   isActive: boolean;
+  paidOrderCount: number;
+  isMostPopular: boolean;
+}
+
+export interface AdminPromoDto {
+  id: string;
+  code: string;
+  description: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  maxDiscountIdr: number | null;
+  minOrderIdr: number;
+  maxUses: number | null;
+  usedCount: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface AdminTemplateDto {
@@ -162,6 +457,8 @@ export interface AdminOrderDto {
   planName: string;
   orderType: "activation" | "renewal";
   amountIdr: number;
+  promoCode: string | null;
+  discountIdr: number;
   paymentGateway: string;
   paymentMethod: string;
   status: "pending" | "paid" | "expired" | "failed";
@@ -170,6 +467,17 @@ export interface AdminOrderDto {
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminUserDto {
+  id: string;
+  email: string;
+  name: string;
+  role: "client" | "admin";
+  partnerName: string | null;
+  partnerUrl: string | null;
+  invitationCount: number;
+  createdAt: string;
 }
 
 function escapeSqlLike(term: string): string {
@@ -194,15 +502,42 @@ function extractCoupleTitle(dataJson: string, fallbackSlug: string): string {
   return fallbackSlug;
 }
 
-function toAdminPlanDto(row: typeof plans.$inferSelect): AdminPlanDto {
+function toAdminPlanDto(
+  row: typeof plans.$inferSelect,
+  paidOrderCount: number,
+  isMostPopular: boolean,
+): AdminPlanDto {
   return {
     id: row.id,
     name: row.name,
     priceIdr: row.priceIdr,
+    originalPriceIdr: row.originalPriceIdr ?? null,
+    promoLabel: row.promoLabel ?? null,
     durationMonths: row.durationMonths,
     maxPhotos: row.maxPhotos,
     allowCustomMusic: row.allowCustomMusic === 1,
     isActive: row.isActive === 1,
+    paidOrderCount,
+    isMostPopular,
+  };
+}
+
+function toAdminPromoDto(row: typeof promoCodes.$inferSelect): AdminPromoDto {
+  return {
+    id: row.id,
+    code: row.code,
+    description: row.description,
+    discountType: row.discountType,
+    discountValue: row.discountValue,
+    maxDiscountIdr: row.maxDiscountIdr ?? null,
+    minOrderIdr: row.minOrderIdr,
+    maxUses: row.maxUses ?? null,
+    usedCount: row.usedCount,
+    startsAt: row.startsAt ?? null,
+    expiresAt: row.expiresAt ?? null,
+    isActive: row.isActive === 1,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   };
 }
 
@@ -291,12 +626,132 @@ export async function getAdminOverview(
 }
 
 export async function listAdminPlans(db: Database): Promise<AdminPlanDto[]> {
-  const rows = await db
-    .select()
-    .from(plans)
-    .orderBy(asc(plans.durationMonths), asc(plans.id));
+  const [rows, paidCountRows] = await Promise.all([
+    db
+      .select()
+      .from(plans)
+      .orderBy(asc(plans.priceIdr), asc(plans.durationMonths), asc(plans.id)),
+    db
+      .select({
+        planId: orders.planId,
+        paidCount: sql<number>`COUNT(*)`,
+      })
+      .from(orders)
+      .where(eq(orders.status, "paid"))
+      .groupBy(orders.planId),
+  ]);
 
-  return rows.map(toAdminPlanDto);
+  const paidCountByPlan = new Map<string, number>();
+  for (const row of paidCountRows) {
+    paidCountByPlan.set(row.planId, Number(row.paidCount ?? 0));
+  }
+
+  const mostPopularPlanId = resolveMostPopularPlanId(
+    rows.map((row) => ({
+      id: row.id,
+      priceIdr: row.priceIdr,
+      durationMonths: row.durationMonths,
+      isActive: row.isActive,
+      paidCount: paidCountByPlan.get(row.id) ?? 0,
+    })),
+  );
+
+  return rows.map((row) =>
+    toAdminPlanDto(
+      row,
+      paidCountByPlan.get(row.id) ?? 0,
+      row.id === mostPopularPlanId,
+    ),
+  );
+}
+
+export async function createAdminPlan(params: {
+  db: Database;
+  admin: AuthUser;
+  input: z.infer<typeof CreateAdminPlanInputSchema>;
+}): Promise<ServiceResult<{ plan: AdminPlanDto }>> {
+  if (
+    params.input.originalPriceIdr !== null &&
+    params.input.originalPriceIdr <= params.input.priceIdr
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message:
+        "Harga coret (originalPriceIdr) harus lebih besar dari harga aktif paket.",
+    };
+  }
+
+  const [existing] = await params.db
+    .select({ id: plans.id })
+    .from(plans)
+    .where(eq(plans.id, params.input.id))
+    .limit(1);
+
+  if (existing) {
+    return {
+      ok: false,
+      status: 409,
+      code: "PLAN_ALREADY_EXISTS",
+      message: `ID paket "${params.input.id}" sudah terdaftar.`,
+    };
+  }
+
+  let created: typeof plans.$inferSelect | undefined;
+  try {
+    const [inserted] = await params.db
+      .insert(plans)
+      .values({
+        id: params.input.id,
+        name: params.input.name,
+        priceIdr: params.input.priceIdr,
+        originalPriceIdr: params.input.originalPriceIdr,
+        promoLabel: params.input.promoLabel,
+        durationMonths: params.input.durationMonths,
+        maxPhotos: params.input.maxPhotos,
+        allowCustomMusic: params.input.allowCustomMusic ? 1 : 0,
+        isActive: params.input.isActive ? 1 : 0,
+      })
+      .returning();
+    created = inserted;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (message.toLowerCase().includes("unique")) {
+      return {
+        ok: false,
+        status: 409,
+        code: "PLAN_ALREADY_EXISTS",
+        message: `ID paket "${params.input.id}" sudah terdaftar.`,
+      };
+    }
+    throw err;
+  }
+
+  if (!created) {
+    return {
+      ok: false,
+      status: 500,
+      code: "PLAN_CREATE_FAILED",
+      message: "Gagal membuat paket baru.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.plan.created",
+      adminId: params.admin.id,
+      planId: created.id,
+      priceIdr: created.priceIdr,
+      durationMonths: created.durationMonths,
+      isActive: created.isActive === 1,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { plan: toAdminPlanDto(created, 0, false) },
+  };
 }
 
 export async function updateAdminPlan(params: {
@@ -320,10 +775,33 @@ export async function updateAdminPlan(params: {
     };
   }
 
+  const effectivePriceIdr = params.input.priceIdr ?? existing.priceIdr;
+  const effectiveOriginalPriceIdr =
+    params.input.originalPriceIdr !== undefined
+      ? params.input.originalPriceIdr
+      : existing.originalPriceIdr;
+
+  if (
+    effectiveOriginalPriceIdr !== null &&
+    effectiveOriginalPriceIdr <= effectivePriceIdr
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message:
+        "Harga coret (originalPriceIdr) harus lebih besar dari harga aktif paket.",
+    };
+  }
+
   const updateValues: Partial<typeof plans.$inferInsert> = {};
   if (params.input.name !== undefined) updateValues.name = params.input.name;
   if (params.input.priceIdr !== undefined)
     updateValues.priceIdr = params.input.priceIdr;
+  if (params.input.originalPriceIdr !== undefined)
+    updateValues.originalPriceIdr = params.input.originalPriceIdr;
+  if (params.input.promoLabel !== undefined)
+    updateValues.promoLabel = params.input.promoLabel;
   if (params.input.durationMonths !== undefined)
     updateValues.durationMonths = params.input.durationMonths;
   if (params.input.maxPhotos !== undefined)
@@ -348,6 +826,11 @@ export async function updateAdminPlan(params: {
     };
   }
 
+  const refreshedPlans = await listAdminPlans(params.db);
+  const refreshedPlan =
+    refreshedPlans.find((item) => item.id === updated.id) ??
+    toAdminPlanDto(updated, 0, false);
+
   console.info(
     JSON.stringify({
       event: "admin.plan.updated",
@@ -361,7 +844,80 @@ export async function updateAdminPlan(params: {
 
   return {
     ok: true,
-    data: { plan: toAdminPlanDto(updated) },
+    data: { plan: refreshedPlan },
+  };
+}
+
+export async function deleteAdminPlan(params: {
+  db: Database;
+  admin: AuthUser;
+  planId: string;
+}): Promise<ServiceResult<{ deleted: true; id: string }>> {
+  const [existing] = await params.db
+    .select({ id: plans.id })
+    .from(plans)
+    .where(eq(plans.id, params.planId))
+    .limit(1);
+
+  if (!existing) {
+    return {
+      ok: false,
+      status: 404,
+      code: "PLAN_NOT_FOUND",
+      message: "Paket langganan tidak ditemukan.",
+    };
+  }
+
+  const [[linkedOrder], [linkedInvitation]] = await Promise.all([
+    params.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.planId, existing.id))
+      .limit(1),
+    params.db
+      .select({ id: invitations.id })
+      .from(invitations)
+      .where(eq(invitations.planId, existing.id))
+      .limit(1),
+  ]);
+
+  if (linkedOrder || linkedInvitation) {
+    return {
+      ok: false,
+      status: 409,
+      code: "PLAN_IN_USE",
+      message:
+        "Paket sudah digunakan oleh undangan atau transaksi. Nonaktifkan paket ini saja agar riwayat tetap aman.",
+    };
+  }
+
+  try {
+    await params.db.delete(plans).where(eq(plans.id, existing.id));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (message.toLowerCase().includes("foreign key")) {
+      return {
+        ok: false,
+        status: 409,
+        code: "PLAN_IN_USE",
+        message:
+          "Paket sudah digunakan oleh undangan atau transaksi. Nonaktifkan paket ini saja agar riwayat tetap aman.",
+      };
+    }
+    throw err;
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.plan.deleted",
+      adminId: params.admin.id,
+      planId: existing.id,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { deleted: true, id: existing.id },
   };
 }
 
@@ -728,6 +1284,8 @@ export async function listAdminOrders(params: {
     planName: row.planName,
     orderType: row.order.orderType,
     amountIdr: row.order.amountIdr,
+    promoCode: row.order.promoCode ?? null,
+    discountIdr: row.order.discountIdr,
     paymentGateway: row.order.paymentGateway,
     paymentMethod: row.order.paymentMethod,
     status: row.order.status,
@@ -737,4 +1295,468 @@ export async function listAdminOrders(params: {
     createdAt: row.order.createdAt,
     updatedAt: row.order.updatedAt,
   }));
+}
+
+function validatePromoBusinessRules(params: {
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+}):
+  | { ok: true; startsAtIso: string | null; expiresAtIso: string | null }
+  | { ok: false; message: string } {
+  if (params.discountType === "percent") {
+    if (params.discountValue < 1 || params.discountValue > 90) {
+      return {
+        ok: false,
+        message: "Diskon persentase wajib antara 1% hingga 90%.",
+      };
+    }
+  } else {
+    if (params.discountValue < 1000 || params.discountValue > 100_000_000) {
+      return {
+        ok: false,
+        message: "Diskon nominal tetap wajib antara Rp 1.000 hingga Rp 100.000.000.",
+      };
+    }
+  }
+
+  let startsAtIso: string | null = null;
+  if (params.startsAt !== null) {
+    const d = new Date(params.startsAt);
+    if (Number.isNaN(d.getTime())) {
+      return {
+        ok: false,
+        message: "Format tanggal mulai (startsAt) tidak valid.",
+      };
+    }
+    startsAtIso = d.toISOString();
+  }
+
+  let expiresAtIso: string | null = null;
+  if (params.expiresAt !== null) {
+    const d = new Date(params.expiresAt);
+    if (Number.isNaN(d.getTime())) {
+      return {
+        ok: false,
+        message: "Format tanggal berakhir (expiresAt) tidak valid.",
+      };
+    }
+    expiresAtIso = d.toISOString();
+  }
+
+  if (
+    startsAtIso !== null &&
+    expiresAtIso !== null &&
+    new Date(expiresAtIso).getTime() <= new Date(startsAtIso).getTime()
+  ) {
+    return {
+      ok: false,
+      message: "Tanggal berakhir voucher harus setelah tanggal mulai.",
+    };
+  }
+
+  return { ok: true, startsAtIso, expiresAtIso };
+}
+
+export async function listAdminPromos(db: Database): Promise<AdminPromoDto[]> {
+  const rows = await db
+    .select()
+    .from(promoCodes)
+    .orderBy(desc(promoCodes.createdAt), desc(promoCodes.id));
+
+  return rows.map(toAdminPromoDto);
+}
+
+export async function createAdminPromo(params: {
+  db: Database;
+  admin: AuthUser;
+  input: z.infer<typeof CreateAdminPromoInputSchema>;
+  now?: Date;
+}): Promise<ServiceResult<{ promo: AdminPromoDto }>> {
+  const validation = validatePromoBusinessRules({
+    discountType: params.input.discountType,
+    discountValue: params.input.discountValue,
+    startsAt: params.input.startsAt,
+    expiresAt: params.input.expiresAt,
+  });
+  if (!validation.ok) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message: validation.message,
+    };
+  }
+
+  const [existing] = await params.db
+    .select({ id: promoCodes.id })
+    .from(promoCodes)
+    .where(eq(promoCodes.code, params.input.code))
+    .limit(1);
+
+  if (existing) {
+    return {
+      ok: false,
+      status: 409,
+      code: "PROMO_CODE_EXISTS",
+      message: `Kode voucher "${params.input.code}" sudah terdaftar.`,
+    };
+  }
+
+  const nowIso = (params.now ?? new Date()).toISOString();
+
+  let created: typeof promoCodes.$inferSelect | undefined;
+  try {
+    const [inserted] = await params.db
+      .insert(promoCodes)
+      .values({
+        id: crypto.randomUUID(),
+        code: params.input.code,
+        description: params.input.description,
+        discountType: params.input.discountType,
+        discountValue: params.input.discountValue,
+        maxDiscountIdr:
+          params.input.discountType === "percent"
+            ? params.input.maxDiscountIdr
+            : null,
+        minOrderIdr: params.input.minOrderIdr,
+        maxUses: params.input.maxUses,
+        usedCount: 0,
+        startsAt: validation.startsAtIso,
+        expiresAt: validation.expiresAtIso,
+        isActive: params.input.isActive ? 1 : 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      })
+      .returning();
+    created = inserted;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (message.toLowerCase().includes("unique")) {
+      return {
+        ok: false,
+        status: 409,
+        code: "PROMO_CODE_EXISTS",
+        message: `Kode voucher "${params.input.code}" sudah terdaftar.`,
+      };
+    }
+    throw err;
+  }
+
+  if (!created) {
+    return {
+      ok: false,
+      status: 500,
+      code: "PROMO_CREATE_FAILED",
+      message: "Gagal membuat kode voucher.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.promo.created",
+      adminId: params.admin.id,
+      promoId: created.id,
+      code: created.code,
+      discountType: created.discountType,
+      discountValue: created.discountValue,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { promo: toAdminPromoDto(created) },
+  };
+}
+
+export async function updateAdminPromo(params: {
+  db: Database;
+  admin: AuthUser;
+  promoId: string;
+  input: z.infer<typeof UpdateAdminPromoInputSchema>;
+  now?: Date;
+}): Promise<ServiceResult<{ promo: AdminPromoDto }>> {
+  const [existing] = await params.db
+    .select()
+    .from(promoCodes)
+    .where(eq(promoCodes.id, params.promoId))
+    .limit(1);
+
+  if (!existing) {
+    return {
+      ok: false,
+      status: 404,
+      code: "PROMO_NOT_FOUND",
+      message: "Kode voucher tidak ditemukan.",
+    };
+  }
+
+  const nextType = params.input.discountType ?? existing.discountType;
+  const nextValue = params.input.discountValue ?? existing.discountValue;
+  const nextStartsAt =
+    params.input.startsAt !== undefined ? params.input.startsAt : existing.startsAt;
+  const nextExpiresAt =
+    params.input.expiresAt !== undefined
+      ? params.input.expiresAt
+      : existing.expiresAt;
+
+  const validation = validatePromoBusinessRules({
+    discountType: nextType,
+    discountValue: nextValue,
+    startsAt: nextStartsAt,
+    expiresAt: nextExpiresAt,
+  });
+  if (!validation.ok) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message: validation.message,
+    };
+  }
+
+  if (params.input.code !== undefined && params.input.code !== existing.code) {
+    const [conflict] = await params.db
+      .select({ id: promoCodes.id })
+      .from(promoCodes)
+      .where(eq(promoCodes.code, params.input.code))
+      .limit(1);
+
+    if (conflict && conflict.id !== existing.id) {
+      return {
+        ok: false,
+        status: 409,
+        code: "PROMO_CODE_EXISTS",
+        message: `Kode voucher "${params.input.code}" sudah terdaftar.`,
+      };
+    }
+  }
+
+  const nowIso = (params.now ?? new Date()).toISOString();
+  const updateValues: Partial<typeof promoCodes.$inferInsert> = {
+    updatedAt: nowIso,
+  };
+
+  if (params.input.code !== undefined) updateValues.code = params.input.code;
+  if (params.input.description !== undefined)
+    updateValues.description = params.input.description;
+  if (params.input.discountType !== undefined)
+    updateValues.discountType = params.input.discountType;
+  if (params.input.discountValue !== undefined)
+    updateValues.discountValue = params.input.discountValue;
+  if (params.input.maxDiscountIdr !== undefined) {
+    updateValues.maxDiscountIdr =
+      nextType === "percent" ? params.input.maxDiscountIdr : null;
+  } else if (nextType === "fixed") {
+    updateValues.maxDiscountIdr = null;
+  }
+  if (params.input.minOrderIdr !== undefined)
+    updateValues.minOrderIdr = params.input.minOrderIdr;
+  if (params.input.maxUses !== undefined)
+    updateValues.maxUses = params.input.maxUses;
+  if (params.input.startsAt !== undefined)
+    updateValues.startsAt = validation.startsAtIso;
+  if (params.input.expiresAt !== undefined)
+    updateValues.expiresAt = validation.expiresAtIso;
+  if (params.input.isActive !== undefined)
+    updateValues.isActive = params.input.isActive ? 1 : 0;
+
+  const [updated] = await params.db
+    .update(promoCodes)
+    .set(updateValues)
+    .where(eq(promoCodes.id, existing.id))
+    .returning();
+
+  if (!updated) {
+    return {
+      ok: false,
+      status: 404,
+      code: "PROMO_NOT_FOUND",
+      message: "Kode voucher tidak ditemukan.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.promo.updated",
+      adminId: params.admin.id,
+      promoId: updated.id,
+      code: updated.code,
+      isActive: updated.isActive === 1,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { promo: toAdminPromoDto(updated) },
+  };
+}
+
+export async function deleteAdminPromo(params: {
+  db: Database;
+  admin: AuthUser;
+  promoId: string;
+}): Promise<ServiceResult<{ deleted: true; id: string }>> {
+  const deletedRows = await params.db
+    .delete(promoCodes)
+    .where(eq(promoCodes.id, params.promoId))
+    .returning({ id: promoCodes.id, code: promoCodes.code });
+
+  const deleted = deletedRows[0];
+  if (!deleted) {
+    return {
+      ok: false,
+      status: 404,
+      code: "PROMO_NOT_FOUND",
+      message: "Kode voucher tidak ditemukan.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.promo.deleted",
+      adminId: params.admin.id,
+      promoId: deleted.id,
+      code: deleted.code,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { deleted: true, id: deleted.id },
+  };
+}
+
+export async function listAdminUsers(params: {
+  db: Database;
+  q?: string;
+  partnersOnly?: boolean;
+  limit?: number;
+}): Promise<AdminUserDto[]> {
+  const limit = Math.min(Math.max(params.limit ?? 50, 1), 100);
+  const cleanQuery = params.q?.trim().toLowerCase() ?? "";
+
+  const conditions = [];
+  if (cleanQuery.length > 0) {
+    const pattern = `%${escapeSqlLike(cleanQuery)}%`;
+    conditions.push(
+      or(
+        sql`LOWER(${users.email}) LIKE ${pattern} ESCAPE '\\'`,
+        sql`LOWER(${users.name}) LIKE ${pattern} ESCAPE '\\'`,
+        sql`LOWER(COALESCE(${users.partnerName}, '')) LIKE ${pattern} ESCAPE '\\'`,
+      ),
+    );
+  }
+
+  if (params.partnersOnly) {
+    conditions.push(
+      and(isNotNull(users.partnerName), ne(users.partnerName, "")),
+    );
+  }
+
+  const rows = await params.db
+    .select({
+      user: users,
+      invitationCount: sql<number>`COUNT(${invitations.id})`,
+    })
+    .from(users)
+    .leftJoin(invitations, eq(invitations.userId, users.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .groupBy(users.id)
+    .orderBy(desc(users.createdAt))
+    .limit(limit);
+
+  return rows.map((row) => ({
+    id: row.user.id,
+    email: row.user.email,
+    name: row.user.name,
+    role: row.user.role,
+    partnerName: row.user.partnerName ?? null,
+    partnerUrl: row.user.partnerUrl ?? null,
+    invitationCount: Number(row.invitationCount ?? 0),
+    createdAt: row.user.createdAt,
+  }));
+}
+
+export async function updateAdminUserPartner(params: {
+  db: Database;
+  admin: AuthUser;
+  userId: string;
+  input: z.infer<typeof UpdateAdminUserPartnerInputSchema>;
+  now?: Date;
+}): Promise<ServiceResult<{ user: AdminUserDto }>> {
+  const [existing] = await params.db
+    .select()
+    .from(users)
+    .where(eq(users.id, params.userId))
+    .limit(1);
+
+  if (!existing) {
+    return {
+      ok: false,
+      status: 404,
+      code: "USER_NOT_FOUND",
+      message: "Akun pengguna tidak ditemukan.",
+    };
+  }
+
+  const nextPartnerName = params.input.partnerName;
+  const nextPartnerUrl =
+    nextPartnerName === null ? null : (params.input.partnerUrl ?? null);
+  const nowIso = (params.now ?? new Date()).toISOString();
+
+  await params.db
+    .update(users)
+    .set({
+      partnerName: nextPartnerName,
+      partnerUrl: nextPartnerUrl,
+      updatedAt: nowIso,
+    })
+    .where(eq(users.id, existing.id));
+
+  const [updatedRow] = await params.db
+    .select({
+      user: users,
+      invitationCount: sql<number>`COUNT(${invitations.id})`,
+    })
+    .from(users)
+    .leftJoin(invitations, eq(invitations.userId, users.id))
+    .where(eq(users.id, existing.id))
+    .groupBy(users.id)
+    .limit(1);
+
+  if (!updatedRow) {
+    return {
+      ok: false,
+      status: 404,
+      code: "USER_NOT_FOUND",
+      message: "Akun pengguna tidak ditemukan.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.user.partner_updated",
+      adminId: params.admin.id,
+      targetUserId: existing.id,
+      partnerEnabled: nextPartnerName !== null,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: {
+      user: {
+        id: updatedRow.user.id,
+        email: updatedRow.user.email,
+        name: updatedRow.user.name,
+        role: updatedRow.user.role,
+        partnerName: updatedRow.user.partnerName ?? null,
+        partnerUrl: updatedRow.user.partnerUrl ?? null,
+        invitationCount: Number(updatedRow.invitationCount ?? 0),
+        createdAt: updatedRow.user.createdAt,
+      },
+    },
+  };
 }

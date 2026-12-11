@@ -159,3 +159,14 @@
 - Pastikan `POST /api/auth/login` dan Google OAuth tetap mengirim **0 email**, serta `src/cron/daily-maintenance.ts` membersihkan `pending_registrations` dan `password_reset_tokens` kadaluarsa.
 - Perbarui UI `/login` (langkah input OTP 6 digit, Kirim Ulang Kode, Ubah Data Pendaftaran), seluruh dokumentasi `docs/`, serta unit/integration/E2E tests.
 - **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.
+
+---
+
+## Fase 7 — Sistem Promo Paket (Harga Coret & Badge) & Kode Voucher Diskon
+
+### [x] Task 7.1 — Skema D1, Core Promo Logic, Admin & Payment API, UI & Pengujian
+- Perbarui `plans` (`original_price_idr`, `promo_label`), `orders` (`promo_code`, `discount_idr`), serta tambahkan tabel `promo_codes` + migrasi Drizzle (`0004_*`).
+- Implementasikan `src/core/pricing/promo.ts` (`normalizePromoCode`, `PromoCodeFormatSchema`, `MIN_PAYABLE_AMOUNT_IDR = 10_000`, `evaluatePromoDiscount`).
+- Perbarui Admin API (`/api/admin/plans/:id`, `GET/POST /api/admin/promos`, `PATCH/DELETE /api/admin/promos/:id`), Public Plans API, `POST /api/payments/validate-promo`, `POST /api/payments/checkout`, dan increment atomik `promo_codes.used_count` di webhook `PAID` secara idempoten.
+- Perbarui UI Admin Panel (harga coret, label promo + preview di Kelola Harga & Paket, tab **Kode Voucher**, info voucher di Daftar Transaksi), Landing Page (`/`), `CheckoutModal.tsx`, dan `OrderStatusClient.tsx`.
+- **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.

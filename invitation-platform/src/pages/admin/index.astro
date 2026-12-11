@@ -7,7 +7,9 @@ import {
   getAdminOverview,
   listAdminOrders,
   listAdminPlans,
+  listAdminPromos,
   listAdminTemplates,
+  listAdminUsers,
   searchAdminInvitations,
 } from "@/services/admin/admin.service";
 import type { AppEnv } from "@/services/config/env";
@@ -27,13 +29,16 @@ if (user.role !== "admin") {
 const runtimeEnv = env as AppEnv;
 const db = createDb(runtimeEnv.DB);
 
-const [overview, plans, templates, invitations, orders] = await Promise.all([
-  getAdminOverview(db),
-  listAdminPlans(db),
-  listAdminTemplates(db),
-  searchAdminInvitations({ db }),
-  listAdminOrders({ db }),
-]);
+const [overview, plans, promos, templates, invitations, orders, adminUsers] =
+  await Promise.all([
+    getAdminOverview(db),
+    listAdminPlans(db),
+    listAdminPromos(db),
+    listAdminTemplates(db),
+    searchAdminInvitations({ db }),
+    listAdminOrders({ db }),
+    listAdminUsers({ db }),
+  ]);
 ---
 
 <AdminLayout title="Panel Admin — splend.id" user={user}>
@@ -44,9 +49,11 @@ const [overview, plans, templates, invitations, orders] = await Promise.all([
       client:load
       initialOverview={overview}
       initialPlans={plans}
+      initialPromos={promos}
       initialTemplates={templates}
       initialInvitations={invitations}
       initialOrders={orders}
+      initialUsers={adminUsers}
     />
   </main>
 </AdminLayout>

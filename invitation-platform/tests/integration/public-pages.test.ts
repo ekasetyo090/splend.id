@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createDb, invitations, users } from "@/db/client";
+import { createDb, invitations, orders, plans, users } from "@/db/client";
 import { GET as publicPlansGet } from "@/pages/api/public/plans";
 import { GET as publicTemplatesGet } from "@/pages/api/public/templates";
 import DemoPage from "@/pages/demo/[template].astro";
@@ -89,8 +89,12 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
 
   beforeEach(async () => {
     const db = createDb(env.DB);
+    await db.delete(orders);
     await db.delete(invitations);
     await db.delete(users);
+    await env.DB.prepare(
+      "DELETE FROM plans WHERE id NOT IN ('plan-6m', 'plan-12m')",
+    ).run();
     const now = new Date().toISOString();
     await db.insert(users).values({
       id: testUserId,
@@ -311,13 +315,174 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(planApiRes.status).toBe(200);
     const planBody = (await planApiRes.json()) as {
       ok: boolean;
-      data: { plans: Array<{ id: string; durationMonths: number }> };
+      data: {
+        plans: Array<{
+          id: string;
+          durationMonths: number;
+          isMostPopular: boolean;
+        }>;
+      };
     };
     expect(planBody.ok).toBe(true);
     expect(planBody.data.plans.map((p) => p.id)).toEqual([
       "plan-6m",
       "plan-12m",
     ]);
+    // With 0 paid orders, NO plan has PALING POPULER badge
+    expect(planBody.data.plans.every((p) => p.isMostPopular === false)).toBe(
+      true,
+    );
+    expect(html).not.toContain("PALING POPULER");
+  });
+
+  it("dynamically marks the top-selling paid plan as PALING POPULER and renders newly added plans on / and /api/public/plans", async () => {
+    const db = createDb(env.DB);
+    const now = new Date().toISOString();
+
+    await db.insert(plans).values({
+      id: "plan-3m",
+      name: "Paket 3 Bulan",
+      priceIdr: 59000,
+      originalPriceIdr: 79000,
+      promoLabel: "HEMAT",
+      durationMonths: 3,
+      maxPhotos: 8,
+      allowCustomMusic: 0,
+      isActive: 1,
+    });
+
+    await seedInvitation({
+      id: "inv-popular-test-1",
+      userId: testUserId,
+      slug: "popular-test-slug-1",
+      templateId: "the-wedding-times",
+      status: "published",
+      expiresAt: "2027-12-01T00:00:00.000Z",
+    });
+
+    // 2 paid orders on plan-6m, 1 pending order on plan-12m, 1 paid order on plan-3m
+    await db.insert(orders).values([
+      {
+        id: "ord-pop-1",
+        orderCode: "INV-POP-1",
+        userId: testUserId,
+        invitationId: "inv-popular-test-1",
+        planId: "plan-6m",
+        orderType: "activation",
+        amountIdr: 99000,
+        promoCode: null,
+        discountIdr: 0,
+        paymentGateway: "mock",
+        paymentMethod: "QRIS",
+        status: "paid",
+        gatewayRef: "G1",
+        checkoutUrl: null,
+        paidAt: now,
+        rawWebhookJson: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "ord-pop-2",
+        orderCode: "INV-POP-2",
+        userId: testUserId,
+        invitationId: "inv-popular-test-1",
+        planId: "plan-6m",
+        orderType: "renewal",
+        amountIdr: 99000,
+        promoCode: null,
+        discountIdr: 0,
+        paymentGateway: "mock",
+        paymentMethod: "QRIS",
+        status: "paid",
+        gatewayRef: "G2",
+        checkoutUrl: null,
+        paidAt: now,
+        rawWebhookJson: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "ord-pop-3",
+        orderCode: "INV-POP-3",
+        userId: testUserId,
+        invitationId: "inv-popular-test-1",
+        planId: "plan-3m",
+        orderType: "activation",
+        amountIdr: 59000,
+        promoCode: null,
+        discountIdr: 0,
+        paymentGateway: "mock",
+        paymentMethod: "QRIS",
+        status: "paid",
+        gatewayRef: "G3",
+        checkoutUrl: null,
+        paidAt: now,
+        rawWebhookJson: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "ord-pop-4",
+        orderCode: "INV-POP-4",
+        userId: testUserId,
+        invitationId: "inv-popular-test-1",
+        planId: "plan-12m",
+        orderType: "activation",
+        amountIdr: 149000,
+        promoCode: null,
+        discountIdr: 0,
+        paymentGateway: "mock",
+        paymentMethod: "QRIS",
+        status: "pending",
+        gatewayRef: "G4",
+        checkoutUrl: null,
+        paidAt: null,
+        rawWebhookJson: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    const planApiRes = await publicPlansGet({
+      request: new Request("https://test.example.com/api/public/plans"),
+    } as never);
+    expect(planApiRes.status).toBe(200);
+    const planBody = (await planApiRes.json()) as {
+      data: {
+        plans: Array<{
+          id: string;
+          isMostPopular: boolean;
+          paidOrderCount?: number;
+        }>;
+      };
+    };
+    expect(planBody.data.plans.map((p) => p.id)).toEqual([
+      "plan-3m",
+      "plan-6m",
+      "plan-12m",
+    ]);
+    expect(
+      planBody.data.plans.find((p) => p.id === "plan-6m")?.isMostPopular,
+    ).toBe(true);
+    expect(
+      planBody.data.plans.find((p) => p.id === "plan-12m")?.isMostPopular,
+    ).toBe(false);
+    // Do not leak raw paid order counts to public API
+    expect(planBody.data.plans[0]?.paidOrderCount).toBeUndefined();
+
+    const container = await AstroContainer.create();
+    const showcaseRes = await container.renderToResponse(ShowcasePage, {
+      request: new Request("https://test.example.com/"),
+      locals: { user: null } as App.Locals,
+    });
+    expect(showcaseRes.status).toBe(200);
+    const html = await showcaseRes.text();
+    expect(html).toContain("Paket 3 Bulan");
+    expect(html).toContain("md:grid-cols-3");
+    expect(html).toContain('data-plan-popular-badge="plan-6m"');
+    expect(html).not.toContain('data-plan-popular-badge="plan-12m"');
+    expect(html).toContain("PALING POPULER");
   });
 
   it("renders themePreset, themeMode, and musicUrl from D1 data without legacy client-config.js", async () => {
@@ -550,6 +715,75 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       expect(html).toContain("a.n. Mempelai QRIS");
       expect(html).toContain("Unduh QRIS");
       expect(html).not.toContain(`data-copy-text="${qrisUrl}"`);
+    }
+  });
+
+  it("renders escaped co-branding partner footer across templates for partner accounts while preserving standard footer for regular clients", async () => {
+    const db = createDb(env.DB);
+    const container = await AstroContainer.create();
+    const now = new Date().toISOString();
+    const partnerUserId = "user-partner-cobrand-test";
+    const partnerNamePayload = 'Studio Rina <script>alert("xss")</script>';
+
+    await db.insert(users).values({
+      id: partnerUserId,
+      email: "partner@example.com",
+      name: "Partner WO",
+      role: "client",
+      authProvider: "email_password",
+      partnerName: partnerNamePayload,
+      partnerUrl: "https://studio-rina.example.com",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    for (const templateId of ["the-wedding-times", "full-foto"] as const) {
+      const partnerSlug = `partner-cobrand-${templateId}`;
+      await seedInvitation({
+        id: `inv-${partnerSlug}`,
+        userId: partnerUserId,
+        slug: partnerSlug,
+        templateId,
+        status: "published",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      });
+
+      const partnerRes = await container.renderToResponse(PublicInvitationPage, {
+        request: new Request(`https://test.example.com/u/${partnerSlug}`),
+        params: { slug: partnerSlug },
+      });
+      expect(partnerRes.status).toBe(200);
+      const partnerHtml = await partnerRes.text();
+
+      expect(partnerHtml).toContain("Dipersembahkan oleh");
+      expect(partnerHtml).toContain("Studio Rina &lt;script&gt;");
+      expect(partnerHtml).not.toContain(partnerNamePayload);
+      expect(partnerHtml).toContain('href="https://studio-rina.example.com/"');
+      expect(partnerHtml).toContain("Powered by");
+      expect(partnerHtml).toContain("splend.id");
+      expect(partnerHtml).toContain('href="https://splend.id"');
+
+      const clientSlug = `client-standard-${templateId}`;
+      await seedInvitation({
+        id: `inv-${clientSlug}`,
+        userId: testUserId,
+        slug: clientSlug,
+        templateId,
+        status: "published",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      });
+
+      const clientRes = await container.renderToResponse(PublicInvitationPage, {
+        request: new Request(`https://test.example.com/u/${clientSlug}`),
+        params: { slug: clientSlug },
+      });
+      expect(clientRes.status).toBe(200);
+      const clientHtml = await clientRes.text();
+
+      expect(clientHtml).toContain("splend.id");
+      expect(clientHtml).toContain('href="https://splend.id"');
+      expect(clientHtml).not.toContain("Dipersembahkan oleh");
+      expect(clientHtml).not.toContain("data-partner-name");
     }
   });
 });

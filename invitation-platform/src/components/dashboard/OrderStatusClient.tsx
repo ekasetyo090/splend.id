@@ -187,6 +187,21 @@ export default function OrderStatusClient({
               {formatRupiah(order.amountIdr)}
             </dd>
           </div>
+          {order.discountIdr > 0 && (
+            <div data-testid="order-promo-row" className="sm:col-span-2">
+              <dt className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">
+                Voucher Diskon Diterapkan
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-emerald-800">
+                {order.promoCode && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider text-emerald-800">
+                    {order.promoCode}
+                  </span>
+                )}
+                <span>Hemat {formatRupiah(order.discountIdr)}</span>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">Metode Pembayaran</dt>
             <dd className="mt-1 font-semibold text-[#1A1816]">

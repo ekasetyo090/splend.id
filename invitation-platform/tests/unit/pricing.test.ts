@@ -6,6 +6,7 @@ import {
   isPastGracePeriod,
   isWithinGracePeriod,
 } from "@/core/pricing/lifecycle";
+import { resolveMostPopularPlanId } from "@/core/pricing/plans";
 
 describe("pricing & lifecycle calculations", () => {
   it("calculates expires_at for 6-month and 12-month new activations", () => {
@@ -94,5 +95,129 @@ describe("pricing & lifecycle calculations", () => {
     expect(isPastGracePeriod(expiresAt, new Date("2026-12-02T00:00:00.000Z"))).toBe(
       true,
     );
+  });
+});
+
+describe("resolveMostPopularPlanId", () => {
+  it("returns null when no active plans have paid orders", () => {
+    expect(
+      resolveMostPopularPlanId([
+        {
+          id: "plan-6m",
+          priceIdr: 99_000,
+          durationMonths: 6,
+          isActive: 1,
+          paidCount: 0,
+        },
+        {
+          id: "plan-12m",
+          priceIdr: 149_000,
+          durationMonths: 12,
+          isActive: 1,
+          paidCount: 0,
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("picks the active plan with the highest paidCount", () => {
+    expect(
+      resolveMostPopularPlanId([
+        {
+          id: "plan-6m",
+          priceIdr: 99_000,
+          durationMonths: 6,
+          isActive: 1,
+          paidCount: 7,
+        },
+        {
+          id: "plan-12m",
+          priceIdr: 149_000,
+          durationMonths: 12,
+          isActive: 1,
+          paidCount: 3,
+        },
+      ]),
+    ).toBe("plan-6m");
+  });
+
+  it("breaks ties deterministically by higher priceIdr then higher durationMonths", () => {
+    expect(
+      resolveMostPopularPlanId([
+        {
+          id: "plan-6m",
+          priceIdr: 99_000,
+          durationMonths: 6,
+          isActive: 1,
+          paidCount: 5,
+        },
+        {
+          id: "plan-12m",
+          priceIdr: 149_000,
+          durationMonths: 12,
+          isActive: 1,
+          paidCount: 5,
+        },
+      ]),
+    ).toBe("plan-12m");
+
+    expect(
+      resolveMostPopularPlanId([
+        {
+          id: "plan-short",
+          priceIdr: 120_000,
+          durationMonths: 6,
+          isActive: 1,
+          paidCount: 5,
+        },
+        {
+          id: "plan-long",
+          priceIdr: 120_000,
+          durationMonths: 12,
+          isActive: 1,
+          paidCount: 5,
+        },
+      ]),
+    ).toBe("plan-long");
+  });
+
+  it("ignores inactive plans even if they have the highest historical paidCount", () => {
+    expect(
+      resolveMostPopularPlanId([
+        {
+          id: "plan-legacy",
+          priceIdr: 199_000,
+          durationMonths: 12,
+          isActive: 0,
+          paidCount: 50,
+        },
+        {
+          id: "plan-6m",
+          priceIdr: 99_000,
+          durationMonths: 6,
+          isActive: 1,
+          paidCount: 2,
+        },
+      ]),
+    ).toBe("plan-6m");
+
+    expect(
+      resolveMostPopularPlanId([
+        {
+          id: "plan-legacy",
+          priceIdr: 199_000,
+          durationMonths: 12,
+          isActive: false,
+          paidCount: 50,
+        },
+        {
+          id: "plan-6m",
+          priceIdr: 99_000,
+          durationMonths: 6,
+          isActive: true,
+          paidCount: 0,
+        },
+      ]),
+    ).toBeNull();
   });
 });

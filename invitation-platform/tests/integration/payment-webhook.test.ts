@@ -10,13 +10,16 @@ import {
   orders,
   passwordResetTokens,
   pendingRegistrations,
+  promoCodes,
   sessions,
   users,
 } from "@/db/client";
 import { POST as createInvitationPost } from "@/pages/api/dashboard/invitations/index";
 import { POST as checkoutPost } from "@/pages/api/payments/checkout";
 import { GET as orderStatusGet } from "@/pages/api/payments/orders/[orderCode]";
+import { POST as validatePromoPost } from "@/pages/api/payments/validate-promo";
 import { POST as tripayWebhookPost } from "@/pages/api/payments/webhooks/tripay";
+import { authMiddlewareHandler } from "@/services/auth/middleware";
 import { createEmailProvider } from "@/services/email/factory";
 import {
   clearMockEmailOutbox,
@@ -118,6 +121,7 @@ describe("Payment Checkout & Tripay Webhook Integration", () => {
     clearMockEmailOutbox();
     const db = createDb(env.DB);
     await db.delete(orders);
+    await db.delete(promoCodes);
     await db.delete(invitations);
     await db.delete(sessions);
     await db.delete(passwordResetTokens);
@@ -523,5 +527,236 @@ describe("Payment Checkout & Tripay Webhook Integration", () => {
     expect(orderRow?.status).toBe("expired");
     expect(invRow?.status).toBe("draft");
     expect(invRow?.expiresAt).toBeNull();
+  });
+
+  it("validates promo codes server-side, applies discount to checkout order, increments used_count once on PAID webhook, and rejects invalid/expired/exhausted promos", async () => {
+    const db = createDb(env.DB);
+    const cookie = await loginTestUser("promobuyer@example.com", "Promo Buyer");
+    const inv = await createDraftInvitation(cookie, "promo-buyer-2027");
+    const nowIso = new Date().toISOString();
+
+    // Protect /api/payments/validate-promo against unauthenticated callers
+    const unauthValidateRes = (await authMiddlewareHandler(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/validate-promo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ planId: "plan-6m", promoCode: "HEMAT30" }),
+        }),
+      ),
+      async () => new Response("ok"),
+    )) as Response;
+    expect(unauthValidateRes.status).toBe(401);
+
+    await db.insert(promoCodes).values([
+      {
+        id: "promo-valid-1",
+        code: "HEMAT30",
+        description: "Diskon 30% maks 25rb",
+        discountType: "percent",
+        discountValue: 30,
+        maxDiscountIdr: 25_000,
+        minOrderIdr: 50_000,
+        maxUses: 10,
+        usedCount: 0,
+        startsAt: null,
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        isActive: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        id: "promo-expired-1",
+        code: "EXPIRED10",
+        description: "Kadaluarsa",
+        discountType: "percent",
+        discountValue: 10,
+        maxDiscountIdr: null,
+        minOrderIdr: 0,
+        maxUses: null,
+        usedCount: 0,
+        startsAt: null,
+        expiresAt: "2020-01-01T00:00:00.000Z",
+        isActive: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        id: "promo-exhausted-1",
+        code: "HABIS20",
+        description: "Kuota habis",
+        discountType: "fixed",
+        discountValue: 20_000,
+        maxDiscountIdr: null,
+        minOrderIdr: 0,
+        maxUses: 5,
+        usedCount: 5,
+        startsAt: null,
+        expiresAt: null,
+        isActive: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        id: "promo-inactive-1",
+        code: "NONAKTIF",
+        description: "Nonaktif",
+        discountType: "fixed",
+        discountValue: 15_000,
+        maxDiscountIdr: null,
+        minOrderIdr: 0,
+        maxUses: null,
+        usedCount: 0,
+        startsAt: null,
+        expiresAt: null,
+        isActive: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+    ]);
+
+    // 1. Validate promo preview
+    const validateRes = await validatePromoPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/validate-promo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Cookie: cookie },
+          body: JSON.stringify({ planId: "plan-6m", promoCode: " hemat30 " }),
+        }),
+      ),
+    );
+    expect(validateRes.status).toBe(200);
+    const validateBody = (await validateRes.json()) as {
+      ok: true;
+      data: {
+        promoCode: string;
+        originalAmountIdr: number;
+        discountIdr: number;
+        finalAmountIdr: number;
+      };
+    };
+    // 30% of 99,000 = 29,700 -> capped at 25,000 -> final = 74,000
+    expect(validateBody.data).toMatchObject({
+      promoCode: "HEMAT30",
+      originalAmountIdr: 99_000,
+      discountIdr: 25_000,
+      finalAmountIdr: 74_000,
+    });
+
+    // 2. Reject invalid / expired / exhausted / inactive promos on checkout with 400
+    for (const badCode of ["EXPIRED10", "HABIS20", "NONAKTIF", "TIDAKADA"]) {
+      const badCheckout = await checkoutPost(
+        createTestContext(
+          new Request("https://test.example.com/api/payments/checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Cookie: cookie },
+            body: JSON.stringify({
+              invitationId: inv.id,
+              planId: "plan-6m",
+              method: "QRIS",
+              promoCode: badCode,
+            }),
+          }),
+        ),
+      );
+      expect(badCheckout.status).toBe(400);
+    }
+
+    // 3. Valid checkout with promoCode (even if client attempts to send forged discount/amount, server ignores it)
+    const checkoutRes = await checkoutPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Cookie: cookie },
+          body: JSON.stringify({
+            invitationId: inv.id,
+            planId: "plan-6m",
+            method: "QRIS",
+            promoCode: "hemat30",
+            amountIdr: 1000,
+            discountIdr: 98000,
+          }),
+        }),
+      ),
+    );
+    expect(checkoutRes.status).toBe(201);
+    const checkoutBody = (await checkoutRes.json()) as {
+      data: {
+        order: {
+          orderCode: string;
+          amountIdr: number;
+          promoCode: string | null;
+          discountIdr: number;
+          gatewayRef: string;
+        };
+      };
+    };
+    expect(checkoutBody.data.order.amountIdr).toBe(74_000);
+    expect(checkoutBody.data.order.promoCode).toBe("HEMAT30");
+    expect(checkoutBody.data.order.discountIdr).toBe(25_000);
+
+    // used_count is still 0 while order is pending
+    const [promoBeforePaid] = await db
+      .select()
+      .from(promoCodes)
+      .where(eq(promoCodes.code, "HEMAT30"));
+    expect(promoBeforePaid?.usedCount).toBe(0);
+
+    const paidPayload = JSON.stringify({
+      reference: checkoutBody.data.order.gatewayRef,
+      merchant_ref: checkoutBody.data.order.orderCode,
+      payment_method_code: "QRIS",
+      total_amount: 74_000,
+      status: "PAID",
+      paid_at: Math.floor(Date.now() / 1000),
+    });
+
+    // 4. First PAID webhook increments used_count to 1
+    const paidRes1 = await tripayWebhookPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/webhooks/tripay", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Callback-Event": "payment_status",
+            "X-Callback-Signature": MOCK_VALID_WEBHOOK_SIGNATURE,
+          },
+          body: paidPayload,
+        }),
+      ),
+    );
+    expect(paidRes1.status).toBe(200);
+
+    const [promoAfterPaid1] = await db
+      .select()
+      .from(promoCodes)
+      .where(eq(promoCodes.code, "HEMAT30"));
+    expect(promoAfterPaid1?.usedCount).toBe(1);
+
+    // 5. Duplicate PAID webhook MUST NOT increment used_count again
+    const paidRes2 = await tripayWebhookPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/webhooks/tripay", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Callback-Event": "payment_status",
+            "X-Callback-Signature": MOCK_VALID_WEBHOOK_SIGNATURE,
+          },
+          body: paidPayload,
+        }),
+      ),
+    );
+    expect(paidRes2.status).toBe(200);
+    const paidRes2Body = (await paidRes2.json()) as {
+      data: { idempotent: boolean };
+    };
+    expect(paidRes2Body.data.idempotent).toBe(true);
+
+    const [promoAfterPaid2] = await db
+      .select()
+      .from(promoCodes)
+      .where(eq(promoCodes.code, "HEMAT30"));
+    expect(promoAfterPaid2?.usedCount).toBe(1);
   });
 });

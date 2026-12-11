@@ -60,7 +60,7 @@ invitation-platform/
 │   ├── core/                     # Logika bisnis murni (tanpa I/O) -> 100% Unit Tested
 │   │   ├── schemas/              # Zod schemas (InvitationData, API DTOs, Webhook)
 │   │   ├── security/             # Sanitizer, HMAC verifier, slug validator, password policy & token helpers
-│   │   ├── pricing/              # Kalkulasi harga, masa aktif, grace period
+│   │   ├── pricing/              # Kalkulasi harga, masa aktif, grace period, evaluasi promo/voucher & penentuan paket populer
 │   │   └── whatsapp/             # Generator link personal (?to=...) & pesan WA
 │   ├── db/
 │   │   ├── schema.ts             # Definisi tabel Drizzle ORM untuk D1
@@ -156,9 +156,13 @@ export interface PaymentGatewayAdapter {
   2. Hitung `HMAC-SHA256(privateKey, rawBody)` dan bandingkan dengan header `X-Callback-Signature` menggunakan *constant-time comparison*.
   3. Tolak dengan HTTP `401` jika signature tidak valid.
 - **Idempotency Wajib:**
-  - Jika webhook untuk `orderCode` yang sudah berstatus `paid` datang kembali, kembalikan HTTP `200 { success: true, idempotent: true }` **tanpa** memperpanjang ulang `expires_at` atau memicu email ganda.
+  - Jika webhook untuk `orderCode` yang sudah berstatus `paid` datang kembali, kembalikan HTTP `200 { success: true, idempotent: true }` **tanpa** memperpanjang ulang `expires_at`, **tanpa** menaikkan `promo_codes.used_count`, dan **tanpa** memicu email ganda.
 - **Database Atomicity:**
-  - Update status `orders` dan aktivasi/perpanjangan `invitations` harus dijalankan secara atomik menggunakan `DB.batch(...)` di D1.
+  - Update status `orders`, aktivasi/perpanjangan `invitations`, dan increment `promo_codes.used_count` (bila `orders.promo_code` terisi) harus dijalankan secara atomik menggunakan `DB.batch(...)` di D1.
+- **Integritas Harga, Paket & Promo:**
+  - Perhitungan diskon voucher (`src/core/pricing/promo.ts`) dan harga akhir (`MIN_PAYABLE_AMOUNT_IDR = 10_000`) **WAJIB 100% di sisi server**; nilai diskon/nominal dari klien diabaikan.
+  - Penentuan paket `"PALING POPULER"` dihitung otomatis oleh `resolveMostPopularPlanId` (`src/core/pricing/plans.ts`) berdasarkan jumlah order `paid` tertinggi pada paket aktif (`paidCount > 0`), bukan hardcode ID/durasi paket; endpoint publik hanya mengekspos boolean `isMostPopular` tanpa membocorkan jumlah transaksi mentah.
+  - Penghapusan paket (`DELETE /api/admin/plans/:id`) ditolak dengan `409 PLAN_IN_USE` bila `plan_id` sudah direferensikan oleh `orders` atau `invitations`.
 
 ---
 
@@ -190,7 +194,8 @@ export interface PaymentGatewayAdapter {
 3. **Anti-XSS & Sanitasi:**
    - Semua input teks dari klien dan ucapan tamu di-escape secara default oleh Astro.
    - **DILARANG** memakai `set:html` pada data input user.
-   - Validasi URL (Google Maps, Instagram, link kado) hanya boleh menerima protokol `https://` (tolak `javascript:` dan `data:`).
+   - Validasi URL (Google Maps, Instagram, link kado, `partner_url` Co-Branding) hanya boleh menerima protokol `https://` (tolak `javascript:` dan `data:`).
+   - Pengaturan Co-Branding (`users.partner_name` & `users.partner_url`) hanya boleh diubah lewat `PATCH /api/admin/users/:id/partner` (`role === 'admin'`); endpoint auth/register/dashboard mengabaikan field mitra untuk mencegah privilege escalation, dan `CreditBrandingFooter.astro` merender `partnerName` secara ter-escape serta selalu menjaga branding & CTA `splend.id`.
 4. **Keamanan Upload Media (R2):**
    - Validasi di server: hanya terima `image/webp`, `image/jpeg`, `image/png` (maks 2 MB/foto) dan `audio/mpeg` (maks 5 MB/audio).
    - Validasi *magic bytes* file, bukan hanya `Content-Type` header.

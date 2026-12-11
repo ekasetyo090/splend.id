@@ -26,7 +26,7 @@ describe("D1 Drizzle schema, migrations & seed verification", () => {
     ]);
   });
 
-  it("has all 11 schema tables created in SQLite/D1", async () => {
+  it("has all 12 schema tables created in SQLite/D1 including promo_codes and promo columns", async () => {
     const { results } = await env.DB.prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'd1_migrations' ORDER BY name`,
     ).all<{ name: string }>();
@@ -39,10 +39,32 @@ describe("D1 Drizzle schema, migrations & seed verification", () => {
       "password_reset_tokens",
       "pending_registrations",
       "plans",
+      "promo_codes",
       "rsvps",
       "sessions",
       "templates",
       "users",
     ]);
+
+    const plansCols = await env.DB.prepare(`PRAGMA table_info(plans)`).all<{
+      name: string;
+    }>();
+    expect(plansCols.results.map((c) => c.name)).toEqual(
+      expect.arrayContaining(["original_price_idr", "promo_label"]),
+    );
+
+    const ordersCols = await env.DB.prepare(`PRAGMA table_info(orders)`).all<{
+      name: string;
+    }>();
+    expect(ordersCols.results.map((c) => c.name)).toEqual(
+      expect.arrayContaining(["promo_code", "discount_idr"]),
+    );
+
+    const usersCols = await env.DB.prepare(`PRAGMA table_info(users)`).all<{
+      name: string;
+    }>();
+    expect(usersCols.results.map((c) => c.name)).toEqual(
+      expect.arrayContaining(["partner_name", "partner_url"]),
+    );
   });
 });

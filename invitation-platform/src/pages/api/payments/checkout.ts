@@ -41,6 +41,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
             (rawBody as Record<string, unknown>).method ??
             (rawBody as Record<string, unknown>).paymentMethod ??
             (rawBody as Record<string, unknown>).payment_method,
+          promoCode:
+            (rawBody as Record<string, unknown>).promoCode !== undefined
+              ? (rawBody as Record<string, unknown>).promoCode
+              : (rawBody as Record<string, unknown>).promo_code,
         }
       : rawBody;
 

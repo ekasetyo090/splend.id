@@ -1,7 +1,8 @@
 ---
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { InvitationDataSchema } from "@/core/schemas/invitation";
-import { createDb } from "@/db/client";
+import { createDb, users } from "@/db/client";
 import type { AppEnv } from "@/services/config/env";
 import {
   findOwnedInvitation,
@@ -75,6 +76,15 @@ if (Astro.request.method === "POST") {
 
 const rawGuest = Astro.url.searchParams.get("to");
 const guestName = rawGuest ? rawGuest.slice(0, 100) : "Budi & Keluarga";
+
+const [owner] = await db
+  .select({
+    partnerName: users.partnerName,
+    partnerUrl: users.partnerUrl,
+  })
+  .from(users)
+  .where(eq(users.id, row.userId))
+  .limit(1);
 ---
 
 <Renderer
@@ -87,4 +97,6 @@ const guestName = rawGuest ? rawGuest.slice(0, 100) : "Budi & Keluarga";
   openContent={openContent}
   focusSection={focusSection}
   slug={dto.slug}
+  partnerName={owner?.partnerName ?? null}
+  partnerUrl={owner?.partnerUrl ?? null}
 />

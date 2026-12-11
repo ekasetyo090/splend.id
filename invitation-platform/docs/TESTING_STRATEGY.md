@@ -25,10 +25,12 @@
 2. **Validasi Slug (`slug.test.ts`):**
    - Menerima `andi-siti-2026`.
    - Menolak huruf besar, spasi, karakter spesial, terlalu pendek (<3), dan *reserved slugs* (`admin`, `api`, `dashboard`, `demo`, `login`).
-3. **Logika Harga & Masa Aktif (`pricing.test.ts`):**
+3. **Logika Harga, Masa Aktif & Promo (`pricing.test.ts`, `promo.test.ts`):**
    - Kalkulasi `expires_at` untuk aktivasi paket 6 bulan dan 12 bulan.
    - Kalkulasi `renewal` ketika undangan masih aktif (menambah dari `expires_at` lama, bukan dari `now`).
    - Kalkulasi `renewal` ketika undangan sudah `expired` (menambah dari `now`).
+   - Evaluasi diskon voucher (`evaluatePromoDiscount`): diskon `%`, `%` dengan batas `maxDiscountIdr`, diskon `fixed`, batas bawah `MIN_PAYABLE_AMOUNT_IDR = 10_000`, serta penolakan voucher nonaktif, belum mulai, kadaluarsa, kuota habis, dan di bawah `minOrderIdr`.
+   - Penentuan paket populer (`resolveMostPopularPlanId`): `0` transaksi `paid` -> `null`, paket aktif terbanyak terpilih, seri -> pilih `priceIdr` lalu `durationMonths` tertinggi, serta mengabaikan paket nonaktif (`isActive = 0`).
 4. **Tripay Adapter (`tripay-adapter.test.ts`):**
    - Verifikasi generasi signature HMAC-SHA256 saat `createInvoice` sesuai spesifikasi Tripay.
    - Verifikasi `verifyWebhookSignature` mengembalikan `true` untuk signature valid dan `false` untuk body yang dimodifikasi 1 byte saja atau header `X-Callback-Event` salah.
@@ -68,6 +70,7 @@ Setiap file tes menggunakan database D1 & R2 terisolasi (via Miniflare / `@cloud
    - Checkout membuat order `pending` di D1.
    - Webhook dengan signature palsu -> ditolak (`401`), status order tetap `pending`, undangan tetap `draft`.
    - Webhook valid (`PAID`) -> order menjadi `paid`, undangan berubah menjadi `published`, `expires_at` terisi tepat 6/12 bulan.
+   - **Promo & Voucher Checkout (`POST /api/payments/validate-promo` & `checkout`):** validasi diskon server-side (mengabaikan nominal palsu dari klien), menyimpan `promo_code` & `discount_idr`, menolak voucher kadaluarsa/kuota habis/nonaktif (`400`), menaikkan `used_count` tepat 1 kali pada webhook `PAID`, dan **tidak** menambah `used_count` pada webhook duplikat.
    - **Idempotency Test:** Mengirim ulang webhook `PAID` yang sama 2 kali -> tetap `200`, `expires_at` **TIDAK** bertambah menjadi 12/24 bulan.
    - Webhook `EXPIRED` -> order menjadi `expired`, undangan tetap `draft`.
 4. **Halaman Publik & RSVP (`public-rsvp.test.ts`):**
@@ -86,6 +89,11 @@ Setiap file tes menggunakan database D1 & R2 terisolasi (via Miniflare / `@cloud
    - Undangan `expired` melewati *grace period* 30 hari -> berubah menjadi `archived` dan file terkait di R2 terhapus.
    - Draft yang tidak dibayar > 30 hari -> aset R2 dibersihkan.
    - Baris `pending_registrations` dan `password_reset_tokens` yang melewati `expires_at` -> terhapus bersih dari D1.
+7. **Admin Panel, Paket, Voucher & Co-Branding Mitra (`admin.test.ts`, `public-pages.test.ts` & `db-schema.test.ts`):**
+   - Verifikasi 12 tabel di D1 (termasuk `promo_codes`) beserta kolom promo di `plans` (`original_price_idr`, `promo_label`), `orders` (`promo_code`, `discount_idr`), serta kolom Co-Branding di `users` (`partner_name`, `partner_url`).
+   - Penolakan `401` (tanpa login) dan `403` (`role === 'client'`) ke `/api/admin/promos`, `/api/admin/users*`, dan seluruh endpoint `/api/admin/*`.
+   - Admin update `plans` (`originalPriceIdr > priceIdr`, `promoLabel`), tambah paket baru (`POST /api/admin/plans`, tolak duplikat `409`), hapus paket tak terpakai (`200`), penolakan `409 PLAN_IN_USE` untuk paket yang sudah dipakai `orders`/`invitations`, verifikasi `isMostPopular` dinamis di `/api/public/plans` & `/`, serta CRUD `promo_codes` (tolak duplikat `409`, tanpa memengaruhi order historis).
+   - Admin mengelola Co-Branding mitra (`GET /api/admin/users`, `PATCH /api/admin/users/:id/partner`, menolak URL `javascript:`/`http://`, menonaktifkan dengan `null`), anti-privilege-escalation saat registrasi, serta verifikasi `/u/[slug]` merender footer Co-Branding ter-escape dengan CTA `https://splend.id` untuk akun mitra dan footer standar untuk klien biasa.
 
 ### C. End-to-End Tests (`tests/e2e/` — Playwright)
 Menjalankan server lokal (`wrangler dev` / Astro dev dengan `PAYMENT_PROVIDER=mock`, `EMAIL_PROVIDER=mock`, dan Turnstile test key):

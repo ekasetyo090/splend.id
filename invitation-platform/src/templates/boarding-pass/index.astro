@@ -39,6 +39,8 @@ const {
   slug,
   wishes = [],
   turnstileSiteKey = "",
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
 const templateId = "boarding-pass" as const;
 const pairName = getCouplePairName(data);
@@ -514,7 +516,11 @@ const groomMrz = buildPassportMrz(
         }
       </main>
 
-      <CreditBrandingFooter tagline="Cleared for Takeoff • Boarding Pass to Forever" />
+      <CreditBrandingFooter
+        tagline="Cleared for Takeoff • Boarding Pass to Forever"
+        partnerName={partnerName}
+        partnerUrl={partnerUrl}
+      />
 
       <nav class="scrapbook-bottom-nav" aria-label="Bottom Navigation">
         <a href="#hero-post" class="nav-item active" aria-label="Home">

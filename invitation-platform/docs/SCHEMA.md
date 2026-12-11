@@ -19,6 +19,8 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `auth_provider` | `TEXT` | `NOT NULL` | Enum: `'email_password' \| 'google'` |
 | `password_hash` | `TEXT` | `NULL` | Hash PBKDF2-SHA256 (`pbkdf2_sha256$<iter>$<salt>$<hash>`) |
 | `google_sub` | `TEXT` | `UNIQUE NULL` | Subject ID unik dari Google OAuth |
+| `partner_name` | `TEXT` | `NULL` | Nama brand mitra untuk footer Co-Branding (diatur admin saja) |
+| `partner_url` | `TEXT` | `NULL` | Tautan `https://` mitra opsional pada footer Co-Branding |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 | `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
@@ -73,11 +75,31 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | Misal `'plan-6m'`, `'plan-12m'` |
 | `name` | `TEXT` | `NOT NULL` | Misal `'Paket 6 Bulan'`, `'Paket 12 Bulan'` |
-| `price_idr` | `INTEGER` | `NOT NULL` | Harga dalam Rupiah (bilangan bulat) |
+| `price_idr` | `INTEGER` | `NOT NULL` | Harga aktif dalam Rupiah (bilangan bulat) |
+| `original_price_idr` | `INTEGER` | `NULL` | Harga normal sebelum promo (harga coret, harus `> price_idr` bila diisi) |
+| `promo_label` | `TEXT` | `NULL` | Badge promo singkat (maks 40 karakter) |
 | `duration_months` | `INTEGER` | `NOT NULL` | `6` atau `12` |
 | `max_photos` | `INTEGER` | `NOT NULL` | Batas jumlah foto galeri (misal `10` atau `25`) |
 | `allow_custom_music` | `INTEGER` | `NOT NULL DEFAULT 0` | Boolean (`0` / `1`) |
 | `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
+
+### 1.6.1 `promo_codes`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `code` | `TEXT` | `NOT NULL UNIQUE` | Disimpan UPPERCASE, regex `^[A-Z0-9_-]{3,32}$` |
+| `description` | `TEXT` | `NOT NULL DEFAULT ''` | Catatan/deskripsi voucher (maks 160 karakter) |
+| `discount_type` | `TEXT` | `NOT NULL` | Enum: `'percent' \| 'fixed'` |
+| `discount_value` | `INTEGER` | `NOT NULL` | Jika `'percent'`: `1..90`; jika `'fixed'`: `>= 1000` |
+| `max_discount_idr` | `INTEGER` | `NULL` | Batas maksimal potongan IDR (khusus `'percent'`) |
+| `min_order_idr` | `INTEGER` | `NOT NULL DEFAULT 0` | Minimal harga paket agar voucher berlaku |
+| `max_uses` | `INTEGER` | `NULL` | Batas total pemakaian sukses (`NULL` = tanpa batas) |
+| `used_count` | `INTEGER` | `NOT NULL DEFAULT 0` | Jumlah pemakaian sukses (`paid`) |
+| `starts_at` | `TEXT` | `NULL` | ISO 8601 UTC mulai berlaku |
+| `expires_at` | `TEXT` | `NULL` | ISO 8601 UTC berakhir |
+| `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
 ### 1.7 `invitations`
 | Kolom | Tipe | Constraint | Keterangan |
@@ -105,7 +127,9 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `invitation_id` | `TEXT` | `NOT NULL REFERENCES invitations(id)` | Undangan target |
 | `plan_id` | `TEXT` | `NOT NULL REFERENCES plans(id)` | Paket yang dibeli |
 | `order_type` | `TEXT` | `NOT NULL` | Enum: `'activation' \| 'renewal'` |
-| `amount_idr` | `INTEGER` | `NOT NULL` | Nominal tagihan |
+| `amount_idr` | `INTEGER` | `NOT NULL` | Nominal tagihan akhir setelah diskon |
+| `promo_code` | `TEXT` | `NULL` | Snapshot kode voucher yang diterapkan saat checkout |
+| `discount_idr` | `INTEGER` | `NOT NULL DEFAULT 0` | Snapshot nominal potongan voucher (IDR) |
 | `payment_gateway` | `TEXT` | `NOT NULL` | `'tripay'` atau `'mock'` |
 | `payment_method` | `TEXT` | `NOT NULL` | Misal `'QRIS'`, `'BRIVA'` |
 | `status` | `TEXT` | `NOT NULL DEFAULT 'pending'` | Enum: `'pending' \| 'paid' \| 'expired' \| 'failed'` |
@@ -292,7 +316,7 @@ Format respons standar untuk semua endpoint JSON:
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/public/templates` | Publik | Daftar template aktif untuk katalog |
-| `GET` | `/api/public/plans` | Publik | Daftar paket 6–12 bulan aktif |
+| `GET` | `/api/public/plans` | Publik | Daftar paket aktif terurut (`priceIdr ASC, durationMonths ASC`) lengkap dengan `originalPriceIdr`, `promoLabel`, dan flag dinamis `isMostPopular` (berdasarkan penjualan `paid` tertinggi; tanpa membocorkan jumlah order mentah) |
 | `GET` | `/api/public/invitations/:slug/rsvps` | Publik | Daftar ucapan yang tidak di-hide (`is_hidden = 0`) |
 | `POST` | `/api/public/invitations/:slug/rsvp` | Publik + Turnstile | Kirim RSVP & ucapan (hanya jika undangan `published`) |
 
@@ -316,6 +340,21 @@ Format respons standar untuk semua endpoint JSON:
 ### 3.4 Pembayaran & Webhook (`/api/payments/*`)
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/payments/checkout` | User | Buat `orders` (`pending`) & panggil `PaymentGatewayAdapter.createInvoice()` |
+| `POST` | `/api/payments/validate-promo` | User | Validasi kode voucher terhadap `planId` di server via `evaluatePromoDiscount` & kembalikan preview diskon |
+| `POST` | `/api/payments/checkout` | User | Validasi paket + `promoCode` opsional di server, buat `orders` (`pending`, simpan `promo_code` & `discount_idr`), & panggil `PaymentGatewayAdapter.createInvoice()` dengan `finalAmountIdr` |
 | `GET` | `/api/payments/orders/:orderCode` | User | Cek status order milik user |
-| `POST` | `/api/payments/webhooks/tripay` | HMAC Signature | Verifikasi signature Tripay -> update order & aktifkan/perpanjang undangan secara idempoten |
+| `POST` | `/api/payments/webhooks/tripay` | HMAC Signature | Verifikasi signature Tripay -> update order, aktifkan/perpanjang undangan, & naikkan `promo_codes.used_count` secara atomik dan idempoten |
+
+### 3.5 Mini Admin Panel (`/api/admin/*` — Wajib Login & `role === 'admin'`)
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `GET` | `/api/admin/overview` | Ringkasan metrik platform (user, undangan per status, order, omzet) |
+| `GET` / `POST` | `/api/admin/plans` | List paket (termasuk `paidOrderCount` & `isMostPopular`) dan tambah paket baru (`id` slug `^[a-z0-9-]{3,40}$`, tolak duplikat `409`) |
+| `PATCH` / `DELETE` | `/api/admin/plans/:id` | Update paket (`priceIdr`, `originalPriceIdr`, `promoLabel`, durasi, kuota, status) atau hapus paket yang belum pernah dipakai (tolak `409 PLAN_IN_USE` jika sudah direferensikan `orders`/`invitations`) |
+| `GET` / `POST` | `/api/admin/promos` | List & buat kode voucher diskon (`promo_codes`) |
+| `PATCH` / `DELETE` | `/api/admin/promos/:id` | Update detail/kuota/jadwal/status atau hapus kode voucher |
+| `GET` / `PATCH` | `/api/admin/templates`, `/api/admin/templates/:id` | List & toggle `is_active` / `sort_order` template |
+| `GET` / `PATCH` | `/api/admin/invitations`, `/api/admin/invitations/:id/override` | Cari undangan & override CS (`slug`, `status`, `expiresAt`) |
+| `GET` | `/api/admin/orders` | List transaksi terbaru beserta filter status & pencarian |
+| `GET` | `/api/admin/users` | Cari user berdasarkan `email`/`name`/`partner_name` & filter `partnersOnly=1` |
+| `PATCH` | `/api/admin/users/:id/partner` | Atur/nonaktifkan Co-Branding mitra (`partnerName`, `partnerUrl` wajib `https://`) pada user |

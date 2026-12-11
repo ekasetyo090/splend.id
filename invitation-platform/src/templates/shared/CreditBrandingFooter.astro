@@ -1,15 +1,35 @@
 ---
+import { sanitizeExternalHttpsUrl } from "./helpers";
+
 export interface Props {
   tagline: string;
   footerClass?: string;
   variant?: "standard" | "full-foto";
+  partnerName?: string | null;
+  partnerUrl?: string | null;
 }
 
 const {
   tagline,
   footerClass = "scrapbook-footer",
   variant = "standard",
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
+
+const cleanPartnerName = partnerName?.trim() || null;
+const rawSafeUrl = sanitizeExternalHttpsUrl(partnerUrl ?? undefined);
+let safePartnerUrl: string | null = null;
+if (rawSafeUrl) {
+  try {
+    const parsed = new URL(rawSafeUrl);
+    if (parsed.protocol === "https:") {
+      safePartnerUrl = parsed.toString();
+    }
+  } catch {
+    safePartnerUrl = null;
+  }
+}
 ---
 
 {
@@ -17,11 +37,40 @@ const {
     <div class="brand-promo-wrap" id="credit-branding">
       <div class="brand-promo-footer">
         <p class="brand-promo-tagline">{tagline}</p>
-        <p class="brand-promo-crafted">Crafted with ❤️ by</p>
-        <p class="brand-promo-name">splend.id</p>
-        <p class="brand-promo-sub">
-          Digital Wedding Invitation &amp; Storyteller
-        </p>
+        {cleanPartnerName ? (
+          <>
+            <p class="brand-promo-crafted">Dipersembahkan oleh</p>
+            <p class="brand-promo-name" data-partner-name>
+              {safePartnerUrl ? (
+                <a
+                  href={safePartnerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="color: inherit; text-decoration: underline; text-underline-offset: 3px;"
+                >
+                  {cleanPartnerName}
+                </a>
+              ) : (
+                cleanPartnerName
+              )}
+            </p>
+            <p
+              class="brand-promo-sub"
+              style="margin-top: 6px; margin-bottom: 4px;"
+            >
+              Powered by <strong>splend.id</strong> &middot; Digital Wedding
+              Invitation &amp; Storyteller
+            </p>
+          </>
+        ) : (
+          <>
+            <p class="brand-promo-crafted">Crafted with ❤️ by</p>
+            <p class="brand-promo-name">splend.id</p>
+            <p class="brand-promo-sub">
+              Digital Wedding Invitation &amp; Storyteller
+            </p>
+          </>
+        )}
         <a
           href="https://splend.id"
           target="_blank"
@@ -36,11 +85,39 @@ const {
     <footer class={footerClass} id="credit-branding">
       <div class="credit-box">
         <p class="credit-tagline">{tagline}</p>
-        <p class="credit-desc" style="font-style: italic; margin-bottom: 6px;">
-          Crafted with ❤️ by
-        </p>
-        <h2 class="credit-brand">splend.id</h2>
-        <p class="credit-desc">Digital Wedding Invitation &amp; Storyteller</p>
+        {cleanPartnerName ? (
+          <>
+            <p class="credit-desc" style="font-style: italic; margin-bottom: 4px;">
+              Dipersembahkan oleh
+            </p>
+            <h2 class="credit-brand" data-partner-name>
+              {safePartnerUrl ? (
+                <a
+                  href={safePartnerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="color: inherit; text-decoration: underline; text-underline-offset: 3px;"
+                >
+                  {cleanPartnerName}
+                </a>
+              ) : (
+                cleanPartnerName
+              )}
+            </h2>
+            <p class="credit-desc" style="margin-top: 4px;">
+              Powered by <strong>splend.id</strong> &middot; Digital Wedding
+              Invitation &amp; Storyteller
+            </p>
+          </>
+        ) : (
+          <>
+            <p class="credit-desc" style="font-style: italic; margin-bottom: 6px;">
+              Crafted with ❤️ by
+            </p>
+            <h2 class="credit-brand">splend.id</h2>
+            <p class="credit-desc">Digital Wedding Invitation &amp; Storyteller</p>
+          </>
+        )}
         <a
           href="https://splend.id"
           target="_blank"

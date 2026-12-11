@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { createDb } from "@/db/client";
 import {
+  deleteAdminPlan,
   updateAdminPlan,
   UpdateAdminPlanInputSchema,
 } from "@/services/admin/admin.service";
@@ -36,6 +37,14 @@ export const PATCH: APIRoute = async ({ request, locals, params }) => {
           priceIdr:
             (rawBody as Record<string, unknown>).priceIdr ??
             (rawBody as Record<string, unknown>).price_idr,
+          originalPriceIdr:
+            (rawBody as Record<string, unknown>).originalPriceIdr !== undefined
+              ? (rawBody as Record<string, unknown>).originalPriceIdr
+              : (rawBody as Record<string, unknown>).original_price_idr,
+          promoLabel:
+            (rawBody as Record<string, unknown>).promoLabel !== undefined
+              ? (rawBody as Record<string, unknown>).promoLabel
+              : (rawBody as Record<string, unknown>).promo_label,
           durationMonths:
             (rawBody as Record<string, unknown>).durationMonths ??
             (rawBody as Record<string, unknown>).duration_months,
@@ -65,6 +74,32 @@ export const PATCH: APIRoute = async ({ request, locals, params }) => {
     admin: auth.user,
     planId,
     input: parsed.data,
+  });
+
+  if (!result.ok) {
+    return jsonError(result.code, result.message, result.status);
+  }
+
+  return jsonOk(result.data);
+};
+
+export const DELETE: APIRoute = async ({ request, locals, params }) => {
+  const runtimeEnv = env as AppEnv;
+  const db = createDb(runtimeEnv.DB);
+  const auth = await resolveAdminUser(request, locals, db);
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  const planId = params.id?.trim() ?? "";
+  if (!planId) {
+    return jsonError("INVALID_ID", "ID paket tidak valid.", 400);
+  }
+
+  const result = await deleteAdminPlan({
+    db,
+    admin: auth.user,
+    planId,
   });
 
   if (!result.ok) {

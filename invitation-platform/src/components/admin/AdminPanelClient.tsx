@@ -5,17 +5,31 @@ import type {
   AdminOrderDto,
   AdminOverviewDto,
   AdminPlanDto,
+  AdminPromoDto,
   AdminTemplateDto,
+  AdminUserDto,
 } from "@/services/admin/admin.service";
+import AdminPartnersTab from "./AdminPartnersTab";
+import AdminPlansTab from "./AdminPlansTab";
+import AdminPromosTab from "./AdminPromosTab";
 
-type AdminTab = "overview" | "plans" | "templates" | "invitations" | "orders";
+type AdminTab =
+  | "overview"
+  | "plans"
+  | "promos"
+  | "partners"
+  | "templates"
+  | "invitations"
+  | "orders";
 
 interface AdminPanelClientProps {
   initialOverview: AdminOverviewDto;
   initialPlans: AdminPlanDto[];
+  initialPromos?: AdminPromoDto[];
   initialTemplates: AdminTemplateDto[];
   initialInvitations: AdminInvitationDto[];
   initialOrders: AdminOrderDto[];
+  initialUsers?: AdminUserDto[];
 }
 
 interface ConfirmDialogState {
@@ -25,15 +39,6 @@ interface ConfirmDialogState {
   warning?: string;
   confirmLabel: string;
   onConfirm: () => Promise<void>;
-}
-
-interface PlanDraft {
-  name: string;
-  priceIdr: string;
-  durationMonths: string;
-  maxPhotos: string;
-  allowCustomMusic: boolean;
-  isActive: boolean;
 }
 
 interface OverrideDraft {
@@ -91,6 +96,8 @@ const ORDER_STATUS_BADGE: Record<
 const TAB_ITEMS: Array<{ id: AdminTab; label: string }> = [
   { id: "overview", label: "Ringkasan" },
   { id: "plans", label: "Kelola Harga & Paket" },
+  { id: "promos", label: "Kode Voucher" },
+  { id: "partners", label: "Mitra Co-Branding" },
   { id: "templates", label: "Kelola Template" },
   { id: "invitations", label: "Customer & Undangan" },
   { id: "orders", label: "Daftar Transaksi" },
@@ -133,36 +140,22 @@ function addMonthsToLocalInput(baseIso: string | null, months: number): string {
   return isoToDatetimeLocalValue(target.toISOString());
 }
 
-function buildPlanDraftMap(list: AdminPlanDto[]): Record<string, PlanDraft> {
-  const map: Record<string, PlanDraft> = {};
-  for (const plan of list) {
-    map[plan.id] = {
-      name: plan.name,
-      priceIdr: String(plan.priceIdr),
-      durationMonths: String(plan.durationMonths),
-      maxPhotos: String(plan.maxPhotos),
-      allowCustomMusic: plan.allowCustomMusic,
-      isActive: plan.isActive,
-    };
-  }
-  return map;
-}
-
 export default function AdminPanelClient({
   initialOverview,
   initialPlans,
+  initialPromos = [],
   initialTemplates,
   initialInvitations,
   initialOrders,
+  initialUsers = [],
 }: AdminPanelClientProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [hydrated, setHydrated] = useState(false);
 
   const [overview, setOverview] = useState<AdminOverviewDto>(initialOverview);
   const [plans, setPlans] = useState<AdminPlanDto[]>(initialPlans);
-  const [planDrafts, setPlanDrafts] = useState<Record<string, PlanDraft>>(() =>
-    buildPlanDraftMap(initialPlans),
-  );
+  const [promos, setPromos] = useState<AdminPromoDto[]>(initialPromos);
+  const [adminUsers, setAdminUsers] = useState<AdminUserDto[]>(initialUsers);
   const [templates, setTemplates] =
     useState<AdminTemplateDto[]>(initialTemplates);
   const [templateOrders, setTemplateOrders] = useState<Record<string, string>>(
@@ -221,100 +214,6 @@ export default function AdminPanelClient({
     } finally {
       setBusyKey(null);
     }
-  }
-
-  function requestPlanSaveConfirmation(plan: AdminPlanDto) {
-    clearBanners();
-    const draft = planDrafts[plan.id];
-    if (!draft) return;
-
-    const priceIdr = Number(draft.priceIdr);
-    const durationMonths = Number(draft.durationMonths);
-    const maxPhotos = Number(draft.maxPhotos);
-
-    if (!draft.name.trim()) {
-      setErrorBanner("Nama paket tidak boleh kosong.");
-      return;
-    }
-    if (!Number.isInteger(priceIdr) || priceIdr <= 0) {
-      setErrorBanner("Harga paket harus berupa bilangan bulat lebih dari 0.");
-      return;
-    }
-    if (!Number.isInteger(durationMonths) || durationMonths < 1) {
-      setErrorBanner("Durasi paket minimal 1 bulan.");
-      return;
-    }
-    if (!Number.isInteger(maxPhotos) || maxPhotos < 1) {
-      setErrorBanner("Kuota foto minimal 1.");
-      return;
-    }
-
-    setConfirmDialog({
-      title: `Simpan Perubahan ${plan.name}?`,
-      subtitle:
-        "Pastikan tarif dan kuota paket baru sudah sesuai sebelum diterapkan ke katalog publik.",
-      details: [
-        { label: "ID Paket", value: plan.id },
-        {
-          label: "Harga Baru",
-          value: `${formatRupiah(priceIdr)} (sebelumnya ${formatRupiah(plan.priceIdr)})`,
-        },
-        {
-          label: "Durasi & Kuota Foto",
-          value: `${durationMonths} bulan · Maks ${maxPhotos} foto`,
-        },
-        {
-          label: "Musik Kustom & Status",
-          value: `${draft.allowCustomMusic ? "Diizinkan" : "Tidak"} · ${draft.isActive ? "Aktif" : "Nonaktif"}`,
-        },
-      ],
-      warning:
-        "Perubahan harga hanya berlaku untuk transaksi baru. Order yang sudah tercatat tetap menyimpan nominal tagihan lama.",
-      confirmLabel: "Ya, Simpan Paket",
-      onConfirm: async () => {
-        const res = await fetch(
-          `/api/admin/plans/${encodeURIComponent(plan.id)}`,
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: draft.name.trim(),
-              priceIdr,
-              durationMonths,
-              maxPhotos,
-              allowCustomMusic: draft.allowCustomMusic,
-              isActive: draft.isActive,
-            }),
-          },
-        );
-        const body = (await res.json()) as {
-          ok: boolean;
-          data?: { plan: AdminPlanDto };
-          error?: { message: string };
-        };
-        if (!res.ok || !body.ok || !body.data) {
-          throw new Error(
-            body.error?.message ?? "Gagal memperbarui konfigurasi paket.",
-          );
-        }
-        const updatedPlan = body.data.plan;
-        setPlans((prev) =>
-          prev.map((item) => (item.id === updatedPlan.id ? updatedPlan : item)),
-        );
-        setPlanDrafts((prev) => ({
-          ...prev,
-          [updatedPlan.id]: {
-            name: updatedPlan.name,
-            priceIdr: String(updatedPlan.priceIdr),
-            durationMonths: String(updatedPlan.durationMonths),
-            maxPhotos: String(updatedPlan.maxPhotos),
-            allowCustomMusic: updatedPlan.allowCustomMusic,
-            isActive: updatedPlan.isActive,
-          },
-        }));
-        setSuccessBanner(`Paket "${updatedPlan.name}" berhasil diperbarui.`);
-      },
-    });
   }
 
   async function handleUpdateTemplate(
@@ -758,181 +657,38 @@ export default function AdminPanelClient({
 
       {/* TAB 2: PLANS */}
       {activeTab === "plans" && (
-        <section className="space-y-6" aria-label="Kelola Harga dan Paket">
-          <div className="border border-[#B5935B]/40 bg-[#F3EDE2]/60 px-4 py-3 text-xs text-[#6B6257]">
-            <strong className="text-[#1A1816]">Catatan Integritas Billing:</strong>{" "}
-            Mengubah harga atau kuota paket tidak memengaruhi nominal{" "}
-            <code className="font-mono">amount_idr</code> pada order transaksi
-            yang sudah dibuat sebelumnya.
-          </div>
+        <AdminPlansTab
+          plans={plans}
+          onPlansChange={setPlans}
+          onClearBanners={clearBanners}
+          onError={setErrorBanner}
+          onSuccess={setSuccessBanner}
+          onRequestConfirm={(dialog) => setConfirmDialog(dialog)}
+        />
+      )}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {plans.map((plan) => {
-              const draft = planDrafts[plan.id] ?? {
-                name: plan.name,
-                priceIdr: String(plan.priceIdr),
-                durationMonths: String(plan.durationMonths),
-                maxPhotos: String(plan.maxPhotos),
-                allowCustomMusic: plan.allowCustomMusic,
-                isActive: plan.isActive,
-              };
+      {/* TAB 2.5: PROMO CODES */}
+      {activeTab === "promos" && (
+        <AdminPromosTab
+          promos={promos}
+          onPromosChange={setPromos}
+          onClearBanners={clearBanners}
+          onError={setErrorBanner}
+          onSuccess={setSuccessBanner}
+          onRequestConfirm={(dialog) => setConfirmDialog(dialog)}
+        />
+      )}
 
-              return (
-                <article
-                  key={plan.id}
-                  className="border border-[#E6DDD0] bg-white p-6"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E6DDD0] pb-4">
-                    <div>
-                      <span className="font-mono text-xs text-[#9E7B42]">
-                        {plan.id}
-                      </span>
-                      <h2 className="mt-1 font-serif text-2xl font-medium text-[#1A1816]">
-                        {plan.name}
-                      </h2>
-                    </div>
-                    <span
-                      className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${
-                        draft.isActive
-                          ? "border-[#9AC4AA] bg-[#EEF5F0] text-[#24563B]"
-                          : "border-[#E6DDD0] bg-[#F3EDE2] text-[#6B6257]"
-                      }`}
-                    >
-                      {draft.isActive ? "Aktif" : "Nonaktif"}
-                    </span>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
-                        Nama Paket
-                      </label>
-                      <input
-                        type="text"
-                        value={draft.name}
-                        onChange={(e) =>
-                          setPlanDrafts((prev) => ({
-                            ...prev,
-                            [plan.id]: { ...draft, name: e.target.value },
-                          }))
-                        }
-                        className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
-                        Harga (IDR)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        step={1000}
-                        value={draft.priceIdr}
-                        onChange={(e) =>
-                          setPlanDrafts((prev) => ({
-                            ...prev,
-                            [plan.id]: { ...draft, priceIdr: e.target.value },
-                          }))
-                        }
-                        className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
-                        Durasi (Bulan)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={120}
-                        value={draft.durationMonths}
-                        onChange={(e) =>
-                          setPlanDrafts((prev) => ({
-                            ...prev,
-                            [plan.id]: {
-                              ...draft,
-                              durationMonths: e.target.value,
-                            },
-                          }))
-                        }
-                        className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
-                        Maksimal Foto Galeri
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={draft.maxPhotos}
-                        onChange={(e) =>
-                          setPlanDrafts((prev) => ({
-                            ...prev,
-                            [plan.id]: { ...draft, maxPhotos: e.target.value },
-                          }))
-                        }
-                        className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col justify-end gap-2.5 pt-1">
-                      <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1A1816]">
-                        <input
-                          type="checkbox"
-                          checked={draft.allowCustomMusic}
-                          onChange={(e) =>
-                            setPlanDrafts((prev) => ({
-                              ...prev,
-                              [plan.id]: {
-                                ...draft,
-                                allowCustomMusic: e.target.checked,
-                              },
-                            }))
-                          }
-                          className="h-4 w-4 accent-[#1A1816]"
-                        />
-                        Izinkan Musik Latar Kustom
-                      </label>
-
-                      <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1A1816]">
-                        <input
-                          type="checkbox"
-                          checked={draft.isActive}
-                          onChange={(e) =>
-                            setPlanDrafts((prev) => ({
-                              ...prev,
-                              [plan.id]: {
-                                ...draft,
-                                isActive: e.target.checked,
-                              },
-                            }))
-                          }
-                          className="h-4 w-4 accent-[#1A1816]"
-                        />
-                        Tampilkan di Katalog Publik
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex justify-end border-t border-[#E6DDD0] pt-4">
-                    <button
-                      type="button"
-                      onClick={() => requestPlanSaveConfirmation(plan)}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#1A1816] px-6 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27] sm:w-auto"
-                    >
-                      Simpan Perubahan Harga
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+      {/* TAB 2.6: PARTNER CO-BRANDING */}
+      {activeTab === "partners" && (
+        <AdminPartnersTab
+          users={adminUsers}
+          onUsersChange={setAdminUsers}
+          onClearBanners={clearBanners}
+          onError={setErrorBanner}
+          onSuccess={setSuccessBanner}
+          onRequestConfirm={(dialog) => setConfirmDialog(dialog)}
+        />
       )}
 
       {/* TAB 3: TEMPLATES */}
@@ -1305,7 +1061,12 @@ export default function AdminPanelClient({
                             </p>
                           </td>
                           <td className="px-4 py-3.5 align-top font-semibold text-[#1A1816]">
-                            {formatRupiah(ord.amountIdr)}
+                            <p>{formatRupiah(ord.amountIdr)}</p>
+                            {ord.discountIdr > 0 && (
+                              <p className="mt-0.5 text-[11px] font-medium text-[#24563B]">
+                                {ord.promoCode ?? "Promo"} (-{formatRupiah(ord.discountIdr)})
+                              </p>
+                            )}
                           </td>
                           <td className="px-4 py-3.5 align-top">
                             <span

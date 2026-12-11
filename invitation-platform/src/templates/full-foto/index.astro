@@ -35,6 +35,8 @@ const {
   slug,
   wishes = [],
   turnstileSiteKey = "",
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
 const templateId = "full-foto" as const;
 const pairName = getCouplePairName(data);
@@ -447,6 +449,8 @@ const bgClosing = media.galleryImages[6] ?? media.coverImage;
       <CreditBrandingFooter
         tagline="The Lookbook • Captured Moments & Timeless Memories"
         variant="full-foto"
+        partnerName={partnerName}
+        partnerUrl={partnerUrl}
       />
     </div>
 

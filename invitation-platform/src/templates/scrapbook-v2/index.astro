@@ -35,6 +35,8 @@ const {
   slug,
   wishes = [],
   turnstileSiteKey = "",
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
 const templateId = "scrapbook-v2" as const;
 const pairName = getCouplePairName(data);
@@ -431,7 +433,11 @@ const originCity = primaryEvent?.address.split(",").pop()?.trim() || "Jakarta";
         }
       </main>
 
-      <CreditBrandingFooter tagline="Thank You For Being Part Of Our Story" />
+      <CreditBrandingFooter
+        tagline="Thank You For Being Part Of Our Story"
+        partnerName={partnerName}
+        partnerUrl={partnerUrl}
+      />
 
       <nav class="scrapbook-bottom-nav" aria-label="Bottom Navigation">
         <a href="#hero-post" class="nav-item active" aria-label="Home">

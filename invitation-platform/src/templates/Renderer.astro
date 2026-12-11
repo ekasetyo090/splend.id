@@ -21,6 +21,8 @@ export interface Props {
   slug: string;
   wishes?: PublicWishItem[];
   turnstileSiteKey?: string;
+  partnerName?: string | null;
+  partnerUrl?: string | null;
 }
 
 const {
@@ -35,6 +37,8 @@ const {
   slug,
   wishes = [],
   turnstileSiteKey,
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
 const resolvedTemplateId = isValidTemplateId(templateId)
   ? templateId
@@ -54,6 +58,8 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
+      partnerName={partnerName}
+      partnerUrl={partnerUrl}
     />
   )
 }
@@ -70,6 +76,8 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
+      partnerName={partnerName}
+      partnerUrl={partnerUrl}
     />
   )
 }
@@ -86,6 +94,8 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
+      partnerName={partnerName}
+      partnerUrl={partnerUrl}
     />
   )
 }
@@ -102,6 +112,8 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
+      partnerName={partnerName}
+      partnerUrl={partnerUrl}
     />
   )
 }
@@ -118,6 +130,8 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
+      partnerName={partnerName}
+      partnerUrl={partnerUrl}
     />
   )
 }
@@ -134,6 +148,8 @@ const resolvedTemplateId = isValidTemplateId(templateId)
       slug={slug}
       wishes={wishes}
       turnstileSiteKey={turnstileSiteKey}
+      partnerName={partnerName}
+      partnerUrl={partnerUrl}
     />
   )
 }

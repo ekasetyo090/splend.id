@@ -19,6 +19,7 @@ export function isProtectedApiPath(pathname: string): boolean {
     pathname === "/api/dashboard" ||
     pathname.startsWith("/api/dashboard/") ||
     pathname === "/api/payments/checkout" ||
+    pathname === "/api/payments/validate-promo" ||
     pathname === "/api/payments/mock-complete" ||
     pathname.startsWith("/api/payments/orders/")
   );

@@ -36,6 +36,8 @@ const {
   slug,
   wishes = [],
   turnstileSiteKey = "",
+  partnerName = null,
+  partnerUrl = null,
 } = Astro.props;
 const templateId = "airmail-to-forever" as const;
 const pairName = getCouplePairName(data);
@@ -458,7 +460,11 @@ const originCity = primaryEvent?.address.split(",").pop()?.trim() || "Jakarta";
         }
       </main>
 
-      <CreditBrandingFooter tagline="Sent with Love • Airmail to Forever" />
+      <CreditBrandingFooter
+        tagline="Sent with Love • Airmail to Forever"
+        partnerName={partnerName}
+        partnerUrl={partnerUrl}
+      />
 
       <nav class="scrapbook-bottom-nav" aria-label="Bottom Navigation">
         <a href="#hero-post" class="nav-item active" aria-label="Home">

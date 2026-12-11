@@ -20,4 +20,6 @@ export interface TemplateRenderProps {
   slug: string;
   wishes?: PublicWishItem[];
   turnstileSiteKey?: string;
+  partnerName?: string | null;
+  partnerUrl?: string | null;
 }
