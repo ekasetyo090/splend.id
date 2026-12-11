@@ -236,7 +236,7 @@ export default function OrderStatusClient({
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center rounded-full bg-[#1A1816] px-6 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A]"
                 >
-                  Lanjutkan Pembayaran di Tripay &nearr;
+                  Lanjutkan Pembayaran di Tripay ↗
                 </a>
               </div>
             )}
@@ -281,7 +281,7 @@ export default function OrderStatusClient({
               rel="noopener noreferrer"
               className="rounded-full bg-[#1A1816] px-5 py-2.5 text-sm font-semibold text-[#FAF7F2] transition hover:bg-[#322E2A]"
             >
-              Lihat Undangan Publik &nearr;
+              Lihat Undangan Publik ↗
             </a>
             <a
               href={`/dashboard/invitations/${order.invitationId}/guests`}
