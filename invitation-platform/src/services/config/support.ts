@@ -8,9 +8,9 @@ export interface SupportContactInfo {
   emailUrl: string;
 }
 
-const DEFAULT_SUPPORT_EMAIL = "halo@splend.id";
+const DEFAULT_SUPPORT_EMAIL = "halo@dearcupid.my.id";
 const DEFAULT_WHATSAPP_MESSAGE =
-  "Halo Admin splend.id, saya ingin bertanya mengenai layanan undangan digital splend.id.";
+  "Halo Admin Dear Cupid, saya ingin bertanya mengenai layanan undangan digital Dear Cupid.";
 
 /**
  * Resolves sanitized admin support links from runtime environment variables.
@@ -32,7 +32,7 @@ export function resolveSupportContact(
   const emailAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
     ? rawEmail
     : DEFAULT_SUPPORT_EMAIL;
-  const emailUrl = `mailto:${emailAddress}?subject=${encodeURIComponent("Pertanyaan Layanan splend.id")}`;
+  const emailUrl = `mailto:${emailAddress}?subject=${encodeURIComponent("Pertanyaan Layanan Dear Cupid")}`;
 
   return {
     hasWhatsapp: whatsappUrl !== null,

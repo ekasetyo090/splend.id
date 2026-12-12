@@ -37,7 +37,7 @@ function buildAdminForbiddenHtml(): Response {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>403 Akses Ditolak — splend.id</title>
+    <title>403 Akses Ditolak — Dear Cupid</title>
   </head>
   <body style="margin:0;background:#FAF7F2;color:#1A1816;font-family:'Plus Jakarta Sans',system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;">
     <main style="max-width:460px;width:100%;border:1px solid #E6DDD0;background:#FFFFFF;padding:36px;text-align:center;">

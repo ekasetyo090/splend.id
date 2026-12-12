@@ -264,7 +264,7 @@ export default function AdminPartnersTab({
         },
       ],
       warning:
-        "Branding platform splend.id dan CTA menuju splend.id tetap dipertahankan di bawah nama mitra.",
+        "Branding platform Dear Cupid dan CTA menuju Dear Cupid tetap dipertahankan di bawah nama mitra.",
       confirmLabel: "Ya, Simpan Co-Branding",
       onConfirm: async () => {
         const res = await fetch(
@@ -305,7 +305,7 @@ export default function AdminPartnersTab({
     onClearBanners();
     onRequestConfirm({
       title: `Nonaktifkan Co-Branding ${targetUser.partnerName ?? targetUser.name}?`,
-      subtitle: `Semua undangan milik ${targetUser.email} akan kembali menampilkan footer standar splend.id.`,
+      subtitle: `Semua undangan milik ${targetUser.email} akan kembali menampilkan footer standar Dear Cupid.`,
       details: [
         { label: "Akun Target", value: `${targetUser.name} (${targetUser.email})` },
         {
@@ -515,7 +515,7 @@ export default function AdminPartnersTab({
                 )}
               </p>
               <p className="mt-1.5 text-xs text-[#6B6257]">
-                Powered by <strong className="text-[#1A1816]">splend.id</strong>{" "}
+                Powered by <strong className="text-[#1A1816]">Dear Cupid</strong>{" "}
                 &middot; Digital Wedding Invitation &amp; Storyteller
               </p>
               <span className="mt-3 inline-block rounded-full border border-[#1A1816] px-4 py-1.5 text-[11px] font-medium text-[#1A1816]">

@@ -951,7 +951,7 @@ export default function LoginForm({
               Lupa Password
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[#6B6257]">
-              Masukkan alamat email akun splend.id Anda. Kami akan mengirimkan
+              Masukkan alamat email akun Dear Cupid Anda. Kami akan mengirimkan
               tautan aman untuk mengatur password baru (berlaku 15 menit).
             </p>
           </div>
@@ -1007,7 +1007,7 @@ export default function LoginForm({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[#6B6257]">
               Buat password baru minimal 8 karakter untuk mengamankan kembali
-              akun splend.id Anda.
+              akun Dear Cupid Anda.
             </p>
           </div>
 
@@ -1083,6 +1083,24 @@ export default function LoginForm({
           </button>
         </form>
       )}
+
+      <p className="mt-6 border-t border-[#E6DDD0] pt-4 text-center text-xs leading-relaxed text-[#6B6257]">
+        Dengan masuk atau mendaftar, Anda menyetujui{" "}
+        <a
+          href="/terms"
+          className="font-medium text-[#1A1816] underline decoration-[#B5935B] underline-offset-4 transition hover:text-[#9E7B42]"
+        >
+          Syarat &amp; Ketentuan
+        </a>{" "}
+        serta{" "}
+        <a
+          href="/privacy"
+          className="font-medium text-[#1A1816] underline decoration-[#B5935B] underline-offset-4 transition hover:text-[#9E7B42]"
+        >
+          Kebijakan Privasi
+        </a>{" "}
+        Dear Cupid.
+      </p>
     </div>
   );
 }

@@ -146,7 +146,7 @@ function escapeSqlString(value) {
 function executeSqlStatements(sqlContent, label) {
   const tmpSqlPath = path.join(
     os.tmpdir(),
-    `splendid-mkt-${Date.now()}-${Math.random().toString(36).slice(2)}.sql`,
+    `dearcupid-mkt-${Date.now()}-${Math.random().toString(36).slice(2)}.sql`,
   );
   fs.writeFileSync(tmpSqlPath, sqlContent, "utf8");
   try {
@@ -601,7 +601,7 @@ function buildPoster1Html(images) {
       <div class="editorial-frame"></div>
 
       <header class="poster-1-header" data-text-block data-no-overlap data-check-clip>
-        <p class="eyebrow">SPLEND.ID • EDITORIAL EDITION</p>
+        <p class="eyebrow">DEAR CUPID • EDITORIAL EDITION</p>
         <div class="gold-rule"></div>
         <h1 class="serif-display poster-1-title">
           Undangan Digital<br /><em>Berkelas Majalah</em>
@@ -646,7 +646,7 @@ function buildPoster1Html(images) {
         <span class="dot">·</span>
         <span>Promo Launching Mulai <strong>Rp 99.000</strong></span>
         <span class="dot">·</span>
-        <strong>splend.id</strong>
+        <strong>dearcupid.my.id</strong>
       </footer>
     </main>
   </body>
@@ -824,7 +824,7 @@ function buildPoster2Html(images) {
       <div class="editorial-frame"></div>
 
       <header class="story-header" data-text-block data-no-overlap data-check-clip>
-        <div class="serif-display brand-wordmark">splend<span>.</span>id</div>
+        <div class="serif-display brand-wordmark">Dear <span>Cupid</span></div>
         <div class="gold-rule"></div>
         <p class="story-eyebrow">6 KOLEKSI DESAIN EDITORIAL</p>
         <p class="story-sub">
@@ -842,7 +842,7 @@ function buildPoster2Html(images) {
           <span class="dot">·</span>
           <span>Ganti Tema 1 Klik</span>
           <span class="dot">·</span>
-          <strong>splend.id</strong>
+          <strong>dearcupid.my.id</strong>
         </div>
       </footer>
     </main>
@@ -1088,7 +1088,7 @@ function buildPoster3Html(images) {
       <footer class="footer-pill" data-text-block data-no-overlap data-check-clip>
         <span>Daftar Mitra Sekarang</span>
         <span class="dot">·</span>
-        <strong>splend.id</strong>
+        <strong>dearcupid.my.id</strong>
       </footer>
     </main>
   </body>
@@ -1241,7 +1241,7 @@ async function renderAndVerifyPoster(browser, { name, width, height, html, outpu
 
 async function main() {
   fs.mkdirSync(outputDir, { recursive: true });
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "splendid-mkt-shots-"));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "dearcupid-mkt-shots-"));
   let server = null;
   let browser = null;
 
@@ -1293,7 +1293,7 @@ async function main() {
 
     browser = await chromium.launch({ headless: true });
 
-    console.log("Capturing real Playwright screenshots of splend.id templates...");
+    console.log("Capturing real Playwright screenshots of Dear Cupid templates...");
     const rawPaths = await captureTemplateScreens(browser, tempDir);
 
     const images = Object.fromEntries(

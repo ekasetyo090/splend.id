@@ -59,8 +59,8 @@ describe("FintarAdapter & Payment Factory", () => {
       customerName: "Chyntia Andita",
       customerEmail: "chyntia@example.com",
       itemName: "Paket 6 Bulan (chyntia-rian)",
-      callbackUrl: "https://splend.id/api/payments/webhooks/fintar",
-      returnUrl: "https://splend.id/dashboard/orders/INV-20261211-FINTAR1",
+      callbackUrl: "https://dearcupid.my.id/api/payments/webhooks/fintar",
+      returnUrl: "https://dearcupid.my.id/dashboard/orders/INV-20261211-FINTAR1",
       expiredTimeUnix: 1_800_000_000,
     });
 
@@ -91,7 +91,7 @@ describe("FintarAdapter & Payment Factory", () => {
         email: "chyntia@example.com",
       },
       payment_methods: ["qris"],
-      return_url: "https://splend.id/dashboard/orders/INV-20261211-FINTAR1",
+      return_url: "https://dearcupid.my.id/dashboard/orders/INV-20261211-FINTAR1",
     });
 
     expect(result).toEqual({
@@ -136,8 +136,8 @@ describe("FintarAdapter & Payment Factory", () => {
       customerName: "Rian",
       customerEmail: "rian@example.com",
       itemName: "Paket 12 Bulan",
-      callbackUrl: "https://splend.id/api/payments/webhooks/fintar",
-      returnUrl: "https://splend.id/dashboard/orders/INV-20261211-VA1",
+      callbackUrl: "https://dearcupid.my.id/api/payments/webhooks/fintar",
+      returnUrl: "https://dearcupid.my.id/dashboard/orders/INV-20261211-VA1",
       expiredTimeUnix: expiredUnix,
     });
 
@@ -397,7 +397,7 @@ describe("FintarAdapter & Payment Factory", () => {
       {
         PAYMENT_PROVIDER: "fintar",
         PAYMENT_FALLBACK_PROVIDER: "mock",
-        APP_BASE_URL: "https://splend.id",
+        APP_BASE_URL: "https://dearcupid.my.id",
       } as never,
       "fintar",
     );

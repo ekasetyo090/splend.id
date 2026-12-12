@@ -1,5 +1,5 @@
 # Salin file ini ke .dev.vars untuk pengembangan lokal (JANGAN commit .dev.vars)
-APP_BASE_URL="https://splend.id"
+APP_BASE_URL="https://dearcupid.my.id"
 
 # Auth & Session (isi dengan string acak minimal 32 karakter)
 SESSION_SECRET="replace-with-random-32-plus-char-secret"
@@ -11,7 +11,7 @@ GOOGLE_CLIENT_SECRET="your-google-client-secret"
 # Email Provider ("mock" untuk lokal/test, "resend" untuk produksi)
 EMAIL_PROVIDER="mock"
 RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-EMAIL_FROM="splend.id <no-reply@splend.id>"
+EMAIL_FROM="Dear Cupid <no-reply@dearcupid.my.id>"
 
 # Cloudflare Turnstile (gunakan Cloudflare test keys di lokal)
 # Test Site Key (always passes): 1x00000000000000000000AA
@@ -22,7 +22,7 @@ TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
 # Kontak Bantuan Admin (opsional)
 # PUBLIC_SUPPORT_WHATSAPP: nomor WA format kode negara tanpa "+" (mis. 6281234567890)
 PUBLIC_SUPPORT_WHATSAPP=""
-PUBLIC_SUPPORT_EMAIL="halo@splend.id"
+PUBLIC_SUPPORT_EMAIL="halo@dearcupid.my.id"
 
 # Payment Gateway ("mock" untuk lokal/test, "fintar" atau "tripay" untuk sandbox/produksi)
 PAYMENT_PROVIDER="mock"

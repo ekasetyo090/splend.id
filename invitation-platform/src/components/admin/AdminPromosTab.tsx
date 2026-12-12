@@ -511,7 +511,7 @@ export default function AdminPromosTab({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, description: e.target.value }))
               }
-              placeholder="Contoh: Diskon spesial peluncuran splend.id"
+              placeholder="Contoh: Diskon spesial peluncuran Dear Cupid"
               className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
             />
           </div>

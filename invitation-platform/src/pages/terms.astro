@@ -1,0 +1,166 @@
+---
+import { env } from "cloudflare:workers";
+import PublicLegalLayout from "@/layouts/PublicLegalLayout.astro";
+import type { AppEnv } from "@/services/config/env";
+import { resolveSupportContact } from "@/services/config/support";
+
+const runtimeEnv = env as AppEnv;
+const supportContact = resolveSupportContact(runtimeEnv);
+---
+
+<PublicLegalLayout
+  title="Syarat & Ketentuan — Dear Cupid"
+  description="Syarat dan Ketentuan penggunaan platform undangan pernikahan digital Dear Cupid (https://dearcupid.my.id), masa aktif, pembayaran, refund, dan kemitraan Co-Branding."
+  canonicalPath="/terms"
+  eyebrow="KETENTUAN LAYANAN"
+  headingPrefix="Syarat &"
+  headingAccent="Ketentuan"
+  subtitle="Aturan penggunaan layanan Dear Cupid untuk calon pengantin maupun mitra Wedding Organizer & studio kreatif."
+>
+  <section class="space-y-2.5">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      1. Ruang Lingkup Layanan
+    </h2>
+    <p>
+      <strong>Dear Cupid</strong> (https://dearcupid.my.id) menyediakan layanan
+      pembuatan, penyesuaian desain, manajemen daftar tamu, buku ucapan (RSVP),
+      dan publikasi undangan pernikahan digital berbasis web secara mandiri.
+      Pengguna dapat mendaftar, membuat draft undangan, mengganti template,
+      serta melihat pratinjau (<em>Live Preview</em>) secara gratis sebelum
+      melakukan aktivasi paket berbayar.
+    </p>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      2. Akun Pengguna &amp; Keamanan
+    </h2>
+    <p>
+      Pengguna bertanggung jawab penuh atas keakuratan alamat email yang
+      didaftarkan serta kerahasiaan kata sandi maupun akses sesi akunnya.
+      Segala aktivitas yang dilakukan melalui akun yang terautentikasi dianggap
+      sebagai tindakan sah pemilik akun. Dear Cupid berhak menangguhkan akses
+      apabila terindikasi penyalahgunaan akun atau pelanggaran ketentuan ini.
+    </p>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      3. Paket, Masa Aktif &amp; Perpanjangan
+    </h2>
+    <ul class="list-disc space-y-2 pl-5">
+      <li>
+        <strong>Perhitungan Masa Aktif Sejak Aktivasi:</strong> Masa aktif paket
+        (seperti paket 6 bulan atau 12 bulan) dihitung{" "}
+        <strong>sejak tanggal undangan diaktifkan</strong> (ketika pembayaran
+        terkonfirmasi lunas atau penukaran kredit mitra berhasil),{" "}
+        <strong>bukan sejak tanggal acara pernikahan</strong>.
+      </li>
+      <li>
+        <strong>Aturan Perpanjangan:</strong> Apabila pengguna memperpanjang
+        ketika undangan masih aktif, durasi perpanjangan akan ditambahkan dari
+        sisa tanggal kedaluwarsa saat ini. Apabila dilakukan setelah masa aktif
+        berakhir (dalam masa tenggang), durasi baru dihitung sejak pembayaran
+        atau penukaran kredit berhasil.
+      </li>
+      <li>
+        <strong>Masa Tenggang &amp; Arsip:</strong> Setelah melewati tanggal
+        kedaluwarsa, undangan memasuki masa tenggang (<em>grace period</em>)
+        selama <strong>30 hari</strong> sebelum diarsipkan dan file media
+        terkait dihapus secara otomatis dari sistem penyimpanan.
+      </li>
+    </ul>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      4. Pembayaran, Promo, Kredit Mitra &amp; Kebijakan Pengembalian Dana (Refund)
+    </h2>
+    <ul class="list-disc space-y-2 pl-5">
+      <li>
+        <strong>Metode &amp; Proses Pembayaran:</strong> Pembayaran tagihan
+        diproses secara otomatis melalui kanal pembayaran digital yang tersedia
+        pada layar checkout. Perubahan harga paket di masa mendatang tidak
+        memengaruhi tagihan yang telah terbayar sebelumnya.
+      </li>
+      <li>
+        <strong>Promo &amp; Kode Voucher:</strong> Harga promosi maupun kode
+        voucher diskon berlaku sesuai periode, ketentuan minimal order, dan kuota
+        pemakaian yang ditetapkan. Nilai potongan divalidasi langsung oleh sistem
+        saat pembuatan tagihan.
+      </li>
+      <li>
+        <strong>Kebijakan Pengembalian Dana (<em>Refund Policy</em>):</strong>{" "}
+        Karena produk undangan digital serta kuota kredit mitra aktif secara{" "}
+        <strong>instan</strong> begitu pembayaran terkonfirmasi, transaksi yang
+        telah berhasil dibayar dan diaktifkan{" "}
+        <strong>tidak dapat dibatalkan atau diuangkan kembali</strong>.
+        Pengecualian hanya berlaku apabila terjadi kendala teknis sistem atau
+        pembayaran ganda yang terverifikasi, yang akan ditangani melalui tim
+        bantuan admin resmi kami.
+      </li>
+    </ul>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      5. Program Kemitraan Bundling Kredit &amp; Co-Branding
+    </h2>
+    <p>
+      Mitra Wedding Organizer, fotografer, atau studio kreatif yang membeli
+      paket bundling kredit memperoleh saldo kredit untuk aktivasi maupun
+      perpanjangan undangan klien, serta akses pengaturan Co-Branding (menampilkan
+      nama brand &amp; tautan <code>https://</code> mitra pada footer undangan
+      bersama penanda <strong>Powered by Dear Cupid</strong>). Dear Cupid berhak
+      menonaktifkan atau mencabut izin Co-Branding apabila nama atau tautan mitra
+      terbukti melanggar hukum, meniru pihak lain, mengandung tautan tidak aman,
+      atau merugikan pengguna.
+    </p>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      6. Konten Pengguna &amp; Larangan Penggunaan
+    </h2>
+    <p>
+      Pengguna bertanggung jawab sepenuhnya atas keaslian, kepemilikan hak cipta,
+      dan legalitas foto, audio, teks, serta data tujuan amplop digital yang
+      diunggah. Dilarang menggunakan Dear Cupid untuk konten ilegal, ujaran
+      kebencian, penipuan, pengiriman spam massal, maupun upaya mengganggu
+      keamanan dan ketersediaan layanan.
+    </p>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      7. Kontak &amp; Bantuan Hukum
+    </h2>
+    <p>
+      Untuk pertanyaan mengenai Syarat &amp; Ketentuan, verifikasi transaksi,
+      atau bantuan operasional, hubungi tim Dear Cupid di{" "}
+      <a
+        href={supportContact.emailUrl}
+        class="font-medium text-[#9E7B42] underline underline-offset-4"
+      >
+        {supportContact.emailAddress}
+      </a>
+      {
+        supportContact.whatsappUrl && (
+          <>
+            {" "}
+            atau melalui{" "}
+            <a
+              href={supportContact.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-[#9E7B42] underline underline-offset-4"
+            >
+              WhatsApp Admin Resmi
+            </a>
+          </>
+        )
+      }
+      .
+    </p>
+  </section>
+</PublicLegalLayout>

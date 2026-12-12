@@ -23,10 +23,10 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   await expect(
     page.getByRole("heading", { name: /Undangan Pernikahan Digital/i }),
   ).toBeVisible();
-  await expect(page).toHaveTitle(/splend\.id/);
+  await expect(page).toHaveTitle(/Dear Cupid/);
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
     "content",
-    "splend.id",
+    "Dear Cupid",
   );
 
   const thumbnailImages = page.locator("#template-catalog-grid article img");
@@ -246,7 +246,7 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   await page.getByRole("button", { name: "Aktifkan & Bayar" }).click();
   const checkoutDialog = page.getByRole("dialog");
   await expect(
-    checkoutDialog.getByRole("heading", { name: "Aktifkan Undangan splend.id" }),
+    checkoutDialog.getByRole("heading", { name: "Aktifkan Undangan Dear Cupid" }),
   ).toBeVisible();
   await expect(
     checkoutDialog.getByText(/Aktif 6 bulan sejak aktivasi/i),
@@ -282,9 +282,9 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
     "src",
     /\/api\/media\//,
   );
-  await expect(page.locator("#credit-branding")).toContainText("splend.id");
+  await expect(page.locator("#credit-branding")).toContainText("Dear Cupid");
   await expect(
-    page.locator('#credit-branding a[href="https://splend.id"]'),
+    page.locator('#credit-branding a[href="https://dearcupid.my.id"]'),
   ).toContainText("Buat Undangan Digital Anda");
 
   await page.locator("#rsvp-name").fill(guestDisplayName);

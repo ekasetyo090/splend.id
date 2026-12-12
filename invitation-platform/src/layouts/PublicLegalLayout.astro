@@ -1,0 +1,184 @@
+---
+import { env } from "cloudflare:workers";
+import type { AppEnv } from "@/services/config/env";
+import { resolveSupportContact } from "@/services/config/support";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: "/privacy" | "/terms";
+  eyebrow: string;
+  headingPrefix: string;
+  headingAccent: string;
+  subtitle: string;
+  lastUpdated?: string;
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  eyebrow,
+  headingPrefix,
+  headingAccent,
+  subtitle,
+  lastUpdated = "12 Desember 2026",
+} = Astro.props;
+
+const user = Astro.locals.user;
+const runtimeEnv = env as AppEnv;
+const supportContact = resolveSupportContact(runtimeEnv);
+const canonicalUrl = `https://dearcupid.my.id${canonicalPath}`;
+---
+
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dear Cupid" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen w-full overflow-x-hidden bg-[#FAF7F2] text-[#1A1816] antialiased selection:bg-[#E6DDD0] selection:text-[#1A1816]">
+    <header class="sticky top-0 z-40 w-full border-b border-[#E6DDD0] bg-[#FAF7F2]/95 backdrop-blur-md">
+      <div class="mx-auto flex w-full max-w-[1800px] items-center justify-between px-5 py-4 sm:px-8 lg:px-12 xl:px-16">
+        <a
+          href="/"
+          class="font-serif text-2xl font-semibold tracking-tight text-[#1A1816] sm:text-[1.75rem]"
+        >
+          Dear <span class="italic text-[#9E7B42]">Cupid</span>
+        </a>
+
+        <nav class="hidden items-center gap-7 text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B6257] md:flex">
+          <a href="/" class="transition hover:text-[#1A1816]">Beranda</a>
+          <a
+            href="/privacy"
+            class={`transition hover:text-[#1A1816] ${canonicalPath === "/privacy" ? "font-semibold text-[#1A1816]" : ""}`}
+          >
+            Kebijakan Privasi
+          </a>
+          <a
+            href="/terms"
+            class={`transition hover:text-[#1A1816] ${canonicalPath === "/terms" ? "font-semibold text-[#1A1816]" : ""}`}
+          >
+            Syarat &amp; Ketentuan
+          </a>
+          <a href="/#faq" class="transition hover:text-[#1A1816]">FAQ</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          {
+            user ? (
+              <a
+                href="/dashboard"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-medium tracking-wide text-[#FAF7F2] transition hover:bg-[#2F2B27]"
+              >
+                Dashboard &rarr;
+              </a>
+            ) : (
+              <a
+                href="/login"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-medium tracking-wide text-[#FAF7F2] transition hover:bg-[#2F2B27]"
+              >
+                Masuk / Daftar
+              </a>
+            )
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="w-full py-12 sm:py-16 lg:py-20">
+      <div class="mx-auto w-full max-w-4xl px-5 sm:px-8">
+        <div class="border-b border-[#E6DDD0] pb-8">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+            {eyebrow}
+          </p>
+          <h1 class="mt-2 font-serif text-4xl font-normal tracking-tight text-[#1A1816] sm:text-5xl">
+            {headingPrefix}{" "}
+            <em class="italic text-[#9E7B42]">{headingAccent}</em>
+          </h1>
+          <p class="mt-3 text-sm leading-relaxed text-[#6B6257] sm:text-base">
+            {subtitle}
+          </p>
+          <p class="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-[#7A6238]">
+            Pembaruan Terakhir: {lastUpdated} &middot; Domain Resmi: https://dearcupid.my.id
+          </p>
+        </div>
+
+        <article class="mt-8 space-y-6 border border-[#E6DDD0] bg-white p-6 text-sm leading-relaxed text-[#3E3831] sm:p-10 sm:text-[15px]">
+          <slot />
+        </article>
+
+        <section class="mt-8 border border-[#E6DDD0] bg-[#F3EDE2] p-6 sm:p-8">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9E7B42]">
+                KONTAK &amp; BANTUAN RESMI
+              </p>
+              <h2 class="mt-1 font-serif text-2xl font-medium text-[#1A1816]">
+                Ada pertanyaan mengenai dokumen ini?
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-[#6B6257]">
+                Hubungi tim pengelola Dear Cupid melalui kanal dukungan resmi berikut.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              {
+                supportContact.whatsappUrl && (
+                  <a
+                    href={supportContact.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1A1816] px-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27]"
+                  >
+                    WhatsApp Admin
+                  </a>
+                )
+              }
+              <a
+                href={supportContact.emailUrl}
+                class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#1A1816] bg-white px-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#1A1816] transition hover:bg-[#1A1816] hover:text-[#FAF7F2]"
+              >
+                {supportContact.emailAddress}
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="w-full border-t border-[#2A2622] bg-[#161412] py-12 text-[#FAF7F2]">
+      <div class="mx-auto flex w-full max-w-[1800px] flex-col items-center justify-between gap-6 px-5 sm:flex-row sm:px-8 lg:px-12 xl:px-16">
+        <div class="text-center sm:text-left">
+          <a href="/" class="font-serif text-2xl font-semibold tracking-tight text-[#FAF7F2]">
+            Dear <span class="italic text-[#B5935B]">Cupid</span>
+          </a>
+          <p class="mt-1.5 text-xs text-[#A89E91]">
+            &copy; 2026 Dear Cupid. Platform Undangan Pernikahan Digital.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#B8AFA2]">
+          <a href="/" class="transition hover:text-[#FAF7F2]">Beranda</a>
+          <a href="/privacy" class="transition hover:text-[#FAF7F2]">Kebijakan Privasi</a>
+          <a href="/terms" class="transition hover:text-[#FAF7F2]">Syarat &amp; Ketentuan</a>
+          <a href="/#faq" class="transition hover:text-[#FAF7F2]">FAQ</a>
+          <a href="/login" class="transition hover:text-[#FAF7F2]">Masuk</a>
+          <a href="/dashboard" class="transition hover:text-[#B5935B]">Dashboard</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

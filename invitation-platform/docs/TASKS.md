@@ -173,7 +173,7 @@
 
 ### [x] Task 7.2 — `The Lookbook` (`full-foto`), 12 Tema Warna, Musik, Nav Thumbs, Multi-Social & QRIS
 - Perbarui nama tampilan `full-foto` menjadi **The Lookbook**, implementasikan hero dua lapis edge-to-edge dan `background-attachment: fixed` khusus desktop (`>=1024px` dengan pointer halus).
-- Integrasikan 12 preset warna (`THEME_PRESET_IDS`) + mode `light`/`dark`, pemutar musik latar (`MusicPlayer.astro`), 6 slot `meta.navThumbs` dengan pemakaian ulang/reset aset di editor, 5 platform media sosial (`SocialLinks.astro`: Instagram, Threads, X/Twitter, TikTok, Facebook), kartu QRIS + Unduh QRIS (`GiftQrisBox.astro`), serta footer `splend.id` (`CreditBrandingFooter.astro`).
+- Integrasikan 12 preset warna (`THEME_PRESET_IDS`) + mode `light`/`dark`, pemutar musik latar (`MusicPlayer.astro`), 6 slot `meta.navThumbs` dengan pemakaian ulang/reset aset di editor, 5 platform media sosial (`SocialLinks.astro`: Instagram, Threads, X/Twitter, TikTok, Facebook), kartu QRIS + Unduh QRIS (`GiftQrisBox.astro`), serta footer `Dear Cupid` (`CreditBrandingFooter.astro`).
 
 ### [x] Task 7.3 — Peningkatan UX Editor & Live Preview serta Clean Public Copywriting
 - Tingkatkan `InvitationEditor.tsx` & `/dashboard/invitations/[id]/preview.astro`: debounced Live Preview (350 ms) dengan indikator *Preview tertahan*, auto-save debounced (1.6 detik), *save-before-checkout* & *save-before-full-preview* (`ensureSavedBeforeAction`), *smart cover/content preview*, serta preservasi `scrollY` iframe.
@@ -191,7 +191,7 @@
 
 ### [x] Task 8.2 — Mitra Co-Branding & Perbaikan GitHub Actions CI
 - Tambahkan kolom `users.partner_name` dan `users.partner_url` pada migrasi `0005_good_stryfe.sql`.
-- Implementasikan `GET /api/admin/users`, `PATCH /api/admin/users/:id/partner` (khusus `admin`, validasi `https://`), tab **Mitra Co-Branding** (`AdminPartnersTab.tsx`), serta rendering footer mitra ter-escape bersama `"Powered by splend.id"` dan CTA `https://splend.id` di `CreditBrandingFooter.astro`.
+- Implementasikan `GET /api/admin/users`, `PATCH /api/admin/users/:id/partner` (khusus `admin`, validasi `https://`), tab **Mitra Co-Branding** (`AdminPartnersTab.tsx`), serta rendering footer mitra ter-escape bersama `"Powered by Dear Cupid"` dan CTA `https://dearcupid.my.id` di `CreditBrandingFooter.astro`.
 - Perbaiki `.github/workflows/ci.yml` dengan memindahkan pengecekan `CLOUDFLARE_API_TOKEN` ke step `cf-check` di dalam job `deploy` agar pipeline tetap berjalan bersih ketika secret deploy belum diisi.
 - **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.
 

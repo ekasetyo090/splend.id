@@ -83,20 +83,20 @@ npm run cf-typegen
 
 1. **Cloudflare Turnstile:**
    - Buka **Cloudflare Dashboard** → **Turnstile** → **Add widget**.
-   - Masukkan hostname produksi `splend.id` (dan subdomain terkait bila perlu) dengan mode **Managed**.
+   - Masukkan hostname produksi `dearcupid.my.id` (dan subdomain terkait bila perlu) dengan mode **Managed**.
    - Catat **Site Key** (`PUBLIC_TURNSTILE_SITE_KEY`) dan **Secret Key** (`TURNSTILE_SECRET_KEY`).
 2. **Google Cloud OAuth 2.0 (Login dengan Google):**
-   - Buka **Google Cloud Console** → **APIs & Services** → **OAuth consent screen** (konfigurasikan tipe *External*, nama aplikasi `splend.id`, domain terverifikasi `splend.id`, dan scope `openid`, `email`, `profile`).
+   - Buka **Google Cloud Console** → **APIs & Services** → **OAuth consent screen** (konfigurasikan tipe *External*, nama aplikasi `Dear Cupid`, domain terverifikasi `dearcupid.my.id`, dan scope `openid`, `email`, `profile`).
    - Buka **APIs & Services** → **Credentials** → **Create Credentials** → **OAuth client ID** → pilih **Web application**.
-   - Pada **Authorized JavaScript origins**, tambahkan `https://splend.id` (dan `http://localhost:4321` untuk pengujian lokal jika perlu).
+   - Pada **Authorized JavaScript origins**, tambahkan `https://dearcupid.my.id` (dan `http://localhost:4321` untuk pengujian lokal jika perlu).
    - Pada **Authorized redirect URIs**, wajib tambahkan:
      ```text
-     https://splend.id/api/auth/google/callback
+     https://dearcupid.my.id/api/auth/google/callback
      ```
      (Tambahkan `http://localhost:4321/api/auth/google/callback` jika menguji Google OAuth di lokal.)
    - Salin **Client ID** (`GOOGLE_CLIENT_ID`) dan **Client Secret** (`GOOGLE_CLIENT_SECRET`).
 3. **Resend (Email Transaksional OTP Pendaftaran, Reset Password & Invoice):**
-   - Buka **Resend Dashboard** → **Domains** → tambahkan & verifikasi DNS (`DKIM` + `SPF`) untuk domain `splend.id` (alamat pengirim: `no-reply@splend.id`).
+   - Buka **Resend Dashboard** → **Domains** → tambahkan & verifikasi DNS (`DKIM` + `SPF`) untuk domain `dearcupid.my.id` (alamat pengirim: `no-reply@dearcupid.my.id`).
    - Buat **API Key** (`RESEND_API_KEY`) dengan izin *Sending access*.
    - Email Resend dipakai untuk **OTP verifikasi email saat pendaftaran Email + Password (1x)**, **Reset Password**, dan **Konfirmasi Pembayaran/Invoice**. Login harian via Email + Password dan login/daftar via Google OAuth (yang sudah memverifikasi `email_verified === true`) tetap mengirim **0 email**.
 
@@ -113,7 +113,7 @@ Jalankan satu per satu dari direktori `invitation-platform/`:
 ```bash
 # 1. URL & Session
 npx wrangler secret put APP_BASE_URL
-# Isi: https://splend.id (atau URL *.workers.dev saat uji Sandbox)
+# Isi: https://dearcupid.my.id (atau URL *.workers.dev saat uji Sandbox)
 
 npx wrangler secret put SESSION_SECRET
 # Isi: string acak >= 32 karakter (contoh generate: openssl rand -hex 32)
@@ -133,7 +133,7 @@ npx wrangler secret put RESEND_API_KEY
 # Isi: re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 npx wrangler secret put EMAIL_FROM
-# Isi: splend.id <no-reply@splend.id>
+# Isi: Dear Cupid <no-reply@dearcupid.my.id>
 
 # 3. Cloudflare Turnstile
 npx wrangler secret put PUBLIC_TURNSTILE_SITE_KEY
@@ -147,7 +147,7 @@ npx wrangler secret put PUBLIC_SUPPORT_WHATSAPP
 # Isi format kode negara tanpa "+" (contoh: 6281234567890) atau kosongkan jika hanya memakai Email Admin
 
 npx wrangler secret put PUBLIC_SUPPORT_EMAIL
-# Isi: halo@splend.id
+# Isi: halo@dearcupid.my.id
 
 # 4. Payment Gateway — UTAMA DENGAN FINTAR (fintar.id) SANDBOX
 npx wrangler secret put PAYMENT_PROVIDER
@@ -186,16 +186,16 @@ npx wrangler deploy
 
 Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `role = 'client'`. Untuk mengangkat akun pengelola menjadi administrator:
 
-1. Daftarkan/login akun pengelola terlebih dahulu di `https://splend.id/login` (via Email+Password atau Google OAuth).
+1. Daftarkan/login akun pengelola terlebih dahulu di `https://dearcupid.my.id/login` (via Email+Password atau Google OAuth).
 2. Jalankan perintah SQL ke D1 Remote untuk mengubah `role` menjadi `'admin'`:
    ```bash
-   npx wrangler d1 execute DB --remote --command="UPDATE users SET role = 'admin', updated_at = datetime('now') WHERE email = 'admin@splend.id';"
+   npx wrangler d1 execute DB --remote --command="UPDATE users SET role = 'admin', updated_at = datetime('now') WHERE email = 'admin@dearcupid.my.id';"
    ```
 3. Verifikasi hasilnya:
    ```bash
    npx wrangler d1 execute DB --remote --command="SELECT id, email, role FROM users WHERE role = 'admin';"
    ```
-4. Buka `https://splend.id/admin` untuk mengelola paket harga, kode voucher, mitra co-branding, template, override CS, dan transaksi.
+4. Buka `https://dearcupid.my.id/admin` untuk mengelola paket harga, kode voucher, mitra co-branding, template, override CS, dan transaksi.
 
 ---
 
@@ -206,7 +206,7 @@ Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `
    - Buka **Fintar Developer Dashboard** → **Webhooks / Developers**.
    - Daftarkan **Webhook URL**:
      ```text
-     https://splend.id/api/payments/webhooks/fintar
+     https://dearcupid.my.id/api/payments/webhooks/fintar
      ```
      (Atau `https://<SUBDOMAIN_WORKER>.workers.dev/api/payments/webhooks/fintar` saat uji staging.)
    - Aktifkan event `payment.paid`, `payment.expired`, dan `payment.failed`.
@@ -216,7 +216,7 @@ Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `
    npx wrangler tail --format pretty
    ```
 3. **Lakukan Uji Transaksi Nyata di Fintar Sandbox:**
-   - Buka aplikasi di browser (`https://splend.id` atau URL `*.workers.dev`), daftar/login, buat 1 draft undangan, dan klik **Aktifkan & Bayar** (pilih **Paket 6 Bulan** dan metode **QRIS** atau **Virtual Account** — kanal aktif Fintar saat ini hanya QRIS & VA).
+   - Buka aplikasi di browser (`https://dearcupid.my.id` atau URL `*.workers.dev`), daftar/login, buat 1 draft undangan, dan klik **Aktifkan & Bayar** (pilih **Paket 6 Bulan** dan metode **QRIS** atau **Virtual Account** — kanal aktif Fintar saat ini hanya QRIS & VA).
    - Pastikan redirect menuju `checkout_url` Fintar Sandbox dan lakukan simulasi pembayaran **PAID**.
    - **Verifikasi Hasil:**
      - [ ] Webhook `POST /api/payments/webhooks/fintar` memverifikasi header `Fintar-Signature-V1` (`t=...,v1=...`, toleransi `<= 300` detik) dan mengembalikan HTTP `200` `{ ok: true, data: { success: true, idempotent: false, status: "paid" } }`.
@@ -227,7 +227,7 @@ Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `
 
 ### 4.2 Tripay Sandbox (Opsional Jika Mengaktifkan Failover / Paralel)
 1. **Konfigurasi Callback URL di Tripay Sandbox Dashboard:**
-   - Isi **Callback URL** dengan `https://splend.id/api/payments/webhooks/tripay`.
+   - Isi **Callback URL** dengan `https://dearcupid.my.id/api/payments/webhooks/tripay`.
    - Pastikan metode (`QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`, `SHOPEEPAY`, `DANA`, `OVO`) aktif dan uji simulasi transaksi **PAID** seperti di atas.
 
 ---
@@ -266,13 +266,13 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    - Salin **API Key Production** (`ft_live_...`) dan **Webhook Signing Secret Production** dari Fintar Developer Dashboard.
    - Daftarkan Webhook URL produksi di Fintar Production:
      ```text
-     https://splend.id/api/payments/webhooks/fintar
+     https://dearcupid.my.id/api/payments/webhooks/fintar
      ```
 
 2. **Update Secret Production via `wrangler secret put`:**
    ```bash
    npx wrangler secret put APP_BASE_URL
-   # Isi: https://splend.id
+   # Isi: https://dearcupid.my.id
 
    npx wrangler secret put PAYMENT_PROVIDER
    # Isi: fintar
@@ -283,7 +283,7 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    npx wrangler secret put FINTAR_WEBHOOK_SECRET
    # Isi: <Production Signing Secret>
    ```
-   *(Jika mengaktifkan Tripay sebagai fallback/paralel produksi, perbarui juga `TRIPAY_ENV="production"` beserta `TRIPAY_MERCHANT_CODE`, `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY` dan daftarkan `https://splend.id/api/payments/webhooks/tripay`.)*
+   *(Jika mengaktifkan Tripay sebagai fallback/paralel produksi, perbarui juga `TRIPAY_ENV="production"` beserta `TRIPAY_MERCHANT_CODE`, `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY` dan daftarkan `https://dearcupid.my.id/api/payments/webhooks/tripay`.)*
 
 3. **Setup GitHub Actions CI/CD Secrets & Perilaku `cf-check` (`.github/workflows/ci.yml`):**
    - Job `quality-gate` otomatis berjalan pada setiap `push` dan `pull_request` ke `main` dengan urutan: `npm ci` -> `npm run typecheck` -> `npm run lint` -> `npm run test` -> `npx playwright install --with-deps chromium` -> `npm run test:e2e` -> `npm run build`.
@@ -299,5 +299,5 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    npm run build
    npx wrangler deploy
    ```
-   - [ ] Buka `https://splend.id/` dan pastikan Showcase & Live Demo berjalan normal.
+   - [ ] Buka `https://dearcupid.my.id/` dan pastikan Showcase & Live Demo berjalan normal.
    - [ ] Cek `npx wrangler tail` selama 5 menit pertama untuk memastikan tidak ada error `5xx` atau kegagalan binding.

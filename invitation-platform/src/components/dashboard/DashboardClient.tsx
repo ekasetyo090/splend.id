@@ -285,7 +285,7 @@ export default function DashboardClient({
       setPartnerNameInput("");
       setPartnerUrlInput("");
       const msg =
-        "Co-Branding dinonaktifkan. Footer undangan kembali menampilkan splend.id standar.";
+        "Co-Branding dinonaktifkan. Footer undangan kembali menampilkan Dear Cupid standar.";
       setPartnerSuccess(msg);
       showToast("info", msg);
     } catch {
@@ -903,7 +903,7 @@ export default function DashboardClient({
                   </p>
                   <p className="mt-1.5 text-[11px] text-[#6B6257]">
                     Powered by{" "}
-                    <strong className="text-[#1A1816]">splend.id</strong>
+                    <strong className="text-[#1A1816]">Dear Cupid</strong>
                   </p>
                 </div>
               </div>
@@ -921,7 +921,7 @@ export default function DashboardClient({
               <p className="mt-1 text-xs text-[#6B6257]">
                 Beli paket bundling kredit mitra untuk otomatis membuka fitur
                 Co-Branding sehingga seluruh undangan klien Anda menampilkan nama
-                brand Anda bersama splend.id.
+                brand Anda bersama Dear Cupid.
               </p>
             </div>
             {creditsState.bundles.length > 0 && !showBuyCreditsPanel && (
@@ -1029,7 +1029,7 @@ export default function DashboardClient({
                 2. Tentukan URL Slug Undangan
               </label>
               <div className="mt-2 flex items-center border border-[#E6DDD0] bg-[#FAF7F2] focus-within:border-[#1A1816] focus-within:bg-white">
-                <span className="shrink-0 px-3.5 text-sm text-[#6B6257]">splend.id/u/</span>
+                <span className="shrink-0 px-3.5 text-sm text-[#6B6257]">dearcupid.my.id/u/</span>
                 <input
                   id="create-slug"
                   type="text"

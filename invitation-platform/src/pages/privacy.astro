@@ -1,0 +1,181 @@
+---
+import { env } from "cloudflare:workers";
+import PublicLegalLayout from "@/layouts/PublicLegalLayout.astro";
+import type { AppEnv } from "@/services/config/env";
+import { resolveSupportContact } from "@/services/config/support";
+
+const runtimeEnv = env as AppEnv;
+const supportContact = resolveSupportContact(runtimeEnv);
+---
+
+<PublicLegalLayout
+  title="Kebijakan Privasi — Dear Cupid"
+  description="Kebijakan Privasi resmi Dear Cupid (https://dearcupid.my.id) mengenai pengumpulan, penggunaan, keamanan, dan penghapusan data pengguna undangan pernikahan digital."
+  canonicalPath="/privacy"
+  eyebrow="DOKUMEN HUKUM & PRIVASI"
+  headingPrefix="Kebijakan"
+  headingAccent="Privasi"
+  subtitle="Transparansi mengenai bagaimana Dear Cupid mengumpulkan, menggunakan, melindungi, dan mengelola data pribadi Anda secara aman."
+>
+  <section class="space-y-2.5">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      1. Pendahuluan &amp; Identitas Pengelola
+    </h2>
+    <p>
+      Kebijakan Privasi ini menjelaskan bagaimana <strong>Dear Cupid</strong>{" "}
+      (dapat diakses melalui{" "}
+      <a
+        href="https://dearcupid.my.id"
+        class="font-medium text-[#9E7B42] underline underline-offset-4"
+      >
+        https://dearcupid.my.id
+      </a>
+      ) mengumpulkan, memproses, menyimpan, dan melindungi informasi pribadi pengguna
+      serta tamu yang berinteraksi dengan layanan undangan pernikahan digital
+      kami. Dengan mengakses atau menggunakan Dear Cupid, Anda menyetujui
+      praktik pengelolaan data yang diuraikan pada dokumen ini.
+    </p>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      2. Data yang Kami Kumpulkan
+    </h2>
+    <ul class="list-disc space-y-2 pl-5">
+      <li>
+        <strong>Data Akun Pengguna:</strong> Nama lengkap, alamat email, dan
+        kata sandi terenkripsi saat Anda mendaftar via email. Apabila Anda memilih
+        fitur <strong>Masuk dengan Google (Google Sign-In)</strong>, kami hanya
+        meminta informasi profil dasar terverifikasi berupa nama, alamat email,
+        dan pengenal akun Google unik Anda tanpa mengakses kontak, berkas Drive,
+        atau layanan Google pribadi lainnya.
+      </li>
+      <li>
+        <strong>Data Konten Undangan:</strong> Informasi mempelai, kutipan,
+        jadwal dan lokasi acara, foto galeri, musik latar, cerita cinta, serta
+        informasi rekening/dompet digital atau gambar QRIS amplop digital yang
+        Anda isi sendiri di editor undangan.
+      </li>
+      <li>
+        <strong>Data Daftar Tamu &amp; RSVP:</strong> Nama tamu, label kategori,
+        dan nomor WhatsApp opsional yang diinput pemilik undangan, serta nama,
+        status kehadiran, jumlah tamu, dan ucapan yang dikirimkan tamu melalui
+        formulir RSVP undangan yang berstatus aktif.
+      </li>
+      <li>
+        <strong>Data Transaksi Pembayaran:</strong> Kode pesanan, paket yang
+        dipilih, metode pembayaran, nominal tagihan, kode voucher, pembelian
+        paket bundling kredit, dan status pembayaran. Kami{" "}
+        <strong>tidak pernah</strong> menyimpan nomor kartu kredit, PIN ATM,
+        maupun kredensial perbankan sensitif Anda.
+      </li>
+    </ul>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      3. Tujuan Penggunaan Data
+    </h2>
+    <p>Kami menggunakan data yang terkumpul secara terbatas untuk:</p>
+    <ul class="list-disc space-y-1.5 pl-5">
+      <li>
+        Menyediakan, mempersonalisasi, dan menayangkan halaman undangan digital
+        Anda secara publik maupun pratinjau.
+      </li>
+      <li>
+        Mengirimkan email transaksional penting, meliputi kode OTP verifikasi
+        pendaftaran akun, tautan atur ulang kata sandi, serta bukti konfirmasi
+        pembayaran paket maupun pembelian bundling kredit mitra.
+      </li>
+      <li>
+        Menjaga keamanan platform, mencegah spam pada formulir publik, serta
+        mendeteksi potensi penyalahgunaan sistem.
+      </li>
+      <li>
+        Memberikan layanan bantuan pelanggan dan operasional ketika Anda
+        menghubungi tim admin resmi Dear Cupid.
+      </li>
+    </ul>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      4. Cookie Sesi &amp; Keamanan Informasi
+    </h2>
+    <p>
+      Dear Cupid menggunakan cookie sesi HTTP-only yang aman untuk menjaga
+      status autentikasi Anda saat mengakses Dashboard maupun Editor Undangan.
+      Kata sandi disimpan menggunakan fungsi hash kriptografis satu arah
+      berstandar industri, tautan eksternal disanitasi untuk mencegah injeksi
+      skrip berbahaya, dan akses terhadap data undangan serta transaksi dibatasi
+      secara ketat hanya kepada pemilik akun yang terautentikasi.
+    </p>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      5. Penyimpanan, Retensi &amp; Penghapusan Data
+    </h2>
+    <ul class="list-disc space-y-2 pl-5">
+      <li>
+        <strong>Masa Aktif &amp; Masa Tenggang:</strong> Undangan tetap tayang
+        sesuai durasi paket aktif (terhitung sejak tanggal aktivasi). Setelah
+        masa aktif berakhir, tersedia masa tenggang (<em>grace period</em>)
+        selama <strong>30 hari</strong> sebelum undangan diarsipkan dan berkas
+        media (foto maupun audio) dihapus secara otomatis dari penyimpanan.
+      </li>
+      <li>
+        <strong>Penghapusan Mandiri oleh Pengguna:</strong> Anda dapat menghapus
+        draft undangan maupun file foto/audio langsung melalui Dashboard dan
+        Editor kapan saja, termasuk menyembunyikan ucapan tamu melalui fitur
+        moderasi RSVP.
+      </li>
+      <li>
+        <strong>Permintaan Penghapusan Akun &amp; Data:</strong> Anda berhak
+        meminta penghapusan permanen akun beserta seluruh data terkait dengan
+        mengirimkan permintaan melalui email resmi kami di{" "}
+        <a
+          href={supportContact.emailUrl}
+          class="font-medium text-[#9E7B42] underline underline-offset-4"
+        >
+          {supportContact.emailAddress}
+        </a>
+        .
+      </li>
+    </ul>
+  </section>
+
+  <section class="space-y-2.5 border-t border-[#E6DDD0] pt-6">
+    <h2 class="font-serif text-2xl font-medium text-[#1A1816]">
+      6. Kontak Terkait Privasi
+    </h2>
+    <p>
+      Apabila Anda memiliki pertanyaan, keberatan, atau permintaan terkait
+      Kebijakan Privasi maupun penggunaan data pribadi pada layanan Dear Cupid,
+      silakan hubungi kami melalui email{" "}
+      <a
+        href={supportContact.emailUrl}
+        class="font-medium text-[#9E7B42] underline underline-offset-4"
+      >
+        {supportContact.emailAddress}
+      </a>
+      {
+        supportContact.whatsappUrl && (
+          <>
+            {" "}
+            atau melalui{" "}
+            <a
+              href={supportContact.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-[#9E7B42] underline underline-offset-4"
+            >
+              WhatsApp Admin Resmi
+            </a>
+          </>
+        )
+      }
+      .
+    </p>
+  </section>
+</PublicLegalLayout>

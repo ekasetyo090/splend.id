@@ -1,4 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import reactRenderer from "@astrojs/react/server.js";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, invitations, orders, plans, users } from "@/db/client";
@@ -8,7 +9,10 @@ import DashboardLayout from "@/layouts/DashboardLayout.astro";
 import DemoPage from "@/pages/demo/[template].astro";
 import PreviewPage from "@/pages/dashboard/invitations/[id]/preview.astro";
 import ShowcasePage from "@/pages/index.astro";
+import LoginPage from "@/pages/login.astro";
+import PrivacyPage from "@/pages/privacy.astro";
 import PublicInvitationPage from "@/pages/u/[slug].astro";
+import TermsPage from "@/pages/terms.astro";
 import { TEMPLATE_IDS, TEMPLATE_REGISTRY } from "@/templates/registry";
 
 async function seedInvitation(options: {
@@ -136,11 +140,12 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       expect(html).toContain('<meta property="og:image"');
       expect(html).toContain('id="credit-branding"');
       expect(html).toContain("Crafted with ❤️ by");
-      expect(html).toContain("splend.id");
+      expect(html).toContain("Dear Cupid");
       expect(html).toContain("Digital Wedding Invitation &amp; Storyteller");
-      expect(html).toContain('href="https://splend.id"');
+      expect(html).toContain('href="https://dearcupid.my.id"');
       expect(html).toContain("Buat Undangan Digital Anda");
       expect(html).not.toContain("domainku.id");
+      expect(html).not.toMatch(/splend\.id/i);
     }
 
     const notFoundRes = await container.renderToResponse(DemoPage, {
@@ -194,7 +199,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
 
     expect(html).toContain("Chyntia");
     expect(html).toContain("Rian");
-    expect(html).toContain('<meta property="og:site_name" content="splend.id"');
+    expect(html).toContain('<meta property="og:site_name" content="Dear Cupid"');
     expect(html).toContain('<meta property="og:title"');
     expect(html).toContain('<meta property="og:image"');
     expect(html).toContain("/templates/boarding-pass/css/");
@@ -286,10 +291,11 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(html).toContain("99.000");
     expect(html).toContain("149.000");
 
-    // Regression guard: no internal/vendor jargon exposed on public landing page
+    // Regression guard: no internal/vendor jargon or old brand exposed on public landing page
     expect(html).not.toMatch(
-      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|WebP|Vogue)\b/i,
+      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|Resend|WebP|Vogue)\b/i,
     );
+    expect(html).not.toMatch(/splend\.id/i);
     expect(html).not.toContain("?to=Nama+Tamu");
     expect(html).not.toContain("?to=...");
     expect(html).toContain("Pilihan Tema Warna");
@@ -298,6 +304,8 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(html).toContain("METODE PEMBAYARAN OTOMATIS &amp; INSTAN");
     expect(html).toContain("SPECIAL EDITION");
     expect(html).toContain("Platform Undangan Pernikahan Digital.");
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="/terms"');
 
     // FAQ & Hubungi Admin section checks
     expect(html).toContain('href="#faq"');
@@ -308,13 +316,13 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(html).toContain('id="hubungi-admin"');
     expect(html).toContain("Masih Punya Pertanyaan?");
     expect(html).toContain("Hubungi Admin");
-    expect(html).toContain("mailto:halo@splend.id");
+    expect(html).toContain("mailto:halo@dearcupid.my.id");
 
     // DashboardLayout renders Hubungi Admin & FAQ links cleanly without vendor leaks
     const dashboardLayoutRes = await container.renderToResponse(DashboardLayout, {
       request: new Request("https://test.example.com/dashboard"),
       props: {
-        title: "Dashboard — splend.id",
+        title: "Dashboard — Dear Cupid",
         user: {
           id: testUserId,
           email: "owner@example.com",
@@ -329,9 +337,10 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(dashboardLayoutRes.status).toBe(200);
     const dashboardHtml = await dashboardLayoutRes.text();
     expect(dashboardHtml).toContain("Hubungi Admin");
-    expect(dashboardHtml).toContain("mailto:halo@splend.id");
+    expect(dashboardHtml).toContain("mailto:halo@dearcupid.my.id");
+    expect(dashboardHtml).not.toMatch(/splend\.id/i);
     expect(dashboardHtml).not.toMatch(
-      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|WebP|Vogue)\b/i,
+      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|Resend|WebP|Vogue)\b/i,
     );
 
     const tplApiRes = await publicTemplatesGet({
@@ -608,7 +617,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(standaloneRes.status).toBe(200);
     const standaloneHtml = await standaloneRes.text();
     expect(standaloneHtml).toContain(
-      "splend.id • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN",
+      "Dear Cupid • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN",
     );
     expect(standaloneHtml).toContain('id="cover-overlay" class="cover-overlay"');
     expect(standaloneHtml).toContain("THE LOOKBOOK");
@@ -636,7 +645,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(embedRes.status).toBe(200);
     const embedHtml = await embedRes.text();
     expect(embedHtml).not.toContain(
-      'aria-label="splend.id • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN"',
+      'aria-label="Dear Cupid • DRAFT PREVIEW — BELUM DIPUBLIKASIKAN"',
     );
     expect(embedHtml).toContain("BELUM DIPUBLIKASIKAN");
     expect(embedHtml).toContain(
@@ -645,7 +654,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(embedHtml).toContain('id="cover-couple-name"');
     expect(embedHtml).toContain('id="main-app" class="app-shell"');
     expect(embedHtml).toContain('data-focus-section="events-section"');
-    expect(embedHtml).toContain('href="https://splend.id"');
+    expect(embedHtml).toContain('href="https://dearcupid.my.id"');
   });
 
   it("renders custom meta.navThumbs on full-foto and instawedding templates", async () => {
@@ -796,8 +805,8 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       expect(partnerHtml).not.toContain(partnerNamePayload);
       expect(partnerHtml).toContain('href="https://studio-rina.example.com/"');
       expect(partnerHtml).toContain("Powered by");
-      expect(partnerHtml).toContain("splend.id");
-      expect(partnerHtml).toContain('href="https://splend.id"');
+      expect(partnerHtml).toContain("Dear Cupid");
+      expect(partnerHtml).toContain('href="https://dearcupid.my.id"');
 
       const clientSlug = `client-standard-${templateId}`;
       await seedInvitation({
@@ -816,10 +825,58 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
       expect(clientRes.status).toBe(200);
       const clientHtml = await clientRes.text();
 
-      expect(clientHtml).toContain("splend.id");
-      expect(clientHtml).toContain('href="https://splend.id"');
+      expect(clientHtml).toContain("Dear Cupid");
+      expect(clientHtml).toContain('href="https://dearcupid.my.id"');
       expect(clientHtml).not.toContain("Dipersembahkan oleh");
       expect(clientHtml).not.toContain("data-partner-name");
     }
+  });
+
+  it("renders /privacy, /terms, and /login legal links cleanly without internal vendor leaks or old brand references", async () => {
+    const container = await AstroContainer.create();
+    container.addServerRenderer({
+      name: "@astrojs/react",
+      renderer: reactRenderer,
+    });
+
+    const privacyRes = await container.renderToResponse(PrivacyPage, {
+      request: new Request("https://test.example.com/privacy"),
+    });
+    expect(privacyRes.status).toBe(200);
+    const privacyHtml = await privacyRes.text();
+    expect(privacyHtml).toContain("Kebijakan Privasi");
+    expect(privacyHtml).toContain("Dear Cupid");
+    expect(privacyHtml).toContain("https://dearcupid.my.id");
+    expect(privacyHtml).toContain("halo@dearcupid.my.id");
+    expect(privacyHtml).toContain('href="/terms"');
+    expect(privacyHtml).not.toMatch(/splend\.id/i);
+    expect(privacyHtml).not.toMatch(
+      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|Resend|WebP|Vogue)\b/i,
+    );
+
+    const termsRes = await container.renderToResponse(TermsPage, {
+      request: new Request("https://test.example.com/terms"),
+    });
+    expect(termsRes.status).toBe(200);
+    const termsHtml = await termsRes.text();
+    expect(termsHtml).toContain("Syarat &amp; Ketentuan");
+    expect(termsHtml).toContain("Dear Cupid");
+    expect(termsHtml).toContain("https://dearcupid.my.id");
+    expect(termsHtml).toMatch(/sejak\s+(tanggal\s+undangan\s+diaktifkan|aktivasi)/i);
+    expect(termsHtml).toContain('href="/privacy"');
+    expect(termsHtml).not.toMatch(/splend\.id/i);
+    expect(termsHtml).not.toMatch(
+      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|Resend|WebP|Vogue)\b/i,
+    );
+
+    const loginRes = await container.renderToResponse(LoginPage, {
+      request: new Request("https://test.example.com/login"),
+    });
+    expect(loginRes.status).toBe(200);
+    const loginHtml = await loginRes.text();
+    expect(loginHtml).toContain("Dear Cupid");
+    expect(loginHtml).toContain('href="/privacy"');
+    expect(loginHtml).toContain('href="/terms"');
+    expect(loginHtml).not.toMatch(/splend\.id/i);
   });
 });

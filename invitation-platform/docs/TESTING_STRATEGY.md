@@ -57,7 +57,7 @@
 10. **Fintar Adapter & Payment Factory (`fintar-adapter.test.ts`):**
    - Memverifikasi `createInvoice` (`POST /v1/transactions`, header `Authorization: Bearer ...`, `Idempotency-Key`, body `external_id`, `order_items`, `customer`, `payment_methods`), `verifyWebhookSignature` (`Fintar-Signature-V1`, toleransi anti-replay `<= 300` detik, tolak 1-byte tamper / header rusak), `parseWebhook` (`payment.paid`, `payment.expired`, `payment.failed`), serta `createPaymentAdapter` & `createFallbackPaymentAdapter`.
 11. **Support Contact Helper (`support-contact.test.ts`):**
-   - Memverifikasi `resolveSupportContact()` untuk validasi digit WhatsApp (`wa.me`), fallback aman ketika `PUBLIC_SUPPORT_WHATSAPP` kosong/invalid, serta default email `halo@splend.id`.
+   - Memverifikasi `resolveSupportContact()` untuk validasi digit WhatsApp (`wa.me`), fallback aman ketika `PUBLIC_SUPPORT_WHATSAPP` kosong/invalid, serta default email `halo@dearcupid.my.id`.
 
 ### B. Integration Tests (`tests/integration/` — 10 File, Cloudflare Workers + D1 + R2)
 Setiap file tes menggunakan D1 & R2 terisolasi (via Miniflare / `@cloudflare/vitest-pool-workers`) dan menjalankan migrasi Drizzle (`tests/integration/setup.ts`) sebelum tes dimulai.
@@ -102,8 +102,9 @@ Setiap file tes menggunakan D1 & R2 terisolasi (via Miniflare / `@cloudflare/vit
    - Verifikasi seed awal (`plan-6m` dengan `credit_cost = 1`, `plan-12m` dengan `credit_cost = 2`, `wo-5-credits`, `wo-10-credits`, dan 6 template).
    - Verifikasi keberadaan seluruh **15 tabel** di D1 termasuk `promo_codes`, `credit_bundles`, `credit_orders`, `credit_transactions` serta kolom `plans` (`original_price_idr`, `promo_label`, `credit_cost`), `orders` (`promo_code`, `discount_idr`, `credits_used`), dan `users` (`partner_name`, `partner_url`, `can_self_cobrand`, `credit_balance`).
 9. **Halaman Publik, SSR Template & Regression Guard (`public-pages.test.ts`):**
-   - Render `/demo/[template]` untuk keenam template (CSS terisolasi, `/templates/shared/runtime.js`, OpenGraph, footer `splend.id`).
+   - Render `/demo/[template]` untuk keenam template (CSS terisolasi, `/templates/shared/runtime.js`, OpenGraph, footer `Dear Cupid`).
    - Render `/u/[slug]` (`404` untuk `draft`/`archived`, `200` + XSS escaping untuk `published`, layar kadaluarsa untuk `expired` atau `expiresAt` lampau).
+   - Render `/privacy`, `/terms`, dan `/login` (memuat tautan legal resmi, `Dear Cupid`, `https://dearcupid.my.id`, dan lolos anti-leak regression guard).
    - Verifikasi Showcase `/` dan `/api/public/templates` + `/api/public/plans`, **dynamic `PALING POPULER`** berdasarkan order `paid`, section **FAQ & Hubungi Admin** di `/`, tautan **Hubungi Admin** di `DashboardLayout`, serta **anti-leak copywriting regression guard** (termasuk `Fintar` & `R2`).
    - Verifikasi `themePreset`, `themeMode`, `musicUrl`, `full-foto` two-layer hero tanpa kebocoran CSS `ExpiredInvitation`, `embedMode` + `openContent` pada `/dashboard/invitations/[id]/preview`, custom 6-slot `meta.navThumbs`, 5 ikon media sosial + QRIS di seluruh 6 template, dan footer Co-Branding mitra ter-escape.
 10. **Bundling & Kredit Mitra WO (`credits.test.ts`):**

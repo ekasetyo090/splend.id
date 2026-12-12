@@ -31,9 +31,9 @@ export function safeRedirectPath(
   }
 
   try {
-    const parsed = new URL(trimmed, "https://splend.id");
+    const parsed = new URL(trimmed, "https://dearcupid.my.id");
     if (
-      parsed.origin !== "https://splend.id" ||
+      parsed.origin !== "https://dearcupid.my.id" ||
       !parsed.pathname.startsWith("/") ||
       parsed.pathname.startsWith("//")
     ) {

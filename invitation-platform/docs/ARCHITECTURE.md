@@ -6,7 +6,7 @@
 ---
 
 ## 1. Tujuan & Prinsip Utama
-Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang mengotomatisasi showcase template, registrasi klien, editor undangan, pembayaran otomatis (**Fintar** / **Tripay**), publikasi instan, manajemen tamu, RSVP/buku tamu, sistem promo/voucher, co-branding mitra, bantuan admin (FAQ, WhatsApp & Email), dan siklus hidup masa aktif fleksibel (default 6–12 bulan) dengan biaya infrastruktur mendekati **Rp 0/bulan** menggunakan **Cloudflare Free Tier**.
+Platform ini (**Dear Cupid**, `https://dearcupid.my.id`) adalah SaaS **Undangan Digital End-to-End** yang mengotomatisasi showcase template, registrasi klien, editor undangan, pembayaran otomatis (**Fintar** / **Tripay**), publikasi instan, manajemen tamu, RSVP/buku tamu, sistem promo/voucher, co-branding mitra, bantuan admin (FAQ, WhatsApp & Email), dan siklus hidup masa aktif fleksibel (default 6–12 bulan) dengan biaya infrastruktur mendekati **Rp 0/bulan** menggunakan **Cloudflare Free Tier**.
 
 ### Prinsip Non-Negotiable
 1. **Multi-Tenant Dynamic Rendering (1 Aplikasi, 1 Deploy):**
@@ -14,7 +14,7 @@ Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang me
    - Setiap undangan adalah baris data di **Cloudflare D1** (`data_json`) yang di-render secara SSR oleh komponen template sesuai `template_id` di rute `/u/[slug]`.
    - "Publish" berarti mengubah status undangan menjadi `published` (instan, 0 kuota build).
 2. **Template HTML/CSS/JS Murni First-Class:**
-   - Template undangan berasal dari HTML/CSS/JS murni yang dibungkus sebagai komponen `.astro` tanpa membebani halaman publik dengan bundle React, dengan shared components di `src/templates/shared/` termasuk footer branding resmi `splend.id` (`CreditBrandingFooter.astro`).
+   - Template undangan berasal dari HTML/CSS/JS murni yang dibungkus sebagai komponen `.astro` tanpa membebani halaman publik dengan bundle React, dengan shared components di `src/templates/shared/` termasuk footer branding resmi `Dear Cupid` (`CreditBrandingFooter.astro`).
    - Semua template memakai **1 kontrak data standar** (`InvitationData` di `docs/SCHEMA.md`) sehingga klien dapat berganti template kapan saja dalam 1 klik tanpa mengetik ulang data.
 3. **Payment Gateway via Adapter Pattern:**
    - Integrasi pembayaran wajib melalui antarmuka `PaymentGatewayAdapter` (`src/services/payment/types.ts`). Implementasi aktual: `FintarAdapter` (utama `fintar.id`), `TripayAdapter` (paralel/opsional failover), dan `MockPaymentAdapter` (testing/lokal).
@@ -101,7 +101,7 @@ invitation-platform/
 │   │   ├── registry.ts                   # TEMPLATE_IDS, TEMPLATE_REGISTRY (6 template + dummyData)
 │   │   ├── Renderer.astro                # Dispatcher SSR berdasarkan templateId
 │   │   ├── shared/                       # Komponen shared Astro:
-│   │   │   ├── CreditBrandingFooter.astro # Footer resmi splend.id & Co-Branding mitra
+│   │   │   ├── CreditBrandingFooter.astro # Footer resmi Dear Cupid & Co-Branding mitra
 │   │   │   ├── ExpiredInvitation.astro
 │   │   │   ├── GiftCardsList.astro
 │   │   │   ├── GiftQrisBox.astro         # Kartu QRIS + lightbox + tombol Unduh QRIS
@@ -215,7 +215,7 @@ Semua interaksi pembayaran di route/service **hanya boleh** memanggil `PaymentGa
 3. **Mitra Co-Branding (`users.partner_name`, `users.partner_url`, & `users.can_self_cobrand`):**
    - **Auto-Unlock Self-Service:** Akun yang berhasil membeli paket bundling kredit (`credit_orders.status = 'paid'`) otomatis mendapat `can_self_cobrand = 1` sehingga dapat mengatur sendiri `partnerName` & `partnerUrl` via `PATCH /api/dashboard/partner-branding` (ditolak `403 COBRANDING_LOCKED` bila `can_self_cobrand === 0` dan bukan `admin`). Admin tetap dapat melihat, mengatur, mengaktifkan, atau mencabut `canSelfCobrand` via `PATCH /api/admin/users/:id/partner` (atau tab **Mitra Co-Branding** di `/admin`); endpoint registrasi tidak pernah menerima field mitra, `creditBalance`, `canSelfCobrand`, atau `role`.
    - `partnerUrl` wajib berprotokol `https://` (`PartnerBrandingInputSchema` di `src/core/schemas/partner.ts` + sanitasi di `CreditBrandingFooter.astro`).
-   - Jika user pemilik undangan memiliki `partnerName`, `CreditBrandingFooter.astro` merender `"Dipersembahkan oleh <partnerName>"` (ter-escape penuh terhadap XSS) disertai `"Powered by splend.id"` dan tetap mempertahankan tautan CTA ke `https://splend.id`.
+   - Jika user pemilik undangan memiliki `partnerName`, `CreditBrandingFooter.astro` merender `"Dipersembahkan oleh <partnerName>"` (ter-escape penuh terhadap XSS) disertai `"Powered by Dear Cupid"` dan tetap mempertahankan tautan CTA ke `https://dearcupid.my.id`.
 4. **Anti-XSS & Keamanan Upload Media (R2):**
    - **DILARANG** memakai `set:html` pada data input user. URL eksternal (`mapsUrl`, `coverImageUrl`, media sosial, `qrisImageUrl`, `navThumbs`, `partnerUrl`) wajib lolos sanitasi `https://`.
    - Upload media (`src/core/security/media.ts`) memeriksa **magic bytes** (`image/webp` maks 2 MB, `image/jpeg` maks 2 MB, `image/png` maks 2 MB, `audio/mpeg` maks 5 MB), menghasilkan R2 key acak `invitations/{invitationId}/{uuid}.{ext}`, dan menegakkan kuota `plans.max_photos`.

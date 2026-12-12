@@ -480,7 +480,7 @@ export default function AdminPanelClient({
             ADMINISTRATOR ATELIER
           </p>
           <h1 className="mt-1.5 font-serif text-3xl font-normal tracking-tight text-[#1A1816] sm:text-4xl">
-            Panel Operasional <em className="italic text-[#9E7B42]">splend.id</em>
+            Panel Operasional <em className="italic text-[#9E7B42]">Dear Cupid</em>
           </h1>
           <p className="mt-1.5 text-sm text-[#6B6257]">
             Pantau omzet, kelola tarif paket &amp; katalog template, serta bantu

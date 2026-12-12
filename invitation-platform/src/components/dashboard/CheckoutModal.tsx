@@ -245,8 +245,8 @@ export default function CheckoutModal({
               className="mt-2 font-serif text-2xl font-medium text-[#1A1816]"
             >
               {isRenewal
-                ? "Perpanjang Paket splend.id"
-                : "Aktifkan Undangan splend.id"}
+                ? "Perpanjang Paket Dear Cupid"
+                : "Aktifkan Undangan Dear Cupid"}
             </h2>
             <p className="mt-0.5 text-xs text-[#6B6257]">
               Undangan: <code className="font-mono">/u/{invitation.slug}</code>

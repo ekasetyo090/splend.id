@@ -7,8 +7,8 @@ describe("resolveSupportContact", () => {
     expect(empty.hasWhatsapp).toBe(false);
     expect(empty.whatsappNumber).toBeNull();
     expect(empty.whatsappUrl).toBeNull();
-    expect(empty.emailAddress).toBe("halo@splend.id");
-    expect(empty.emailUrl).toContain("mailto:halo@splend.id");
+    expect(empty.emailAddress).toBe("halo@dearcupid.my.id");
+    expect(empty.emailUrl).toContain("mailto:halo@dearcupid.my.id");
 
     const invalidWa = resolveSupportContact({
       PUBLIC_SUPPORT_WHATSAPP: "+62 812-3456-7890",
@@ -16,18 +16,18 @@ describe("resolveSupportContact", () => {
     });
     expect(invalidWa.hasWhatsapp).toBe(false);
     expect(invalidWa.whatsappUrl).toBeNull();
-    expect(invalidWa.emailAddress).toBe("halo@splend.id");
+    expect(invalidWa.emailAddress).toBe("halo@dearcupid.my.id");
   });
 
   it("builds sanitized wa.me and mailto links when valid values are provided", () => {
     const valid = resolveSupportContact({
       PUBLIC_SUPPORT_WHATSAPP: "6281234567890",
-      PUBLIC_SUPPORT_EMAIL: "support@splend.id",
+      PUBLIC_SUPPORT_EMAIL: "support@dearcupid.my.id",
     });
     expect(valid.hasWhatsapp).toBe(true);
     expect(valid.whatsappNumber).toBe("6281234567890");
     expect(valid.whatsappUrl).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/);
-    expect(valid.emailAddress).toBe("support@splend.id");
-    expect(valid.emailUrl).toContain("mailto:support@splend.id");
+    expect(valid.emailAddress).toBe("support@dearcupid.my.id");
+    expect(valid.emailUrl).toContain("mailto:support@dearcupid.my.id");
   });
 });
