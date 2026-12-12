@@ -40,6 +40,8 @@ export default defineConfig(async () => {
                   TEST_MIGRATIONS: migrations,
                   EMAIL_PROVIDER: "mock",
                   PAYMENT_PROVIDER: "mock",
+                  FINTAR_API_KEY: "ft_test_integration_key",
+                  FINTAR_WEBHOOK_SECRET: "whsec_integration_test_secret",
                   TURNSTILE_SECRET_KEY: "mock",
                   SESSION_SECRET: "test-session-secret-minimum-32-chars",
                   APP_BASE_URL: "https://test.example.com",

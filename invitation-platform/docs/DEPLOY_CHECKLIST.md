@@ -1,6 +1,6 @@
-# DEPLOY_CHECKLIST.md — Panduan Konfigurasi & Go-Live Cloudflare Workers + Tripay
+# DEPLOY_CHECKLIST.md — Panduan Konfigurasi & Go-Live Cloudflare Workers + Fintar / Tripay
 
-Dokumen ini berisi langkah exact untuk menyiapkan infrastruktur **Cloudflare D1**, **Cloudflare R2**, seluruh **Wrangler Secrets**, verifikasi **Tripay Sandbox -> Production**, serta pengecekan **Cloudflare Workers Logs & Traces** sebelum aplikasi dibuka untuk publik.
+Dokumen ini berisi langkah exact untuk menyiapkan infrastruktur **Cloudflare D1**, **Cloudflare R2**, seluruh **Wrangler Secrets**, kontak **Admin Support (`PUBLIC_SUPPORT_WHATSAPP` & `PUBLIC_SUPPORT_EMAIL`)**, verifikasi **Fintar Sandbox -> Production** (serta opsional **Tripay** paralel/failover), dan pengecekan **Cloudflare Workers Logs & Traces** sebelum aplikasi dibuka untuk publik.
 
 ---
 
@@ -106,7 +106,7 @@ npm run cf-typegen
 
 > **PENTING:** Jangan pernah menyimpan secret di `wrangler.jsonc`, `.env`, atau kode sumber. Seluruh variabel sensitif wajib dipasang lewat `wrangler secret put`.
 
-### Tahap A — Set Secrets Inti & Staging/Sandbox Tripay
+### Tahap A — Set Secrets Inti, Kontak Admin & Staging/Sandbox Payment Gateway
 
 Jalankan satu per satu dari direktori `invitation-platform/`:
 
@@ -142,21 +142,38 @@ npx wrangler secret put PUBLIC_TURNSTILE_SITE_KEY
 npx wrangler secret put TURNSTILE_SECRET_KEY
 # Isi: <Turnstile Secret Key produksi/staging>
 
-# 4. Payment Gateway — MULAI DENGAN TRIPAY SANDBOX
-npx wrangler secret put PAYMENT_PROVIDER
-# Isi: tripay
+# 3b. Kontak Bantuan Admin (Landing Page & Dashboard)
+npx wrangler secret put PUBLIC_SUPPORT_WHATSAPP
+# Isi format kode negara tanpa "+" (contoh: 6281234567890) atau kosongkan jika hanya memakai Email Admin
 
+npx wrangler secret put PUBLIC_SUPPORT_EMAIL
+# Isi: halo@splend.id
+
+# 4. Payment Gateway — UTAMA DENGAN FINTAR (fintar.id) SANDBOX
+npx wrangler secret put PAYMENT_PROVIDER
+# Isi: fintar
+
+npx wrangler secret put FINTAR_API_KEY
+# Isi: <ft_test_... dari Fintar Developer Dashboard (Sandbox)>
+
+npx wrangler secret put FINTAR_WEBHOOK_SECRET
+# Isi: <Signing Secret dari Fintar Developer Dashboard>
+
+# Opsional jika ingin override endpoint Fintar (default: https://api.fintar.id):
+# npx wrangler secret put FINTAR_BASE_URL
+
+# Opsional Failover Provider (kosongkan jika hanya memakai Fintar):
+# npx wrangler secret put PAYMENT_FALLBACK_PROVIDER
+# # Isi: tripay (jika ingin failover ke Tripay; sertakan juga TRIPAY_* di bawah)
+```
+
+*(Opsional jika mengaktifkan Tripay paralel atau sebagai `PAYMENT_FALLBACK_PROVIDER`):*
+```bash
 npx wrangler secret put TRIPAY_ENV
 # Isi: sandbox
-
 npx wrangler secret put TRIPAY_MERCHANT_CODE
-# Isi: <Merchant Code Sandbox dari dashboard Tripay Sandbox>
-
 npx wrangler secret put TRIPAY_API_KEY
-# Isi: <DEV-... API Key Sandbox Tripay>
-
 npx wrangler secret put TRIPAY_PRIVATE_KEY
-# Isi: <Private Key Sandbox Tripay>
 ```
 
 Deploy perdana untuk mengaktifkan Worker & URL callback publik:
@@ -182,36 +199,36 @@ Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `
 
 ---
 
-## 4. Verifikasi Webhook Tripay Sandbox (Sebelum Go-Live)
+## 4. Verifikasi Webhook Fintar Sandbox (dan Opsional Tripay) Sebelum Go-Live
 
-1. **Konfigurasi Callback URL di Tripay Sandbox Dashboard:**
-   - Login ke **Tripay Sandbox** (`https://tripay.co.id/simulator` / Merchant Sandbox).
-   - Buka **Merchant** → **Pengaturan / Edit Merchant**.
-   - Isi **Callback URL** dengan:
+### 4.1 Fintar (`fintar.id`) Sandbox
+1. **Konfigurasi Webhook URL di Fintar Developer Dashboard:**
+   - Buka **Fintar Developer Dashboard** → **Webhooks / Developers**.
+   - Daftarkan **Webhook URL**:
      ```text
-     https://splend.id/api/payments/webhooks/tripay
+     https://splend.id/api/payments/webhooks/fintar
      ```
-     (Atau `https://<SUBDOMAIN_WORKER>.workers.dev/api/payments/webhooks/tripay` jika menguji sebelum custom domain `splend.id` diarahkan.)
-   - Pastikan metode pembayaran yang diuji aktif di akun merchant (`QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`, `SHOPEEPAY`, `DANA`, `OVO`).
-
+     (Atau `https://<SUBDOMAIN_WORKER>.workers.dev/api/payments/webhooks/fintar` saat uji staging.)
+   - Aktifkan event `payment.paid`, `payment.expired`, dan `payment.failed`.
+   - Salin **Signing Secret** ke `FINTAR_WEBHOOK_SECRET` dan API Key `ft_test_...` ke `FINTAR_API_KEY`.
 2. **Buka Live Log Streaming di Terminal:**
    ```bash
    npx wrangler tail --format pretty
    ```
-
-3. **Lakukan Uji Transaksi Nyata di Tripay Sandbox:**
-   - Buka aplikasi di browser (`https://splend.id` atau URL preview `*.workers.dev`).
-   - Daftar/masuk menggunakan Email + Password (verifikasi email OTP 6 digit dari Resend 1x saat daftar, 0 email saat login ulang) atau Google OAuth (0 email), serta verifikasi fitur Lupa Password mengirim tautan reset dari Resend jika diuji.
-   - Buat 1 draft undangan, buka Editor, upload 1 foto (verifikasi foto ter-upload ke R2 & tampil via `/api/media/...`).
-   - Klik **Aktifkan & Bayar** → pilih **Paket 6 Bulan** dan metode **QRIS** atau **BRIVA**.
-   - Pastikan redirect menuju halaman checkout Tripay Sandbox (`https://tripay.co.id/checkout/...`).
-   - Di halaman **Simulator Pembayaran Tripay Sandbox**, tandai transaksi tersebut sebagai **PAID / Sukses**.
+3. **Lakukan Uji Transaksi Nyata di Fintar Sandbox:**
+   - Buka aplikasi di browser (`https://splend.id` atau URL `*.workers.dev`), daftar/login, buat 1 draft undangan, dan klik **Aktifkan & Bayar** (pilih **Paket 6 Bulan** dan metode **QRIS** atau **Virtual Account** — kanal aktif Fintar saat ini hanya QRIS & VA).
+   - Pastikan redirect menuju `checkout_url` Fintar Sandbox dan lakukan simulasi pembayaran **PAID**.
    - **Verifikasi Hasil:**
-     - [ ] Webhook `POST /api/payments/webhooks/tripay` mengembalikan HTTP `200` dengan `{ ok: true, data: { success: true, idempotent: false, status: "paid" } }`.
+     - [ ] Webhook `POST /api/payments/webhooks/fintar` memverifikasi header `Fintar-Signature-V1` (`t=...,v1=...`, toleransi `<= 300` detik) dan mengembalikan HTTP `200` `{ ok: true, data: { success: true, idempotent: false, status: "paid" } }`.
      - [ ] Status order di `/dashboard/orders/[orderCode]` berubah menjadi `Pembayaran Berhasil` dan undangan berstatus `published`.
      - [ ] Email konfirmasi pembayaran diterima di email akun uji.
-     - [ ] Mengirim ulang callback (*Retry Callback* dari dashboard Tripay) tetap mengembalikan HTTP `200` dengan `idempotent: true` tanpa menambah `expires_at` dua kali.
+     - [ ] Mengirim ulang webhook yang sama mengembalikan HTTP `200` dengan `idempotent: true` tanpa menambah `expires_at` dua kali.
      - [ ] Halaman publik `/u/[slug]?to=Tamu+Uji` dapat dibuka dan submit RSVP terproteksi Turnstile berhasil tersimpan ke D1.
+
+### 4.2 Tripay Sandbox (Opsional Jika Mengaktifkan Failover / Paralel)
+1. **Konfigurasi Callback URL di Tripay Sandbox Dashboard:**
+   - Isi **Callback URL** dengan `https://splend.id/api/payments/webhooks/tripay`.
+   - Pastikan metode (`QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`, `SHOPEEPAY`, `DANA`, `OVO`) aktif dan uji simulasi transaksi **PAID** seperti di atas.
 
 ---
 
@@ -240,16 +257,16 @@ Demi mencegah *privilege escalation*, seluruh pendaftaran baru otomatis diberi `
 
 ---
 
-## 6. Switch Tripay Sandbox → Production & Go-Live
+## 6. Switch Fintar (dan Opsional Tripay) Sandbox → Production & Go-Live
 
 Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
 
-1. **Dapatkan Kredensial Tripay Production:**
-   - Pastikan verifikasi KYC/bisnis merchant di Tripay Production sudah disetujui.
-   - Salin **Merchant Code**, **API Key**, dan **Private Key** mode **Production** (bukan `DEV-`).
-   - Daftarkan Callback URL produksi di dashboard Tripay Production:
+1. **Dapatkan Kredensial Fintar Production:**
+   - Pastikan verifikasi akun merchant di Fintar Production sudah disetujui.
+   - Salin **API Key Production** (`ft_live_...`) dan **Webhook Signing Secret Production** dari Fintar Developer Dashboard.
+   - Daftarkan Webhook URL produksi di Fintar Production:
      ```text
-     https://splend.id/api/payments/webhooks/tripay
+     https://splend.id/api/payments/webhooks/fintar
      ```
 
 2. **Update Secret Production via `wrangler secret put`:**
@@ -257,18 +274,16 @@ Setelah seluruh verifikasi Sandbox di Bagian 4 & 5 lulus 100%:
    npx wrangler secret put APP_BASE_URL
    # Isi: https://splend.id
 
-   npx wrangler secret put TRIPAY_ENV
-   # Isi: production
+   npx wrangler secret put PAYMENT_PROVIDER
+   # Isi: fintar
 
-   npx wrangler secret put TRIPAY_MERCHANT_CODE
-   # Isi: <Merchant Code Production>
+   npx wrangler secret put FINTAR_API_KEY
+   # Isi: <ft_live_... Production API Key>
 
-   npx wrangler secret put TRIPAY_API_KEY
-   # Isi: <API Key Production>
-
-   npx wrangler secret put TRIPAY_PRIVATE_KEY
-   # Isi: <Private Key Production>
+   npx wrangler secret put FINTAR_WEBHOOK_SECRET
+   # Isi: <Production Signing Secret>
    ```
+   *(Jika mengaktifkan Tripay sebagai fallback/paralel produksi, perbarui juga `TRIPAY_ENV="production"` beserta `TRIPAY_MERCHANT_CODE`, `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY` dan daftarkan `https://splend.id/api/payments/webhooks/tripay`.)*
 
 3. **Setup GitHub Actions CI/CD Secrets & Perilaku `cf-check` (`.github/workflows/ci.yml`):**
    - Job `quality-gate` otomatis berjalan pada setiap `push` dan `pull_request` ke `main` dengan urutan: `npm ci` -> `npm run typecheck` -> `npm run lint` -> `npm run test` -> `npx playwright install --with-deps chromium` -> `npm run test:e2e` -> `npm run build`.

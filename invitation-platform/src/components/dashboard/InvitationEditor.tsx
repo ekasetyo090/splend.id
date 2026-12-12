@@ -17,7 +17,9 @@ import type {
   PlanLimits,
 } from "@/services/dashboard/invitations.service";
 import type { PlanDto } from "@/services/payment/payment.service";
+import type { PaymentMethodInfo } from "@/services/payment/types";
 import type { TemplateMetadata } from "@/templates/registry";
+import StatusToast from "../ui/StatusToast";
 import CheckoutModal from "./CheckoutModal";
 import { compressImageToWebP } from "./image-compress";
 
@@ -27,6 +29,8 @@ interface InvitationEditorProps {
   limits: PlanLimits;
   templates: TemplateMetadata[];
   plans?: PlanDto[];
+  creditBalance?: number;
+  availablePaymentMethods?: readonly PaymentMethodInfo[];
 }
 
 type EditorTab =
@@ -289,8 +293,13 @@ export default function InvitationEditor({
   limits,
   templates,
   plans = [],
+  creditBalance: initialCreditBalance = 0,
+  availablePaymentMethods,
 }: InvitationEditorProps) {
   const [invitation, setInvitation] = useState<InvitationDto>(initialInvitation);
+  const [creditBalance, setCreditBalance] = useState<number>(
+    initialCreditBalance,
+  );
   const [templateId, setTemplateId] = useState<string>(
     initialInvitation.templateId,
   );
@@ -1126,17 +1135,11 @@ export default function InvitationEditor({
         </div>
       </div>
 
-      {statusMessage && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            statusMessage.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-700"
-          }`}
-        >
-          {statusMessage.text}
-        </div>
-      )}
+      <StatusToast
+        variant={statusMessage?.type ?? "info"}
+        message={statusMessage?.text ?? null}
+        onClose={() => setStatusMessage(null)}
+      />
 
       {/* Sticky Mobile & Tablet Pane Switcher (< lg) */}
       <div className="sticky top-[69px] z-20 flex w-full rounded-full border border-[#E6DDD0] bg-[#FAF7F2]/95 p-1 backdrop-blur-md lg:hidden">
@@ -2714,6 +2717,9 @@ export default function InvitationEditor({
         <CheckoutModal
           invitation={invitation}
           plans={plans}
+          availablePaymentMethods={availablePaymentMethods}
+          creditBalance={creditBalance}
+          onCreditsUpdated={setCreditBalance}
           onClose={() => setShowCheckoutModal(false)}
         />
       )}

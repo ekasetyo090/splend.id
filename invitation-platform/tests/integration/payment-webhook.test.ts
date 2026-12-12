@@ -18,16 +18,25 @@ import { POST as createInvitationPost } from "@/pages/api/dashboard/invitations/
 import { POST as checkoutPost } from "@/pages/api/payments/checkout";
 import { GET as orderStatusGet } from "@/pages/api/payments/orders/[orderCode]";
 import { POST as validatePromoPost } from "@/pages/api/payments/validate-promo";
+import { POST as fintarWebhookPost } from "@/pages/api/payments/webhooks/fintar";
 import { POST as tripayWebhookPost } from "@/pages/api/payments/webhooks/tripay";
 import { authMiddlewareHandler } from "@/services/auth/middleware";
+import type { AppEnv } from "@/services/config/env";
 import { createEmailProvider } from "@/services/email/factory";
 import {
   clearMockEmailOutbox,
   getLatestMockEmailFor,
   getMockEmailOutbox,
 } from "@/services/email/mock.provider";
-import { MOCK_VALID_WEBHOOK_SIGNATURE } from "@/services/payment/mock.adapter";
-import { processPaymentWebhook } from "@/services/payment/payment.service";
+import { FintarAdapter } from "@/services/payment/fintar.adapter";
+import {
+  MOCK_VALID_WEBHOOK_SIGNATURE,
+  MockPaymentAdapter,
+} from "@/services/payment/mock.adapter";
+import {
+  createCheckoutOrder,
+  processPaymentWebhook,
+} from "@/services/payment/payment.service";
 import { TripayAdapter } from "@/services/payment/tripay.adapter";
 import { registerAndVerifyTestUser } from "./helpers/auth";
 
@@ -758,5 +767,307 @@ describe("Payment Checkout & Tripay Webhook Integration", () => {
       .from(promoCodes)
       .where(eq(promoCodes.code, "HEMAT30"));
     expect(promoAfterPaid2?.usedCount).toBe(1);
+  });
+
+  it("handles POST /api/payments/webhooks/fintar strictly (401 forged/expired, atomic activation + idempotency + promo used_count)", async () => {
+    const db = createDb(env.DB);
+    const cookie = await loginTestUser("fintar-buyer@example.com", "Fintar Buyer");
+    const inv = await createDraftInvitation(cookie, "fintar-buyer-2027");
+
+    const nowIso = new Date().toISOString();
+    await db.insert(promoCodes).values({
+      id: "promo-fintar-1",
+      code: "FINTAR20",
+      description: "Diskon 20%",
+      discountType: "percent",
+      discountValue: 20,
+      maxDiscountIdr: null,
+      minOrderIdr: 0,
+      maxUses: 10,
+      usedCount: 0,
+      startsAt: null,
+      expiresAt: null,
+      isActive: 1,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+
+    const checkoutRes = await checkoutPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Cookie: cookie },
+          body: JSON.stringify({
+            invitationId: inv.id,
+            planId: "plan-6m",
+            method: "QRIS",
+            promoCode: "FINTAR20",
+          }),
+        }),
+      ),
+    );
+    expect(checkoutRes.status).toBe(201);
+    const checkoutBody = (await checkoutRes.json()) as {
+      data: { order: { orderCode: string; amountIdr: number } };
+    };
+    const { orderCode, amountIdr } = checkoutBody.data.order;
+    expect(amountIdr).toBe(79_200);
+
+    const fintarSecret =
+      (env as unknown as AppEnv).FINTAR_WEBHOOK_SECRET ??
+      "whsec_integration_test_secret";
+    const nowSec = Math.floor(Date.now() / 1000);
+    const paidPayload = JSON.stringify({
+      id: "evt_9b2f81a7c4e5678901234567",
+      type: "payment.paid",
+      livemode: false,
+      created_at: new Date(nowSec * 1000).toISOString(),
+      data: {
+        payment_request_id: "payreq_9b2f81a7c4e5",
+        external_id: orderCode,
+        merchant_ref: orderCode,
+        amount: amountIdr,
+        currency: "IDR",
+        customer: { name: "Fintar Buyer", email: "fintar-buyer@example.com" },
+        paid_at: new Date(nowSec * 1000).toISOString(),
+        status: "succeeded",
+      },
+    });
+
+    // 1. Forged signature -> 401
+    const forgedRes = await fintarWebhookPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/webhooks/fintar", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Fintar-Signature-V1": `t=${nowSec},v1=${"f".repeat(64)}`,
+          },
+          body: paidPayload,
+        }),
+      ),
+    );
+    expect(forgedRes.status).toBe(401);
+
+    // 2. Expired timestamp (>300s) -> 401 even if HMAC is mathematically valid
+    const staleTimestamp = nowSec - 600;
+    const staleHmac = createHmac("sha256", fintarSecret)
+      .update(`${staleTimestamp}.${paidPayload}`)
+      .digest("hex");
+    const staleRes = await fintarWebhookPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/webhooks/fintar", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Fintar-Signature-V1": `t=${staleTimestamp},v1=${staleHmac}`,
+          },
+          body: paidPayload,
+        }),
+      ),
+    );
+    expect(staleRes.status).toBe(401);
+
+    // Order & invitation still pending/draft
+    const [pendingOrder] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.orderCode, orderCode));
+    expect(pendingOrder?.status).toBe("pending");
+
+    // 3. Valid signature -> 200 & activates invitation
+    const validHmac = createHmac("sha256", fintarSecret)
+      .update(`${nowSec}.${paidPayload}`)
+      .digest("hex");
+    const validHeader = `t=${nowSec},v1=${validHmac}`;
+
+    const paidRes = await fintarWebhookPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/webhooks/fintar", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Fintar-Signature-V1": validHeader,
+          },
+          body: paidPayload,
+        }),
+      ),
+    );
+    expect(paidRes.status).toBe(200);
+    const paidBody = (await paidRes.json()) as {
+      data: { idempotent: boolean; status: string };
+    };
+    expect(paidBody.data.idempotent).toBe(false);
+    expect(paidBody.data.status).toBe("paid");
+
+    const [activatedInv] = await db
+      .select()
+      .from(invitations)
+      .where(eq(invitations.id, inv.id));
+    expect(activatedInv?.status).toBe("published");
+    const firstExpiresAt = activatedInv?.expiresAt;
+    expect(firstExpiresAt).toBeTruthy();
+
+    const [paidOrder] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.orderCode, orderCode));
+    expect(paidOrder?.status).toBe("paid");
+    expect(paidOrder?.gatewayRef).toBe("payreq_9b2f81a7c4e5");
+
+    const [promoAfter1] = await db
+      .select()
+      .from(promoCodes)
+      .where(eq(promoCodes.code, "FINTAR20"));
+    expect(promoAfter1?.usedCount).toBe(1);
+
+    // 4. Duplicate webhook -> 200 idempotent, no extra expires_at or used_count increment
+    const dupRes = await fintarWebhookPost(
+      createTestContext(
+        new Request("https://test.example.com/api/payments/webhooks/fintar", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Fintar-Signature-V1": validHeader,
+          },
+          body: paidPayload,
+        }),
+      ),
+    );
+    expect(dupRes.status).toBe(200);
+    const dupBody = (await dupRes.json()) as {
+      data: { idempotent: boolean };
+    };
+    expect(dupBody.data.idempotent).toBe(true);
+
+    const [invAfterDup] = await db
+      .select()
+      .from(invitations)
+      .where(eq(invitations.id, inv.id));
+    expect(invAfterDup?.expiresAt).toBe(firstExpiresAt);
+
+    const [promoAfter2] = await db
+      .select()
+      .from(promoCodes)
+      .where(eq(promoCodes.code, "FINTAR20"));
+    expect(promoAfter2?.usedCount).toBe(1);
+  });
+
+  it("supports optional payment failover: fails cleanly without fallback and fails over when fallbackAdapter is configured", async () => {
+    const db = createDb(env.DB);
+    const cookie = await loginTestUser("failover@example.com", "Failover User");
+    const inv = await createDraftInvitation(cookie, "failover-user-2027");
+
+    const [owner] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, "failover@example.com"));
+    expect(owner).toBeTruthy();
+
+    const failingFintar = new FintarAdapter({
+      apiKey: "ft_test_key",
+      webhookSecret: "whsec_test",
+      fetchFn: async () =>
+        new Response(JSON.stringify({ message: "Gateway unavailable" }), {
+          status: 503,
+        }),
+    });
+
+    const authUser = {
+      id: owner!.id,
+      email: owner!.email,
+      name: owner!.name,
+      role: owner!.role,
+      authProvider: owner!.authProvider,
+      createdAt: owner!.createdAt,
+      updatedAt: owner!.updatedAt,
+    };
+
+    // Without fallbackAdapter (PAYMENT_FALLBACK_PROVIDER unset): returns 502 cleanly
+    const noFallbackResult = await createCheckoutOrder({
+      db,
+      paymentAdapter: failingFintar,
+      fallbackAdapter: null,
+      user: authUser,
+      input: {
+        invitationId: inv.id,
+        planId: "plan-6m",
+        method: "QRIS",
+        promoCode: undefined,
+      },
+      baseUrl: "https://test.example.com",
+    });
+    expect(noFallbackResult.ok).toBe(false);
+    if (!noFallbackResult.ok) {
+      expect(noFallbackResult.status).toBe(502);
+      expect(noFallbackResult.code).toBe("PAYMENT_GATEWAY_ERROR");
+    }
+
+    // With fallbackAdapter configured: succeeds and records fallback provider in payment_gateway
+    const mockFallback = new MockPaymentAdapter({
+      appBaseUrl: "https://test.example.com",
+    });
+    const failoverResult = await createCheckoutOrder({
+      db,
+      paymentAdapter: failingFintar,
+      fallbackAdapter: mockFallback,
+      user: authUser,
+      input: {
+        invitationId: inv.id,
+        planId: "plan-6m",
+        method: "QRIS",
+        promoCode: undefined,
+      },
+      baseUrl: "https://test.example.com",
+    });
+    expect(failoverResult.ok).toBe(true);
+    if (failoverResult.ok) {
+      expect(failoverResult.data.order.paymentGateway).toBe("mock");
+      expect(failoverResult.data.order.gatewayRef).toMatch(/^MOCK-INV-/);
+    }
+  });
+
+  it("rejects E-Wallet methods (OVO/DANA/SHOPEEPAY) with 400 PAYMENT_METHOD_UNAVAILABLE when PAYMENT_PROVIDER is fintar", async () => {
+    const db = createDb(env.DB);
+    const cookie = await loginTestUser("fintar-method@example.com", "Fintar Method");
+    const inv = await createDraftInvitation(cookie, "fintar-method-2027");
+
+    const envRecord = env as unknown as Record<string, unknown>;
+    const previousProvider = envRecord.PAYMENT_PROVIDER;
+    envRecord.PAYMENT_PROVIDER = "fintar";
+
+    try {
+      for (const ewalletCode of ["OVO", "DANA", "SHOPEEPAY"]) {
+        const res = await checkoutPost(
+          createTestContext(
+            new Request("https://test.example.com/api/payments/checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Cookie: cookie },
+              body: JSON.stringify({
+                invitationId: inv.id,
+                planId: "plan-6m",
+                method: ewalletCode,
+              }),
+            }),
+          ),
+        );
+        expect(res.status).toBe(400);
+        const body = (await res.json()) as {
+          ok: boolean;
+          error: { code: string; message: string };
+        };
+        expect(body.ok).toBe(false);
+        expect(body.error.code).toBe("PAYMENT_METHOD_UNAVAILABLE");
+        expect(body.error.message).not.toMatch(/\b(Fintar|Tripay)\b/i);
+      }
+
+      const pendingOrders = await db
+        .select()
+        .from(orders)
+        .where(eq(orders.invitationId, inv.id));
+      expect(pendingOrders).toHaveLength(0);
+    } finally {
+      envRecord.PAYMENT_PROVIDER = previousProvider;
+    }
   });
 });

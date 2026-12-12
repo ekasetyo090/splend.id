@@ -14,15 +14,15 @@
 | **4. E2E Test** | **Playwright** (Chromium) | Alur penuh user & tamu + visual/layout guard di browser nyata | Sebelum rilis / selesai milestone UI |
 
 ### Aturan Ketat Pengujian (Non-Negotiable)
-- **Dilarang keras melonggarkan atau melewati assertion keamanan** (Turnstile, PBKDF2, magic-bytes, IDOR, signature HMAC Tripay, sanitasi URL `https://`, XSS escaping, anti-privilege-escalation, idempotency webhook) demi membuat tes hijau.
-- **Anti-Leak Copywriting Regression Guard:** Tes integrasi (`public-pages.test.ts`) wajib menjaga agar halaman publik tidak membocorkan istilah vendor/teknis internal (`Cloudflare`, `Workers`, `D1`, `Tripay`, `Turnstile`, `WebP`, `Vogue`) maupun contoh query mentah (`?to=Nama+Tamu`, `?to=...`).
+- **Dilarang keras melonggarkan atau melewati assertion keamanan** (Turnstile, PBKDF2, magic-bytes, IDOR, signature HMAC Fintar `Fintar-Signature-V1` + anti-replay `<=300s` & Tripay, sanitasi URL `https://`, XSS escaping, anti-privilege-escalation, idempotency webhook) demi membuat tes hijau.
+- **Anti-Leak Copywriting Regression Guard:** Tes integrasi (`public-pages.test.ts`) wajib menjaga agar halaman publik `/` dan dashboard tidak membocorkan istilah vendor/teknis internal (`Cloudflare`, `Workers`, `D1`, `R2`, `Tripay`, `Fintar`, `Turnstile`, `WebP`, `Vogue`) maupun contoh query mentah (`?to=Nama+Tamu`, `?to=...`).
 - **Isolasi `.dev.vars` saat E2E:** E2E test wajib memakai `tests/e2e/dev-vars-guard.mjs` agar `.dev.vars` milik developer di-backup dan dipulihkan otomatis setelah selesai.
 
 ---
 
 ## 2. Daftar Aktual Skenario Pengujian
 
-### A. Unit Tests (`tests/unit/` — 9 File)
+### A. Unit Tests (`tests/unit/` — 11 File)
 1. **Validasi Skema Zod & Link Sosial (`invitation-data.test.ts`):**
    - Menerima payload `InvitationData` valid & menerapkan nilai default.
    - Menolak URL `javascript:`, `http://`, atau `data:` di `mapsUrl`, `coverImageUrl`, `gallery`, `meta.navThumbs`, dan `gifts.qrisImageUrl`.
@@ -54,8 +54,12 @@
    - Memastikan 6 template (`the-wedding-times`, `airmail-to-forever`, `boarding-pass`, `full-foto` dengan nama `"The Lookbook"` dan kategori `"editorial"`, `instawedding`, `scrapbook-v2`) terdaftar lengkap dengan `thumbnailUrl` dan `dummyData` valid `InvitationDataSchema`.
 9. **Template Media Helpers (`template-helpers.test.ts`):**
    - Memverifikasi `resolveTemplateMedia()` untuk fallback otomatis 6 slot `navThumbs`, prioritas URL kustom `meta.navThumbs`, fallback parsial, serta sanitasi/penolakan URL `javascript:` atau `http://`.
+10. **Fintar Adapter & Payment Factory (`fintar-adapter.test.ts`):**
+   - Memverifikasi `createInvoice` (`POST /v1/transactions`, header `Authorization: Bearer ...`, `Idempotency-Key`, body `external_id`, `order_items`, `customer`, `payment_methods`), `verifyWebhookSignature` (`Fintar-Signature-V1`, toleransi anti-replay `<= 300` detik, tolak 1-byte tamper / header rusak), `parseWebhook` (`payment.paid`, `payment.expired`, `payment.failed`), serta `createPaymentAdapter` & `createFallbackPaymentAdapter`.
+11. **Support Contact Helper (`support-contact.test.ts`):**
+   - Memverifikasi `resolveSupportContact()` untuk validasi digit WhatsApp (`wa.me`), fallback aman ketika `PUBLIC_SUPPORT_WHATSAPP` kosong/invalid, serta default email `halo@splend.id`.
 
-### B. Integration Tests (`tests/integration/` — 9 File, Cloudflare Workers + D1 + R2)
+### B. Integration Tests (`tests/integration/` — 10 File, Cloudflare Workers + D1 + R2)
 Setiap file tes menggunakan D1 & R2 terisolasi (via Miniflare / `@cloudflare/vitest-pool-workers`) dan menjalankan migrasi Drizzle (`tests/integration/setup.ts`) sebelum tes dimulai.
 
 1. **Auth & Session (`auth.test.ts`):**
@@ -69,12 +73,13 @@ Setiap file tes menggunakan D1 & R2 terisolasi (via Miniflare / `@cloudflare/vit
    - Memblokir akses tanpa login ke endpoint dashboard.
    - User B mencoba `GET`, `PATCH`, `DELETE` ke undangan/media milik User A -> **wajib ditolak (`404`/`403`)**.
    - Validasi aturan slug, pencegahan duplikasi slug, dan pembersihan objek R2 saat menghapus draft.
-3. **Alur Pembayaran, Promo & Webhook Tripay (`payment-webhook.test.ts`):**
-   - Checkout membuat order `pending` di D1; webhook dengan signature palsu ditolak (`401`) tanpa mengubah order/draft.
-   - Webhook valid (`PAID`) mengaktifkan undangan (`published`), menghitung `expires_at`, mengirim **1 email**, dan **100% idempoten** saat callback duplikat.
+3. **Alur Pembayaran, Promo, Failover & Webhook (`payment-webhook.test.ts`):**
+   - Checkout membuat order `pending` di D1; webhook Tripay & Fintar (`POST /api/payments/webhooks/fintar`) dengan signature palsu atau timestamp > 300 detik ditolak (`401`) tanpa mengubah order/draft.
+   - Webhook valid (`PAID` / `payment.paid`) mengaktifkan undangan (`published`), menghitung `expires_at`, mengirim **1 email**, dan **100% idempoten** saat callback duplikat.
    - Renewal undangan aktif (menambah dari `expires_at` lama) dan renewal undangan `expired` (mulai dari `now` dan kembali `published`).
    - Webhook `EXPIRED` menandai order `expired` tanpa mempublikasikan draft, serta proteksi anti-IDOR pada `GET /api/payments/orders/:orderCode`.
    - Promo & Voucher (`POST /api/payments/validate-promo` & `checkout`): validasi diskon server-side, snapshot `promo_code` & `discount_idr`, penolakan voucher nonaktif/kadaluarsa/kuota habis, increment `promo_codes.used_count` tepat 1 kali pada webhook `PAID` (dan tidak bertambah pada callback duplikat).
+   - Opsional failover: error `502` bersih saat fallback tidak diset, dan otomatis fallback ke adapter cadangan (menyimpan `orders.payment_gateway` sesuai adapter sukses) saat fallback diset.
 4. **Halaman Publik & RSVP (`public-rsvp.test.ts`):**
    - Memblokir RSVP & halaman publik saat undangan berstatus `draft` (`404`) atau `expired`.
    - Menegakkan Turnstile, escaping payload XSS (`<script>...`) pada SSR HTML, moderasi `is_hidden`, dan export CSV RSVP.
@@ -94,13 +99,19 @@ Setiap file tes menggunakan D1 & R2 terisolasi (via Miniflare / `@cloudflare/vit
    - CRUD `promo_codes` (create, duplikat `409`, list, update, delete tanpa memengaruhi order historis).
    - Toggle template `is_active` & `sort_order`, pencarian undangan, override CS (`slug`, `status`, `expires_at`), daftar transaksi, serta pencarian user & pengaturan Co-Branding mitra (`PATCH /api/admin/users/:id/partner` dengan penolakan URL `javascript:`/`http://`).
 8. **Skema Database & Seed (`db-schema.test.ts`):**
-   - Verifikasi seed awal (`plan-6m`, `plan-12m`, dan 6 template).
-   - Verifikasi keberadaan seluruh **12 tabel** di D1 termasuk `promo_codes` serta kolom `plans` (`original_price_idr`, `promo_label`), `orders` (`promo_code`, `discount_idr`), dan `users` (`partner_name`, `partner_url`).
+   - Verifikasi seed awal (`plan-6m` dengan `credit_cost = 1`, `plan-12m` dengan `credit_cost = 2`, `wo-5-credits`, `wo-10-credits`, dan 6 template).
+   - Verifikasi keberadaan seluruh **15 tabel** di D1 termasuk `promo_codes`, `credit_bundles`, `credit_orders`, `credit_transactions` serta kolom `plans` (`original_price_idr`, `promo_label`, `credit_cost`), `orders` (`promo_code`, `discount_idr`, `credits_used`), dan `users` (`partner_name`, `partner_url`, `can_self_cobrand`, `credit_balance`).
 9. **Halaman Publik, SSR Template & Regression Guard (`public-pages.test.ts`):**
    - Render `/demo/[template]` untuk keenam template (CSS terisolasi, `/templates/shared/runtime.js`, OpenGraph, footer `splend.id`).
    - Render `/u/[slug]` (`404` untuk `draft`/`archived`, `200` + XSS escaping untuk `published`, layar kadaluarsa untuk `expired` atau `expiresAt` lampau).
-   - Verifikasi Showcase `/` dan `/api/public/templates` + `/api/public/plans`, **dynamic `PALING POPULER`** berdasarkan order `paid`, serta **anti-leak copywriting regression guard**.
+   - Verifikasi Showcase `/` dan `/api/public/templates` + `/api/public/plans`, **dynamic `PALING POPULER`** berdasarkan order `paid`, section **FAQ & Hubungi Admin** di `/`, tautan **Hubungi Admin** di `DashboardLayout`, serta **anti-leak copywriting regression guard** (termasuk `Fintar` & `R2`).
    - Verifikasi `themePreset`, `themeMode`, `musicUrl`, `full-foto` two-layer hero tanpa kebocoran CSS `ExpiredInvitation`, `embedMode` + `openContent` pada `/dashboard/invitations/[id]/preview`, custom 6-slot `meta.navThumbs`, 5 ikon media sosial + QRIS di seluruh 6 template, dan footer Co-Branding mitra ter-escape.
+10. **Bundling & Kredit Mitra WO (`credits.test.ts`):**
+   - Penolakan `401`/`403` untuk `/api/credits/*`, `/api/admin/credit-bundles*`, dan `/api/admin/users/:id/credits`.
+   - Admin CRUD `credit_bundles` (`201`, duplikat `409`, `PATCH`, `DELETE`, penolakan `409 BUNDLE_IN_USE` setelah dibeli), konfigurasi `creditCost` di `plans`, serta `POST /api/admin/users/:id/credits` (menolak saldo negatif `400`).
+   - Pembelian bundling kredit (`POST /api/credits/checkout`, guard metode Fintar vs E-Wallet `400 PAYMENT_METHOD_UNAVAILABLE`), webhook Fintar (`Fintar-Signature-V1`) & Tripay `PAID` menambah kredit atomik + mencatat ledger + **100% idempoten** pada webhook duplikat.
+   - Penukaran kredit (`POST /api/credits/redeem`) untuk aktivasi & perpanjangan undangan (`orders.amount_idr === 0`, `credits_used === creditCost`), anti-double-counting omzet di `/api/admin/overview`, penolakan `400 INSUFFICIENT_CREDITS`, anti-IDOR `404`, paket `creditCost = null`, undangan `archived`, serta render SSR `/dashboard` bebas kebocoran istilah vendor.
+   - **Self-Service Co-Branding (`PATCH /api/dashboard/partner-branding`):** Penolakan `403 COBRANDING_LOCKED` sebelum membeli paket bundling, auto-unlock `can_self_cobrand = 1` saat pembelian lunas, penolakan URL `javascript:`/`data:`/`http://`, anti-privilege-escalation (`role`/`creditBalance`), rendering ter-escape anti-XSS di `/u/[slug]`, serta pencabutan izin `canSelfCobrand = false` oleh Admin.
 
 ### C. End-to-End Tests (`tests/e2e/` — Playwright)
 Harness dijalankan oleh `tests/e2e/e2e-server.mjs` + `tests/e2e/dev-vars-guard.mjs` + `tests/e2e/teardown.mjs` (mengamankan `.dev.vars` lokal, menjalankan migrasi & `seed.sql` lokal, serta menjalankan Astro dev server di port `4322` dengan provider `mock`).
@@ -132,7 +143,8 @@ Script di `invitation-platform/package.json`:
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:seed:local": "wrangler d1 execute DB --local --file=./src/db/seed.sql"
+    "db:seed:local": "wrangler d1 execute DB --local --file=./src/db/seed.sql",
+    "marketing:assets": "node scripts/generate-marketing-assets.mjs"
   }
 }
 ```

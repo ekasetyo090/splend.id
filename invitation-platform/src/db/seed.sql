@@ -1,9 +1,17 @@
--- Initial seed data for plans and templates (idempotent upsert)
+-- Initial seed data for plans, credit bundles, and templates (idempotent upsert)
 
-INSERT OR IGNORE INTO plans (id, name, price_idr, duration_months, max_photos, allow_custom_music, is_active)
+INSERT OR IGNORE INTO plans (id, name, price_idr, duration_months, max_photos, allow_custom_music, credit_cost, is_active)
 VALUES
-  ('plan-6m', 'Paket 6 Bulan', 99000, 6, 10, 0, 1),
-  ('plan-12m', 'Paket 12 Bulan', 149000, 12, 25, 1, 1);
+  ('plan-6m', 'Paket 6 Bulan', 99000, 6, 10, 0, 1, 1),
+  ('plan-12m', 'Paket 12 Bulan', 149000, 12, 25, 1, 2, 1);
+
+UPDATE plans SET credit_cost = 1 WHERE id = 'plan-6m' AND credit_cost IS NULL;
+UPDATE plans SET credit_cost = 2 WHERE id = 'plan-12m' AND credit_cost IS NULL;
+
+INSERT OR IGNORE INTO credit_bundles (id, name, description, credits, price_idr, original_price_idr, promo_label, is_active, created_at, updated_at)
+VALUES
+  ('wo-5-credits', 'Bundling Mitra 5 Kredit', 'Cocok untuk Wedding Organizer & studio foto pemula — hemat hingga 44% per undangan.', 5, 275000, 495000, 'Hemat 44%', 1, '2026-12-11T00:00:00.000Z', '2026-12-11T00:00:00.000Z'),
+  ('wo-10-credits', 'Bundling Mitra 10 Kredit', 'Paket favorit agensi & studio foto aktif — hemat hingga 49% per undangan.', 10, 500000, 990000, 'Hemat 49%', 1, '2026-12-11T00:00:00.000Z', '2026-12-11T00:00:00.000Z');
 
 INSERT INTO templates (id, name, category, description, thumbnail_url, is_active, sort_order, created_at)
 VALUES

@@ -1,16 +1,22 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import type { InvitationDto } from "@/services/dashboard/invitations.service";
 import type {
   CheckoutOrderResult,
   PlanDto,
   ValidatePromoPreviewDto,
 } from "@/services/payment/payment.service";
-import { SUPPORTED_PAYMENT_METHODS } from "@/services/payment/types";
+import {
+  SUPPORTED_PAYMENT_METHODS,
+  type PaymentMethodInfo,
+} from "@/services/payment/types";
 
 interface CheckoutModalProps {
   invitation: InvitationDto;
   plans: PlanDto[];
+  availablePaymentMethods?: readonly PaymentMethodInfo[];
   defaultPlanId?: string;
+  creditBalance?: number;
+  onCreditsUpdated?: (nextBalance: number) => void;
   onClose: () => void;
 }
 
@@ -21,9 +27,17 @@ function formatRupiah(amount: number): string {
 export default function CheckoutModal({
   invitation,
   plans,
+  availablePaymentMethods,
   defaultPlanId,
+  creditBalance = 0,
+  onCreditsUpdated,
   onClose,
 }: CheckoutModalProps) {
+  const paymentMethods =
+    availablePaymentMethods && availablePaymentMethods.length > 0
+      ? availablePaymentMethods
+      : SUPPORTED_PAYMENT_METHODS;
+
   const initialPlan =
     plans.find((p) => p.id === defaultPlanId)?.id ??
     plans.find((p) => p.id === invitation.planId)?.id ??
@@ -31,7 +45,14 @@ export default function CheckoutModal({
     "";
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlan);
-  const [selectedMethod, setSelectedMethod] = useState<string>("QRIS");
+  const [selectedMethod, setSelectedMethod] = useState<string>(
+    paymentMethods.find((m) => m.code === "QRIS")?.code ??
+      paymentMethods[0]?.code ??
+      "QRIS",
+  );
+  const [paymentMode, setPaymentMode] = useState<"gateway" | "credits">(
+    "gateway",
+  );
   const [promoInput, setPromoInput] = useState<string>("");
   const [appliedPromo, setAppliedPromo] =
     useState<ValidatePromoPreviewDto | null>(null);
@@ -39,10 +60,26 @@ export default function CheckoutModal({
   const [promoError, setPromoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorAlertRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (error) {
+      errorAlertRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [error]);
 
   const isRenewal =
     invitation.status === "published" || invitation.status === "expired";
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) ?? plans[0];
+  const selectedCreditCost = selectedPlan?.creditCost ?? null;
+  const canRedeemWithCredits =
+    selectedCreditCost !== null &&
+    selectedCreditCost > 0 &&
+    creditBalance >= selectedCreditCost;
+  const usingCredits = paymentMode === "credits" && canRedeemWithCredits;
   const basePriceIdr = selectedPlan?.priceIdr ?? 0;
   const discountIdr = appliedPromo?.discountIdr ?? 0;
   const finalAmountIdr = appliedPromo?.finalAmountIdr ?? basePriceIdr;
@@ -89,6 +126,14 @@ export default function CheckoutModal({
 
   function handleSelectPlan(nextPlanId: string) {
     setSelectedPlanId(nextPlanId);
+    const nextPlan = plans.find((p) => p.id === nextPlanId);
+    if (
+      !nextPlan?.creditCost ||
+      nextPlan.creditCost <= 0 ||
+      creditBalance < nextPlan.creditCost
+    ) {
+      setPaymentMode("gateway");
+    }
     if (appliedPromo) {
       void validatePromoForSelectedPlan(nextPlanId, appliedPromo.promoCode);
     } else {
@@ -108,6 +153,36 @@ export default function CheckoutModal({
     setSubmitting(true);
 
     try {
+      if (usingCredits) {
+        const res = await fetch("/api/credits/redeem", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            invitationId: invitation.id,
+            planId: selectedPlanId,
+          }),
+        });
+
+        const body = (await res.json()) as {
+          ok: boolean;
+          data?: {
+            remainingCredits: number;
+          };
+          error?: { message: string };
+        };
+
+        if (!res.ok || !body.ok || !body.data) {
+          setError(
+            body.error?.message ?? "Gagal menukarkan kredit untuk undangan ini.",
+          );
+          return;
+        }
+
+        onCreditsUpdated?.(body.data.remainingCredits);
+        window.location.href = "/dashboard?redeemed=1";
+        return;
+      }
+
       const res = await fetch("/api/payments/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -201,7 +276,11 @@ export default function CheckoutModal({
 
         <form onSubmit={handleCheckoutSubmit} className="mt-6 space-y-6">
           {error && (
-            <div className="border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <div
+              ref={errorAlertRef}
+              role="alert"
+              className="border border-rose-300 border-l-4 border-l-rose-600 bg-[#FFF5F5] px-4 py-3 text-sm font-medium text-rose-950"
+            >
               {error}
             </div>
           )}
@@ -255,7 +334,7 @@ export default function CheckoutModal({
                         {formatRupiah(plan.priceIdr)}
                       </p>
                       <ul className="mt-2.5 space-y-1 text-xs text-[#6B6257]">
-                        <li>• Aktif {plan.durationMonths} bulan</li>
+                        <li>• Aktif {plan.durationMonths} bulan sejak aktivasi</li>
                         <li>• Maks {plan.maxPhotos} foto galeri</li>
                         <li>
                           •{" "}
@@ -263,6 +342,11 @@ export default function CheckoutModal({
                             ? "Custom musik latar MP3"
                             : "Musik bawaan template"}
                         </li>
+                        {plan.creditCost !== null && plan.creditCost > 0 && (
+                          <li className="font-semibold text-[#7A6238]">
+                            • atau tukar {plan.creditCost} Kredit
+                          </li>
+                        )}
                       </ul>
                     </div>
                     <span
@@ -276,6 +360,11 @@ export default function CheckoutModal({
                 );
               })}
             </div>
+            <p className="mt-2.5 border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 py-2.5 text-xs leading-relaxed text-[#5C5349]">
+              {isRenewal
+                ? "Jika undangan masih aktif, durasi perpanjangan ditambahkan dari sisa masa aktif saat ini; jika sudah berakhir, dihitung sejak pembayaran/penukaran kredit berhasil."
+                : "Masa aktif dihitung sejak undangan diaktifkan (pembayaran berhasil atau penukaran kredit), bukan sejak tanggal acara."}
+            </p>
           </div>
 
           {/* Step 2: Pilih Metode Pembayaran */}
@@ -283,14 +372,58 @@ export default function CheckoutModal({
             <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
               2. Pilih Metode Pembayaran
             </span>
+
+            {selectedCreditCost !== null && selectedCreditCost > 0 && (
+              <div className="mt-2.5">
+                <button
+                  type="button"
+                  disabled={!canRedeemWithCredits}
+                  onClick={() => setPaymentMode("credits")}
+                  className={`flex w-full items-start justify-between gap-3 border p-3.5 text-left transition ${
+                    usingCredits
+                      ? "border-[#1A1816] bg-[#FAF7F2] ring-1 ring-[#1A1816]"
+                      : canRedeemWithCredits
+                        ? "border-[#B5935B]/60 bg-[#FAF7F2]/60 hover:border-[#1A1816]"
+                        : "cursor-not-allowed border-[#E6DDD0] bg-[#FAF7F2]/50 opacity-75"
+                  }`}
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1A1816]">
+                        Tukar Kredit Mitra
+                      </span>
+                      <span className="rounded-full border border-[#B5935B]/40 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#9E7B42]">
+                        {selectedCreditCost} Kredit
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#6B6257]">
+                      {canRedeemWithCredits
+                        ? `Aktifkan seketika menggunakan saldo kredit Anda (tersedia ${creditBalance} Kredit).`
+                        : `Saldo Anda ${creditBalance} Kredit (membutuhkan ${selectedCreditCost} Kredit).`}
+                    </p>
+                  </div>
+                  <span
+                    className={`mt-0.5 text-xs font-bold ${
+                      usingCredits ? "text-[#1A1816]" : "text-[#D4CABD]"
+                    }`}
+                  >
+                    {usingCredits ? "●" : "○"}
+                  </span>
+                </button>
+              </div>
+            )}
+
             <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {SUPPORTED_PAYMENT_METHODS.map((pm) => {
-                const active = pm.code === selectedMethod;
+              {paymentMethods.map((pm) => {
+                const active = !usingCredits && pm.code === selectedMethod;
                 return (
                   <button
                     key={pm.code}
                     type="button"
-                    onClick={() => setSelectedMethod(pm.code)}
+                    onClick={() => {
+                      setPaymentMode("gateway");
+                      setSelectedMethod(pm.code);
+                    }}
                     className={`flex items-start justify-between gap-3 border p-3 text-left transition ${
                       active
                         ? "border-[#1A1816] bg-[#FAF7F2] ring-1 ring-[#1A1816]"
@@ -322,13 +455,14 @@ export default function CheckoutModal({
           </div>
 
           {/* Step 2.5: Kode Voucher */}
-          <div>
-            <label
-              htmlFor="checkout-promo-code"
-              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
-            >
-              Punya Kode Voucher?
-            </label>
+          {!usingCredits && (
+            <div>
+              <label
+                htmlFor="checkout-promo-code"
+                className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
+              >
+                Punya Kode Voucher?
+              </label>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <input
                 id="checkout-promo-code"
@@ -369,7 +503,7 @@ export default function CheckoutModal({
               )}
             </div>
             {promoError && (
-              <p role="alert" className="mt-1.5 text-xs text-rose-700">
+              <p role="alert" className="mt-1.5 text-xs font-medium text-rose-800">
                 {promoError}
               </p>
             )}
@@ -379,7 +513,8 @@ export default function CheckoutModal({
                 {appliedPromo.description ? ` — ${appliedPromo.description}` : ""}.
               </p>
             )}
-          </div>
+            </div>
+          )}
 
           {/* Summary & Submit */}
           <div className="space-y-4 border border-[#E6DDD0] bg-[#FAF7F2] p-4">
@@ -387,10 +522,20 @@ export default function CheckoutModal({
               <div className="flex items-center justify-between text-[#6B6257]">
                 <span>Harga Paket ({selectedPlan?.name})</span>
                 <span className="font-medium text-[#1A1816]">
-                  {formatRupiah(basePriceIdr)}
+                  {usingCredits
+                    ? `${selectedCreditCost} Kredit`
+                    : formatRupiah(basePriceIdr)}
                 </span>
               </div>
-              {appliedPromo && discountIdr > 0 && (
+              {usingCredits && selectedCreditCost !== null && (
+                <div className="flex items-center justify-between text-[#7A6238]">
+                  <span>Sisa Saldo Setelah Aktivasi</span>
+                  <span className="font-semibold">
+                    {creditBalance - selectedCreditCost} Kredit
+                  </span>
+                </div>
+              )}
+              {!usingCredits && appliedPromo && discountIdr > 0 && (
                 <div className="flex items-center justify-between text-emerald-800">
                   <span>
                     Diskon Voucher (<code className="font-mono">{appliedPromo.promoCode}</code>)
@@ -405,16 +550,23 @@ export default function CheckoutModal({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.14em] text-[#6B6257]">
-                  Total Pembayaran
+                  {usingCredits ? "Total Penukaran" : "Total Pembayaran"}
                 </p>
                 <p
                   data-testid="checkout-final-amount"
                   className="font-serif text-2xl font-semibold text-[#1A1816]"
                 >
-                  {selectedPlan ? formatRupiah(finalAmountIdr) : "Rp 0"}
+                  {usingCredits
+                    ? `${selectedCreditCost} Kredit`
+                    : selectedPlan
+                      ? formatRupiah(finalAmountIdr)
+                      : "Rp 0"}
                 </p>
                 <p className="text-[11px] text-[#6B6257]">
-                  {selectedPlan?.name} • Metode {selectedMethod}
+                  {selectedPlan?.name} •{" "}
+                  {usingCredits
+                    ? "Metode Tukar Kredit"
+                    : `Metode ${selectedMethod}`}
                 </p>
               </div>
 
@@ -432,8 +584,12 @@ export default function CheckoutModal({
                   className="rounded-full bg-[#1A1816] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF7F2] transition hover:bg-[#2F2B27] disabled:opacity-50"
                 >
                   {submitting
-                    ? "Membuat Invoice..."
-                    : `Bayar ${selectedPlan ? formatRupiah(finalAmountIdr) : ""}`}
+                    ? usingCredits
+                      ? "Mengaktifkan..."
+                      : "Membuat Invoice..."
+                    : usingCredits
+                      ? "Aktifkan dengan Kredit"
+                      : `Bayar ${selectedPlan ? formatRupiah(finalAmountIdr) : ""}`}
                 </button>
               </div>
             </div>

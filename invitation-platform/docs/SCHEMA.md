@@ -7,7 +7,7 @@
 
 ## 1. Skema Database Cloudflare D1 (SQLite / Drizzle ORM)
 
-Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `2026-12-09T02:30:00.000Z`). **Standar proyek ini: ISO 8601 UTC string (`TEXT`)** untuk keterbacaan & kemudahan debugging. Total terdapat **12 tabel** yang dikelola di `src/db/schema.ts` dan migrasi Drizzle `drizzle/0000_organic_maximus.sql` s.d. `0005_good_stryfe.sql`.
+Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `2026-12-09T02:30:00.000Z`). **Standar proyek ini: ISO 8601 UTC string (`TEXT`)** untuk keterbacaan & kemudahan debugging. Total terdapat **15 tabel** yang dikelola di `src/db/schema.ts` dan migrasi Drizzle `drizzle/0000_organic_maximus.sql` s.d. `0007_blushing_nicolaos.sql`.
 
 ### 1.1 `users`
 | Kolom | Tipe | Constraint | Keterangan |
@@ -19,8 +19,10 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `auth_provider` | `TEXT` | `NOT NULL` | Enum: `'email_password' \| 'google'` |
 | `password_hash` | `TEXT` | `NULL` | Hash PBKDF2-SHA256 (`pbkdf2_sha256$<iter>$<salt>$<hash>`) |
 | `google_sub` | `TEXT` | `UNIQUE NULL` | Subject ID unik dari Google OAuth |
-| `partner_name` | `TEXT` | `NULL` | Nama brand mitra untuk footer Co-Branding (diatur admin saja) |
+| `partner_name` | `TEXT` | `NULL` | Nama brand mitra untuk footer Co-Branding |
 | `partner_url` | `TEXT` | `NULL` | Tautan `https://` mitra opsional pada footer Co-Branding |
+| `can_self_cobrand` | `INTEGER` | `NOT NULL DEFAULT 0` | Boolean (`0` = terkunci, `1` = mitra boleh mengatur sendiri Co-Branding; otomatis aktif saat beli bundling kredit) |
+| `credit_balance` | `INTEGER` | `NOT NULL DEFAULT 0` | Saldo kredit mitra (WO) |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 | `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
 
@@ -81,6 +83,7 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `duration_months` | `INTEGER` | `NOT NULL` | Durasi aktif dalam bulan (`1`–`60`; seed awal `6` dan `12`) |
 | `max_photos` | `INTEGER` | `NOT NULL` | Batas jumlah foto galeri (`1`–`25`; seed awal `10` dan `25`) |
 | `allow_custom_music` | `INTEGER` | `NOT NULL DEFAULT 0` | Boolean (`0` / `1`) |
+| `credit_cost` | `INTEGER` | `NULL` | Jumlah kredit mitra untuk menukar paket (`NULL` = tidak dapat ditukar kredit; seed awal `1` dan `2`) |
 | `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
 
 ### 1.6.1 `promo_codes`
@@ -122,19 +125,20 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
-| `order_code` | `TEXT` | `NOT NULL UNIQUE` | Merchant ref ke Tripay |
+| `order_code` | `TEXT` | `NOT NULL UNIQUE` | Merchant ref (`external_id` / `merchant_ref`) ke payment gateway |
 | `user_id` | `TEXT` | `NOT NULL REFERENCES users(id)` | Pembeli |
 | `invitation_id` | `TEXT` | `NOT NULL REFERENCES invitations(id)` | Undangan target |
 | `plan_id` | `TEXT` | `NOT NULL REFERENCES plans(id)` | Paket yang dibeli |
 | `order_type` | `TEXT` | `NOT NULL` | Enum: `'activation' \| 'renewal'` |
-| `amount_idr` | `INTEGER` | `NOT NULL` | Nominal tagihan akhir setelah diskon |
+| `amount_idr` | `INTEGER` | `NOT NULL` | Nominal tagihan akhir setelah diskon (`0` untuk penukaran kredit mitra) |
 | `promo_code` | `TEXT` | `NULL` | Snapshot kode voucher yang diterapkan saat checkout |
 | `discount_idr` | `INTEGER` | `NOT NULL DEFAULT 0` | Snapshot nominal potongan voucher (IDR) |
-| `payment_gateway` | `TEXT` | `NOT NULL` | `'tripay'` atau `'mock'` |
+| `credits_used` | `INTEGER` | `NOT NULL DEFAULT 0` | Jumlah kredit mitra yang ditukarkan (`0` untuk pembayaran Rupiah) |
+| `payment_gateway` | `TEXT` | `NOT NULL` | `'fintar'`, `'tripay'`, `'mock'`, atau `'credits'` |
 | `payment_method` | `TEXT` | `NOT NULL` | Misal `'QRIS'`, `'BRIVA'` |
 | `status` | `TEXT` | `NOT NULL DEFAULT 'pending'` | Enum: `'pending' \| 'paid' \| 'expired' \| 'failed'` |
-| `gateway_ref` | `TEXT` | `NULL` | Reference dari Tripay |
-| `checkout_url` | `TEXT` | `NULL` | URL pembayaran Tripay |
+| `gateway_ref` | `TEXT` | `NULL` | Reference transaksi dari payment gateway |
+| `checkout_url` | `TEXT` | `NULL` | URL halaman pembayaran gateway |
 | `paid_at` | `TEXT` | `NULL` | Waktu pembayaran terkonfirmasi |
 | `raw_webhook_json` | `TEXT` | `NULL` | Payload webhook terakhir untuk audit |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
@@ -180,6 +184,55 @@ Semua timestamp disimpan dalam format **ISO 8601 UTC string** (`TEXT`, contoh: `
 | `mime_type` | `TEXT` | `NOT NULL` | Misal `'image/webp'`, `'audio/mpeg'` |
 | `size_bytes` | `INTEGER` | `NOT NULL` | Ukuran file |
 | `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.12 `credit_bundles`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | Slug (`^[a-z0-9-]{3,40}$`), seed awal `'wo-5-credits'`, `'wo-10-credits'` |
+| `name` | `TEXT` | `NOT NULL` | Nama bundling (2–80 karakter) |
+| `description` | `TEXT` | `NOT NULL DEFAULT ''` | Deskripsi singkat (maks 200 karakter) |
+| `credits` | `INTEGER` | `NOT NULL` | Jumlah kredit (`1..1000`) |
+| `price_idr` | `INTEGER` | `NOT NULL` | Harga bundling IDR (`>= 10.000`) |
+| `original_price_idr` | `INTEGER` | `NULL` | Harga coret opsional (`> price_idr`) |
+| `promo_label` | `TEXT` | `NULL` | Label badge promo singkat (maks 40 karakter) |
+| `is_active` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0` / `1`) |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+### 1.13 `credit_orders`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `order_code` | `TEXT` | `NOT NULL UNIQUE` | Format `CRD-YYYYMMDD-XXXXXX` |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id)` | Mitra pembeli |
+| `bundle_id` | `TEXT` | `NOT NULL REFERENCES credit_bundles(id)` | Referensi paket bundling |
+| `credits_amount` | `INTEGER` | `NOT NULL` | Snapshot jumlah kredit saat checkout |
+| `amount_idr` | `INTEGER` | `NOT NULL` | Snapshot harga IDR saat checkout |
+| `payment_gateway` | `TEXT` | `NOT NULL` | `'fintar'`, `'tripay'`, atau `'mock'` |
+| `payment_method` | `TEXT` | `NOT NULL` | Misal `'QRIS'`, `'BRIVA'` |
+| `status` | `TEXT` | `NOT NULL DEFAULT 'pending'` | Enum: `'pending' \| 'paid' \| 'expired' \| 'failed'` |
+| `gateway_ref` | `TEXT` | `NULL` | Reference transaksi dari payment gateway |
+| `checkout_url` | `TEXT` | `NULL` | URL halaman pembayaran gateway |
+| `paid_at` | `TEXT` | `NULL` | ISO 8601 |
+| `raw_webhook_json` | `TEXT` | `NULL` | Payload webhook terakhir untuk audit |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+| `updated_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+*Indexes:* `idx_credit_orders_user_id (user_id)`, `idx_credit_orders_bundle_id (bundle_id)`.
+
+### 1.14 `credit_transactions`
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID v4 |
+| `user_id` | `TEXT` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` | Pemilik saldo kredit |
+| `type` | `TEXT` | `NOT NULL` | Enum: `'bundle_purchase' \| 'redemption' \| 'admin_adjustment'` |
+| `delta` | `INTEGER` | `NOT NULL` | Perubahan saldo (+ penambahan / - pemakaian) |
+| `balance_after` | `INTEGER` | `NOT NULL` | Saldo akhir setelah mutasi |
+| `reference_id` | `TEXT` | `NULL` | `order_code` / `invitation_id` / `admin_id` |
+| `note` | `TEXT` | `NOT NULL DEFAULT ''` | Catatan audit mutasi kredit |
+| `created_at` | `TEXT` | `NOT NULL` | ISO 8601 |
+
+*Index:* `idx_credit_transactions_user_created (user_id, created_at DESC)`.
 
 ---
 
@@ -332,7 +385,7 @@ Format respons standar untuk semua endpoint JSON:
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/public/templates` | Publik | Daftar template aktif terurut `sortOrder ASC` untuk katalog |
-| `GET` | `/api/public/plans` | Publik | Daftar paket aktif terurut (`priceIdr ASC, durationMonths ASC, id ASC`) lengkap dengan `originalPriceIdr`, `promoLabel`, dan flag dinamis `isMostPopular` (berdasarkan penjualan `paid` tertinggi; tanpa membocorkan jumlah order mentah) |
+| `GET` | `/api/public/plans` | Publik | Daftar paket aktif terurut (`priceIdr ASC, durationMonths ASC, id ASC`) lengkap dengan `originalPriceIdr`, `promoLabel`, `creditCost`, dan flag dinamis `isMostPopular` (berdasarkan penjualan `paid` tertinggi; tanpa membocorkan jumlah order mentah) |
 | `GET` | `/api/public/invitations/:slug/rsvps` | Publik | Daftar ucapan yang tidak di-hide (`is_hidden = 0`) untuk undangan `published` (maks 100) |
 | `POST` | `/api/public/invitations/:slug/rsvp` | Publik + Turnstile | Kirim RSVP & ucapan (hanya jika undangan `published`) |
 | `GET` | `/api/media/:key` (`[...key]`) | Publik | Menyajikan objek gambar/audio dari Cloudflare R2 (`MEDIA_BUCKET`) dengan validasi `isValidMediaR2Key`, `Cache-Control: public, max-age=31536000, immutable`, dan `X-Content-Type-Options: nosniff` |
@@ -354,28 +407,37 @@ Format respons standar untuk semua endpoint JSON:
 | `DELETE` | `/api/dashboard/invitations/:id/guests/:guestId` | Hapus tamu |
 | `GET` | `/api/dashboard/invitations/:id/rsvps` | List semua RSVP + ringkasan hadir/tidak hadir + export CSV (`?format=csv`) |
 | `PATCH` | `/api/dashboard/invitations/:id/rsvps/:rsvpId` | Toggle moderasi `is_hidden` |
+| `PATCH` | `/api/dashboard/partner-branding` | Atur/nonaktifkan Co-Branding mandiri (`partnerName`, `partnerUrl` wajib `https://`) bila user memiliki `can_self_cobrand = 1` atau `role === 'admin'` (ditolak `403 COBRANDING_LOCKED` bila terkunci) |
 
 > **Catatan Preview SSR Terautentikasi:** Halaman `/dashboard/invitations/:id/preview` mendukung `GET` (`?openContent=1&embed=1&section=...&to=...`) dan `POST` (JSON `{ templateId, data, openContent, embedMode, focusSection }`) untuk merender Live Preview di `InvitationEditor.tsx`.
 
-### 3.4 Pembayaran & Webhook (`/api/payments/*`)
+### 3.4 Pembayaran, Kredit Mitra & Webhook (`/api/payments/*`, `/api/credits/*`)
 | Method | Endpoint | Auth | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/payments/validate-promo` | User | Validasi kode voucher terhadap `planId` di server via `evaluatePromoDiscount` & kembalikan preview diskon |
-| `POST` | `/api/payments/checkout` | User | Validasi paket + `promoCode` opsional di server, buat `orders` (`pending`, simpan `promo_code` & `discount_idr`), & panggil `PaymentGatewayAdapter.createInvoice()` dengan `finalAmountIdr` (`201 Created`) |
+| `POST` | `/api/payments/checkout` | User | Validasi paket + metode pembayaran aktif + `promoCode` opsional di server, buat `orders` (`pending`, simpan `promo_code` & `discount_idr`), & panggil `PaymentGatewayAdapter.createInvoice()` (dengan failover opsional bila `PAYMENT_FALLBACK_PROVIDER` diset) (`201 Created`) |
 | `GET` | `/api/payments/orders/:orderCode` | User | Cek status order milik user (atau semua order untuk `admin`) |
-| `POST` | `/api/payments/mock-complete` | User (`PAYMENT_PROVIDER=mock`) | Mensimulasikan webhook `PAID` / `EXPIRED` / `FAILED` untuk order milik user saat pengembangan lokal / E2E (`403 MOCK_DISABLED` di mode `tripay`) |
-| `POST` | `/api/payments/webhooks/tripay` | HMAC Signature | Verifikasi signature Tripay -> update order, aktifkan/perpanjang undangan, & naikkan `promo_codes.used_count` secara atomik dan idempoten |
+| `POST` | `/api/payments/mock-complete` | User (`PAYMENT_PROVIDER=mock`) | Mensimulasikan webhook `PAID` / `EXPIRED` / `FAILED` untuk order milik user saat pengembangan lokal / E2E (`403 MOCK_DISABLED` di mode `fintar`/`tripay`) |
+| `GET` | `/api/credits/me` | User | Mengembalikan `creditBalance`, daftar `credit_bundles` aktif, `recentOrders` (`credit_orders` milik user), dan riwayat `transactions` (`credit_transactions`, maks 30) |
+| `POST` | `/api/credits/checkout` | User | Membeli paket bundling kredit WO (`bundleId`, `method` tervalidasi sesuai provider aktif) -> membuat `credit_orders` (`CRD-...`) & invoice gateway (`201 Created`) |
+| `POST` | `/api/credits/mock-complete` | User (`PAYMENT_PROVIDER=mock`) | Mensimulasikan webhook `PAID` / `EXPIRED` / `FAILED` untuk `credit_orders` milik user saat pengembangan lokal (`403 MOCK_DISABLED` di mode non-mock) |
+| `POST` | `/api/credits/redeem` | User | Menukarkan kredit mitra secara atomik (`WHERE credit_balance >= creditCost`) untuk mengaktifkan/memperpanjang undangan milik user, mencatat order `amount_idr = 0`, `credits_used = creditCost`, & ledger `redemption` |
+| `POST` | `/api/payments/webhooks/fintar` | `Fintar-Signature-V1` | Verifikasi signature HMAC-SHA256 + timestamp `<= 300s` Fintar -> update `orders` atau `credit_orders` (menambah `credit_balance` & ledger `bundle_purchase`), aktifkan/perpanjang undangan, & naikkan `promo_codes.used_count` secara atomik dan idempoten |
+| `POST` | `/api/payments/webhooks/tripay` | HMAC Signature | Verifikasi signature Tripay (atau Mock saat `PAYMENT_PROVIDER=mock`) -> update `orders` atau `credit_orders`, aktifkan/perpanjang undangan, & naikkan `promo_codes.used_count` secara atomik dan idempoten |
 
 ### 3.5 Mini Admin Panel (`/api/admin/*` — Wajib Login & `role === 'admin'`)
 | Method | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
-| `GET` | `/api/admin/overview` | Ringkasan metrik platform (total user, undangan per status, order, omzet `paid` IDR) |
-| `GET` / `POST` | `/api/admin/plans` | List paket (termasuk `paidOrderCount` & `isMostPopular`) dan tambah paket baru (`id` slug `^[a-z0-9-]{3,40}$`, tolak duplikat `409`) |
-| `PATCH` / `DELETE` | `/api/admin/plans/:id` | Update paket (`priceIdr`, `originalPriceIdr`, `promoLabel`, durasi, kuota, status) atau hapus paket yang belum pernah dipakai (tolak `409 PLAN_IN_USE` jika sudah direferensikan `orders`/`invitations`) |
+| `GET` | `/api/admin/overview` | Ringkasan metrik platform (total user, undangan per status, order, omzet `paid` IDR dari `orders` + `credit_orders` tanpa *double-counting*) |
+| `GET` / `POST` | `/api/admin/plans` | List paket (termasuk `paidOrderCount`, `creditCost` & `isMostPopular`) dan tambah paket baru (`id` slug `^[a-z0-9-]{3,40}$`, tolak duplikat `409`) |
+| `PATCH` / `DELETE` | `/api/admin/plans/:id` | Update paket (`priceIdr`, `originalPriceIdr`, `promoLabel`, `creditCost`, durasi, kuota, status) atau hapus paket yang belum pernah dipakai (tolak `409 PLAN_IN_USE` jika sudah direferensikan `orders`/`invitations`) |
+| `GET` / `POST` | `/api/admin/credit-bundles` | List seluruh `credit_bundles` (beserta jumlah order `paid`) & buat bundling kredit WO baru |
+| `PATCH` / `DELETE` | `/api/admin/credit-bundles/:id` | Update bundling kredit atau hapus bundling belum terpakai (tolak `409 BUNDLE_IN_USE` jika sudah pernah dibeli di `credit_orders`) |
 | `GET` / `POST` | `/api/admin/promos` | List & buat kode voucher diskon (`promo_codes`) |
 | `PATCH` / `DELETE` | `/api/admin/promos/:id` | Update detail/kuota/jadwal/status atau hapus kode voucher |
 | `GET` / `PATCH` | `/api/admin/templates`, `/api/admin/templates/:id` | List & toggle `isActive` / `sortOrder` template |
 | `GET` / `PATCH` | `/api/admin/invitations`, `/api/admin/invitations/:id/override` | Cari undangan (`?q=&status=`) & override CS (`slug`, `status`, `expiresAt`, `extendMonths`) |
-| `GET` | `/api/admin/orders` | List transaksi terbaru beserta filter `?status=`, pencarian `?q=`, dan `?limit=` (maks 100) |
-| `GET` | `/api/admin/users` | Cari user berdasarkan `email`/`name`/`partner_name` (`?q=`), filter `?partnersOnly=1`, dan `?limit=` |
-| `PATCH` | `/api/admin/users/:id/partner` | Atur/nonaktifkan Co-Branding mitra (`partnerName`, `partnerUrl` wajib `https://`) pada user |
+| `GET` | `/api/admin/orders` | List transaksi terbaru (termasuk `creditsUsed`) beserta filter `?status=`, pencarian `?q=`, dan `?limit=` (maks 100) |
+| `GET` | `/api/admin/users` | Cari user berdasarkan `email`/`name`/`partner_name` (`?q=`), filter `?partnersOnly=1`, menyertakan `creditBalance` & `canSelfCobrand`, dan `?limit=` |
+| `PATCH` | `/api/admin/users/:id/partner` | Atur/nonaktifkan Co-Branding mitra (`partnerName`, `partnerUrl` wajib `https://`, serta toggle `canSelfCobrand`) pada user |
+| `POST` | `/api/admin/users/:id/credits` | Penyesuaian saldo kredit mitra manual oleh Admin (`delta != 0`, `note` wajib, tolak `400` jika saldo hasil `< 0`) + catat `credit_transactions` (`admin_adjustment`) |

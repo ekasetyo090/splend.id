@@ -1,6 +1,7 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { validateSlug } from "@/core/security/slug";
 import type {
+  AdminCreditBundleDto,
   AdminInvitationDto,
   AdminOrderDto,
   AdminOverviewDto,
@@ -9,14 +10,17 @@ import type {
   AdminTemplateDto,
   AdminUserDto,
 } from "@/services/admin/admin.service";
+import AdminCreditBundlesTab from "./AdminCreditBundlesTab";
 import AdminPartnersTab from "./AdminPartnersTab";
 import AdminPlansTab from "./AdminPlansTab";
 import AdminPromosTab from "./AdminPromosTab";
+import StatusToast from "../ui/StatusToast";
 
 type AdminTab =
   | "overview"
   | "plans"
   | "promos"
+  | "credit-bundles"
   | "partners"
   | "templates"
   | "invitations"
@@ -26,6 +30,7 @@ interface AdminPanelClientProps {
   initialOverview: AdminOverviewDto;
   initialPlans: AdminPlanDto[];
   initialPromos?: AdminPromoDto[];
+  initialCreditBundles?: AdminCreditBundleDto[];
   initialTemplates: AdminTemplateDto[];
   initialInvitations: AdminInvitationDto[];
   initialOrders: AdminOrderDto[];
@@ -97,6 +102,7 @@ const TAB_ITEMS: Array<{ id: AdminTab; label: string }> = [
   { id: "overview", label: "Ringkasan" },
   { id: "plans", label: "Kelola Harga & Paket" },
   { id: "promos", label: "Kode Voucher" },
+  { id: "credit-bundles", label: "Bundling Kredit WO" },
   { id: "partners", label: "Mitra Co-Branding" },
   { id: "templates", label: "Kelola Template" },
   { id: "invitations", label: "Customer & Undangan" },
@@ -144,6 +150,7 @@ export default function AdminPanelClient({
   initialOverview,
   initialPlans,
   initialPromos = [],
+  initialCreditBundles = [],
   initialTemplates,
   initialInvitations,
   initialOrders,
@@ -155,6 +162,8 @@ export default function AdminPanelClient({
   const [overview, setOverview] = useState<AdminOverviewDto>(initialOverview);
   const [plans, setPlans] = useState<AdminPlanDto[]>(initialPlans);
   const [promos, setPromos] = useState<AdminPromoDto[]>(initialPromos);
+  const [creditBundles, setCreditBundles] =
+    useState<AdminCreditBundleDto[]>(initialCreditBundles);
   const [adminUsers, setAdminUsers] = useState<AdminUserDto[]>(initialUsers);
   const [templates, setTemplates] =
     useState<AdminTemplateDto[]>(initialTemplates);
@@ -517,23 +526,11 @@ export default function AdminPanelClient({
         })}
       </nav>
 
-      {/* Alerts */}
-      {errorBanner && (
-        <div
-          role="alert"
-          className="border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          {errorBanner}
-        </div>
-      )}
-      {successBanner && (
-        <div
-          role="status"
-          className="border border-[#9AC4AA] bg-[#EEF5F0] px-4 py-3 text-sm text-[#24563B]"
-        >
-          {successBanner}
-        </div>
-      )}
+      <StatusToast
+        variant={errorBanner ? "error" : "success"}
+        message={errorBanner ?? successBanner}
+        onClose={clearBanners}
+      />
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (
@@ -626,7 +623,7 @@ export default function AdminPanelClient({
                 Ringkasan Status Pembayaran
               </h2>
               <p className="mt-1 text-xs text-[#6B6257]">
-                Status invoice Tripay dan simulasi Mock Gateway.
+                Status invoice pembayaran otomatis dan simulasi lokal.
               </p>
               <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {(
@@ -672,6 +669,18 @@ export default function AdminPanelClient({
         <AdminPromosTab
           promos={promos}
           onPromosChange={setPromos}
+          onClearBanners={clearBanners}
+          onError={setErrorBanner}
+          onSuccess={setSuccessBanner}
+          onRequestConfirm={(dialog) => setConfirmDialog(dialog)}
+        />
+      )}
+
+      {/* TAB 2.55: CREDIT BUNDLES WO */}
+      {activeTab === "credit-bundles" && (
+        <AdminCreditBundlesTab
+          bundles={creditBundles}
+          onBundlesChange={setCreditBundles}
           onClearBanners={clearBanners}
           onError={setErrorBanner}
           onSuccess={setSuccessBanner}
@@ -1061,7 +1070,16 @@ export default function AdminPanelClient({
                             </p>
                           </td>
                           <td className="px-4 py-3.5 align-top font-semibold text-[#1A1816]">
-                            <p>{formatRupiah(ord.amountIdr)}</p>
+                            <p>
+                              {ord.creditsUsed > 0
+                                ? `${ord.creditsUsed} Kredit`
+                                : formatRupiah(ord.amountIdr)}
+                            </p>
+                            {ord.creditsUsed > 0 && (
+                              <p className="mt-0.5 text-[11px] font-medium text-[#7A6238]">
+                                Penukaran Kredit Mitra
+                              </p>
+                            )}
                             {ord.discountIdr > 0 && (
                               <p className="mt-0.5 text-[11px] font-medium text-[#24563B]">
                                 {ord.promoCode ?? "Promo"} (-{formatRupiah(ord.discountIdr)})
@@ -1117,7 +1135,10 @@ export default function AdminPanelClient({
 
                       <div className="border-t border-[#E6DDD0] pt-2.5 text-xs text-[#6B6257]">
                         <p className="font-semibold text-[#1A1816]">
-                          {formatRupiah(ord.amountIdr)} · {ord.planName}
+                          {ord.creditsUsed > 0
+                            ? `${ord.creditsUsed} Kredit`
+                            : formatRupiah(ord.amountIdr)}{" "}
+                          · {ord.planName}
                         </p>
                         <p className="mt-0.5">
                           {ord.customerEmail} · /u/{ord.invitationSlug}

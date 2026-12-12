@@ -26,6 +26,7 @@ interface PlanDraft {
   promoLabel: string;
   durationMonths: string;
   maxPhotos: string;
+  creditCost: string;
   allowCustomMusic: boolean;
   isActive: boolean;
 }
@@ -38,6 +39,7 @@ interface NewPlanFormState {
   promoLabel: string;
   durationMonths: string;
   maxPhotos: string;
+  creditCost: string;
   allowCustomMusic: boolean;
   isActive: boolean;
 }
@@ -50,6 +52,7 @@ const EMPTY_NEW_PLAN: NewPlanFormState = {
   promoLabel: "",
   durationMonths: "3",
   maxPhotos: "10",
+  creditCost: "",
   allowCustomMusic: false,
   isActive: true,
 };
@@ -69,6 +72,7 @@ function buildPlanDraftMap(list: AdminPlanDto[]): Record<string, PlanDraft> {
       promoLabel: plan.promoLabel ?? "",
       durationMonths: String(plan.durationMonths),
       maxPhotos: String(plan.maxPhotos),
+      creditCost: plan.creditCost !== null ? String(plan.creditCost) : "",
       allowCustomMusic: plan.allowCustomMusic,
       isActive: plan.isActive,
     };
@@ -115,6 +119,7 @@ export default function AdminPlansTab({
             promoLabel: plan.promoLabel ?? "",
             durationMonths: String(plan.durationMonths),
             maxPhotos: String(plan.maxPhotos),
+            creditCost: plan.creditCost !== null ? String(plan.creditCost) : "",
             allowCustomMusic: plan.allowCustomMusic,
             isActive: plan.isActive,
           };
@@ -198,6 +203,16 @@ export default function AdminPlansTab({
       return;
     }
 
+    const creditCostRaw = newPlan.creditCost.trim();
+    const creditCost = creditCostRaw ? Number(creditCostRaw) : null;
+    if (
+      creditCost !== null &&
+      (!Number.isInteger(creditCost) || creditCost < 1 || creditCost > 1000)
+    ) {
+      onError("Biaya kredit harus berupa bilangan bulat 1–1.000 (atau kosongkan).");
+      return;
+    }
+
     setCreating(true);
     try {
       const res = await fetch("/api/admin/plans", {
@@ -211,6 +226,7 @@ export default function AdminPlansTab({
           promoLabel,
           durationMonths,
           maxPhotos,
+          creditCost,
           allowCustomMusic: newPlan.allowCustomMusic,
           isActive: newPlan.isActive,
         }),
@@ -253,6 +269,8 @@ export default function AdminPlansTab({
     const promoLabel = draft.promoLabel.trim() || null;
     const durationMonths = Number(draft.durationMonths);
     const maxPhotos = Number(draft.maxPhotos);
+    const creditCostRaw = draft.creditCost.trim();
+    const creditCost = creditCostRaw ? Number(creditCostRaw) : null;
 
     if (draft.name.trim().length < 2 || draft.name.trim().length > 80) {
       onError("Nama paket wajib 2–80 karakter.");
@@ -287,6 +305,13 @@ export default function AdminPlansTab({
       onError("Kuota foto galeri wajib 1–25.");
       return;
     }
+    if (
+      creditCost !== null &&
+      (!Number.isInteger(creditCost) || creditCost < 1 || creditCost > 1000)
+    ) {
+      onError("Biaya kredit wajib bilangan bulat 1–1.000 (atau kosongkan).");
+      return;
+    }
 
     onRequestConfirm({
       title: `Simpan Perubahan ${plan.name}?`,
@@ -305,6 +330,10 @@ export default function AdminPlansTab({
         {
           label: "Durasi & Kuota Foto",
           value: `${durationMonths} bulan · Maks ${maxPhotos} foto`,
+        },
+        {
+          label: "Biaya Kredit Mitra",
+          value: creditCost !== null ? `${creditCost} Kredit` : "Tidak bisa tukar kredit",
         },
         {
           label: "Musik Kustom & Status",
@@ -327,6 +356,7 @@ export default function AdminPlansTab({
               promoLabel,
               durationMonths,
               maxPhotos,
+              creditCost,
               allowCustomMusic: draft.allowCustomMusic,
               isActive: draft.isActive,
             }),
@@ -594,6 +624,27 @@ export default function AdminPlansTab({
               />
             </div>
 
+            <div>
+              <label
+                htmlFor="new-plan-credit-cost"
+                className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]"
+              >
+                Biaya Kredit (Opsional)
+              </label>
+              <input
+                id="new-plan-credit-cost"
+                type="number"
+                min={1}
+                max={1000}
+                value={newPlan.creditCost}
+                onChange={(e) =>
+                  setNewPlan((prev) => ({ ...prev, creditCost: e.target.value }))
+                }
+                placeholder="Kosongkan jika non-kredit"
+                className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
+              />
+            </div>
+
             <div className="flex flex-col justify-end gap-2 sm:col-span-2 lg:col-span-4">
               <div className="flex flex-wrap gap-6">
                 <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1A1816]">
@@ -661,6 +712,7 @@ export default function AdminPlansTab({
             promoLabel: plan.promoLabel ?? "",
             durationMonths: String(plan.durationMonths),
             maxPhotos: String(plan.maxPhotos),
+            creditCost: plan.creditCost !== null ? String(plan.creditCost) : "",
             allowCustomMusic: plan.allowCustomMusic,
             isActive: plan.isActive,
           };
@@ -850,6 +902,26 @@ export default function AdminPlansTab({
                         [plan.id]: { ...draft, maxPhotos: e.target.value },
                       }))
                     }
+                    className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6257]">
+                    Biaya Kredit Mitra (Opsional, Kosong = Tidak Bisa Tukar Kredit)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={draft.creditCost}
+                    onChange={(e) =>
+                      setPlanDrafts((prev) => ({
+                        ...prev,
+                        [plan.id]: { ...draft, creditCost: e.target.value },
+                      }))
+                    }
+                    placeholder="Contoh: 1 atau 2 (kosongkan untuk nonaktifkan penukaran kredit)"
                     className="mt-1.5 min-h-[44px] w-full border border-[#E6DDD0] bg-[#FAF7F2] px-3.5 text-sm text-[#1A1816] focus:border-[#1A1816] focus:bg-white focus:outline-none"
                   />
                 </div>

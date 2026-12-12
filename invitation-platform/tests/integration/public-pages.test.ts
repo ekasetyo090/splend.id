@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createDb, invitations, orders, plans, users } from "@/db/client";
 import { GET as publicPlansGet } from "@/pages/api/public/plans";
 import { GET as publicTemplatesGet } from "@/pages/api/public/templates";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
 import DemoPage from "@/pages/demo/[template].astro";
 import PreviewPage from "@/pages/dashboard/invitations/[id]/preview.astro";
 import ShowcasePage from "@/pages/index.astro";
@@ -287,7 +288,7 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
 
     // Regression guard: no internal/vendor jargon exposed on public landing page
     expect(html).not.toMatch(
-      /\b(Cloudflare|Workers|D1|Tripay|Turnstile|WebP|Vogue)\b/i,
+      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|WebP|Vogue)\b/i,
     );
     expect(html).not.toContain("?to=Nama+Tamu");
     expect(html).not.toContain("?to=...");
@@ -297,6 +298,41 @@ describe("Demo & Public Invitation SSR Pages Integration", () => {
     expect(html).toContain("METODE PEMBAYARAN OTOMATIS &amp; INSTAN");
     expect(html).toContain("SPECIAL EDITION");
     expect(html).toContain("Platform Undangan Pernikahan Digital.");
+
+    // FAQ & Hubungi Admin section checks
+    expect(html).toContain('href="#faq"');
+    expect(html).toContain('id="faq"');
+    expect(html).toContain("Pertanyaan yang");
+    expect(html).toContain("Sering Diajukan");
+    expect(html).toContain("Co-Branding");
+    expect(html).toContain('id="hubungi-admin"');
+    expect(html).toContain("Masih Punya Pertanyaan?");
+    expect(html).toContain("Hubungi Admin");
+    expect(html).toContain("mailto:halo@splend.id");
+
+    // DashboardLayout renders Hubungi Admin & FAQ links cleanly without vendor leaks
+    const dashboardLayoutRes = await container.renderToResponse(DashboardLayout, {
+      request: new Request("https://test.example.com/dashboard"),
+      props: {
+        title: "Dashboard — splend.id",
+        user: {
+          id: testUserId,
+          email: "owner@example.com",
+          name: "Owner Test",
+          role: "client",
+          authProvider: "email_password",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    });
+    expect(dashboardLayoutRes.status).toBe(200);
+    const dashboardHtml = await dashboardLayoutRes.text();
+    expect(dashboardHtml).toContain("Hubungi Admin");
+    expect(dashboardHtml).toContain("mailto:halo@splend.id");
+    expect(dashboardHtml).not.toMatch(
+      /\b(Cloudflare|Workers|D1|R2|Tripay|Fintar|Turnstile|WebP|Vogue)\b/i,
+    );
 
     const tplApiRes = await publicTemplatesGet({
       request: new Request("https://test.example.com/api/public/templates"),

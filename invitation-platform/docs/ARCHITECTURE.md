@@ -6,7 +6,7 @@
 ---
 
 ## 1. Tujuan & Prinsip Utama
-Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang mengotomatisasi showcase template, registrasi klien, editor undangan, pembayaran otomatis (**Tripay**), publikasi instan, manajemen tamu, RSVP/buku tamu, sistem promo/voucher, co-branding mitra, dan siklus hidup masa aktif fleksibel (default 6–12 bulan) dengan biaya infrastruktur mendekati **Rp 0/bulan** menggunakan **Cloudflare Free Tier**.
+Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang mengotomatisasi showcase template, registrasi klien, editor undangan, pembayaran otomatis (**Fintar** / **Tripay**), publikasi instan, manajemen tamu, RSVP/buku tamu, sistem promo/voucher, co-branding mitra, bantuan admin (FAQ, WhatsApp & Email), dan siklus hidup masa aktif fleksibel (default 6–12 bulan) dengan biaya infrastruktur mendekati **Rp 0/bulan** menggunakan **Cloudflare Free Tier**.
 
 ### Prinsip Non-Negotiable
 1. **Multi-Tenant Dynamic Rendering (1 Aplikasi, 1 Deploy):**
@@ -17,7 +17,7 @@ Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang me
    - Template undangan berasal dari HTML/CSS/JS murni yang dibungkus sebagai komponen `.astro` tanpa membebani halaman publik dengan bundle React, dengan shared components di `src/templates/shared/` termasuk footer branding resmi `splend.id` (`CreditBrandingFooter.astro`).
    - Semua template memakai **1 kontrak data standar** (`InvitationData` di `docs/SCHEMA.md`) sehingga klien dapat berganti template kapan saja dalam 1 klik tanpa mengetik ulang data.
 3. **Payment Gateway via Adapter Pattern:**
-   - Integrasi pembayaran wajib melalui antarmuka `PaymentGatewayAdapter` (`src/services/payment/types.ts`). Implementasi aktual: `TripayAdapter` (produksi/sandbox) dan `MockPaymentAdapter` (testing/lokal).
+   - Integrasi pembayaran wajib melalui antarmuka `PaymentGatewayAdapter` (`src/services/payment/types.ts`). Implementasi aktual: `FintarAdapter` (utama `fintar.id`), `TripayAdapter` (paralel/opsional failover), dan `MockPaymentAdapter` (testing/lokal).
 4. **Safety & Test-First:**
    - Tidak ada fitur yang dianggap selesai sebelum lolos `typecheck`, `lint`, dan rangkaian tes otomatis (`docs/TESTING_STRATEGY.md`).
 
@@ -30,12 +30,12 @@ Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang me
 | **Runtime & Hosting** | **Cloudflare Workers** (`@astrojs/cloudflare`) | Dikonfigurasi via `wrangler.jsonc` (`main: "src/worker.ts"`, `nodejs_compat`, `ASSETS` binding ke `./dist`). |
 | **Web Framework** | **Astro 7 (SSR)** + **React 19 (Islands)** | Astro SSR untuk Showcase (`/`), Live Demo (`/demo/[template]`), halaman publik (`/u/[slug]`), dan preview (`/dashboard/invitations/[id]/preview`); React + Tailwind v4 untuk Auth, Dashboard, Editor, dan Admin Panel. |
 | **Bahasa & Validasi** | **TypeScript (`strict: true`)** + **Zod v4** | Zod adalah *single source of truth* untuk validasi form, API payload, dan `data_json`. |
-| **Database** | **Cloudflare D1** + **Drizzle ORM** | Binding: `DB`. Seluruh migrasi SQL dikelola di `drizzle/` (`0000`–`0005`) dan diuji di Miniflare. |
+| **Database** | **Cloudflare D1** + **Drizzle ORM** | Binding: `DB`. Seluruh migrasi SQL dikelola di `drizzle/` (`0000`–`0006`) dan diuji di Miniflare. |
 | **Object Storage** | **Cloudflare R2** | Binding: `MEDIA_BUCKET`. Menyimpan foto galeri, cover, foto mempelai, QRIS, navThumbs, & audio MP3. Kompresi gambar ke WebP dilakukan di sisi klien sebelum upload (`image-compress.ts`). |
 | **Anti-Spam** | **Cloudflare Turnstile** | Wajib dipasang di endpoint publik RSVP dan endpoint auth (`register`, `login`, `forgot-password`). |
 | **Scheduled Jobs** | **Cloudflare Cron Triggers** | Dijalankan harian (`0 2 * * *`) via `src/worker.ts` -> `handleScheduled()` (`src/cron/daily-maintenance.ts`). |
 | **Email Transaksional** | **Resend** (`ResendEmailProvider` / `MockEmailProvider`) | Hanya untuk **OTP verifikasi email saat pendaftaran (1x)**, **Reset Password**, serta **Invoice & notifikasi pembayaran/aktivasi** (`0` email untuk login harian & Google OAuth). |
-| **Payment Gateway** | **Tripay** (via `PaymentGatewayAdapter`) | Mendukung `QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`, `OVO`, `DANA`, `SHOPEEPAY`. |
+| **Payment Gateway** | **Fintar (`fintar.id`)** & **Tripay** (via `PaymentGatewayAdapter`) | Fintar mendukung `QRIS` & Virtual Account (`BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`); Tripay/Mock juga mendukung e-wallet (`OVO`, `DANA`, `SHOPEEPAY`), dengan failover opsional via `PAYMENT_FALLBACK_PROVIDER`. |
 | **Observability** | **Cloudflare Workers Logs & Traces** | `observability.enabled = true`, `logs.head_sampling_rate = 1`, `traces.head_sampling_rate = 0.1` di `wrangler.jsonc`, dengan structured JSON logging. |
 
 ### Aturan Konfigurasi Cloudflare Workers
@@ -47,8 +47,6 @@ Platform ini (**splend.id**) adalah SaaS **Undangan Digital End-to-End** yang me
 
 ## 3. Struktur Direktori Aktual
 
-> Catatan: Direktori `invitation-platform/scripts/` saat ini tidak ada di repositori; seluruh skrip utilitas pengujian berada di `tests/e2e/` (`e2e-server.mjs`, `dev-vars-guard.mjs`, `teardown.mjs`).
-
 ```text
 invitation-platform/
 ├── docs/
@@ -57,7 +55,9 @@ invitation-platform/
 │   ├── SCHEMA.md
 │   ├── TASKS.md
 │   └── TESTING_STRATEGY.md
-├── drizzle/                              # 6 migrasi SQL D1 (0000 s.d. 0005) + meta snapshot
+├── drizzle/                              # 7 migrasi SQL D1 (0000 s.d. 0006) + meta snapshot
+├── scripts/
+│   └── generate-marketing-assets.mjs     # Generator poster promosi berbasis screenshot Playwright Chromium
 ├── public/
 │   └── templates/
 │       ├── shared/runtime.js             # Runtime interaktif template (cover, countdown, musik, lightbox, RSVP)
@@ -80,17 +80,20 @@ invitation-platform/
 │   │       └── share.ts                  # Generator link personal (?to=...) & URL wa.me
 │   ├── db/
 │   │   ├── client.ts                     # Inisialisasi Drizzle dari env.DB
-│   │   ├── schema.ts                     # Definisi 12 tabel Drizzle ORM untuk D1
-│   │   ├── seed-data.ts                  # Konstanta fallback seed plans & 6 templates
+│   │   ├── schema.ts                     # Definisi 15 tabel Drizzle ORM untuk D1
+│   │   ├── seed-data.ts                  # Konstanta fallback seed plans, credit bundles & 6 templates
 │   │   └── seed.sql                      # Seed SQL idempoten untuk D1 lokal & remote
 │   ├── services/
-│   │   ├── admin/admin.service.ts        # Overview, CRUD plans & promos, partner co-branding, template, override CS, orders
+│   │   ├── admin/admin.service.ts        # Overview, CRUD plans/promos/credit bundles, kredit & partner co-branding, template, override CS, orders
 │   │   ├── auth/                         # cookies.ts, google.provider.ts, middleware.ts, service.ts, session.ts
-│   │   ├── config/env.ts                 # Interface RuntimeSecretsAndVars & AppEnv
+│   │   ├── config/
+│   │   │   ├── env.ts                    # Interface RuntimeSecretsAndVars & AppEnv
+│   │   │   └── support.ts                # resolveSupportContact (WhatsApp & Email Admin)
+│   │   ├── credits/credits.service.ts    # Bundling kredit WO, checkout credit_orders, penukaran kredit atomik & ledger
 │   │   ├── dashboard/                    # invitations.service.ts, guests.service.ts
 │   │   ├── email/                        # factory.ts, mock.provider.ts, resend.provider.ts, templates.ts, types.ts
 │   │   ├── http/response.ts              # Helper jsonOk, jsonError, parseJsonBody
-│   │   ├── payment/                      # types.ts, factory.ts, tripay.adapter.ts, mock.adapter.ts, payment.service.ts
+│   │   ├── payment/                      # types.ts, factory.ts, fintar.adapter.ts, tripay.adapter.ts, mock.adapter.ts, payment.service.ts
 │   │   ├── rsvp/rsvp.service.ts          # Submit RSVP publik, daftar ucapan, moderasi & export CSV
 │   │   ├── storage/media.service.ts      # Upload/list/delete R2 + cek kuota plans.max_photos
 │   │   └── turnstile/                    # verifier.ts & types.ts
@@ -126,7 +129,7 @@ invitation-platform/
 │   ├── middleware.ts                     # Astro middleware -> authMiddlewareHandler
 │   └── worker.ts                         # Entrypoint Cloudflare Worker (fetch + scheduled)
 ├── tests/
-│   ├── unit/                             # 9 suite Vitest (node)
+│   ├── unit/                             # 11 suite Vitest (node)
 │   ├── integration/                      # 9 suite Vitest + @cloudflare/vitest-pool-workers
 │   └── e2e/                              # Playwright (full-journey.spec.ts, e2e-server.mjs, dev-vars-guard.mjs, teardown.mjs)
 ├── wrangler.jsonc
@@ -161,19 +164,25 @@ invitation-platform/
 ## 5. Desain Payment Gateway, Paket Fleksibel & Promo
 
 ### 5.1 Kontrak Antarmuka (`src/services/payment/types.ts`)
-Semua interaksi pembayaran di route/service **hanya boleh** memanggil `PaymentGatewayAdapter` (`createInvoice`, `verifyWebhookSignature`, `parseWebhook`). Metode yang didukung (`SUPPORTED_PAYMENT_METHODS`): `QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`, `OVO`, `DANA`, `SHOPEEPAY`.
+Semua interaksi pembayaran di route/service **hanya boleh** memanggil `PaymentGatewayAdapter` (`createInvoice`, `verifyWebhookSignature`, `parseWebhook`). Metode yang tersedia untuk UI dan validasi checkout ditentukan via `getSupportedPaymentMethodsForProvider(provider)`: saat provider `"fintar"`, hanya kanal aktif **QRIS** dan **Virtual Account** (`QRIS`, `BRIVA`, `BCAVA`, `MANDIRIVA`, `BNIVA`) yang ditampilkan/diizinkan (tanpa e-wallet); saat `"tripay"` atau `"mock"`, seluruh `SUPPORTED_PAYMENT_METHODS` (termasuk `OVO`, `DANA`, `SHOPEEPAY`) tersedia.
 
-### 5.2 Aturan `TripayAdapter`, Paket Fleksibel & Promo
-- **Endpoint Tripay:** Switch otomatis berdasarkan `env.TRIPAY_ENV` (`sandbox` -> `https://tripay.co.id/api-sandbox/...`, `production` -> `https://tripay.co.id/api/...`).
-- **Create Transaction Signature:** `HMAC-SHA256(privateKey, merchantCode + merchantRef + amount)` via Web Crypto API (`crypto.subtle`).
-- **Webhook Verification:** Wajib header `X-Callback-Event === "payment_status"` dan HMAC-SHA256 `X-Callback-Signature` dengan *constant-time comparison*; tolak `401` jika tidak valid.
+### 5.2 Aturan `FintarAdapter`, `TripayAdapter`, Failover Opsional, Paket Fleksibel & Promo
+- **Endpoint Fintar (`FintarAdapter`):** `POST ${FINTAR_BASE_URL || "https://api.fintar.id"}/v1/transactions` dengan header `Authorization: Bearer ${FINTAR_API_KEY}` dan `Idempotency-Key: ${orderCode}`.
+- **Verifikasi Webhook Fintar (`POST /api/payments/webhooks/fintar`):** Header `Fintar-Signature-V1` berformat `t=<unix_timestamp>,v1=<hex_signature>`. Validasi `Math.abs(nowSeconds - t) <= 300` (anti *replay attack* 5 menit) lalu verifikasi `HMAC-SHA256(FINTAR_WEBHOOK_SECRET, "${t}.${rawBody}")` via Web Crypto API (`crypto.subtle`) dan `timingSafeEqualStrings`; tolak `401` jika tidak valid atau kadaluarsa.
+- **Endpoint Tripay (`TripayAdapter`):** Switch otomatis berdasarkan `env.TRIPAY_ENV` (`sandbox` -> `https://tripay.co.id/api-sandbox/...`, `production` -> `https://tripay.co.id/api/...`), signature create `HMAC-SHA256(privateKey, merchantCode + merchantRef + amount)`, serta verifikasi webhook `POST /api/payments/webhooks/tripay` via `X-Callback-Event === "payment_status"` + `X-Callback-Signature`.
+- **Opsional Failover (`PAYMENT_FALLBACK_PROVIDER`):** Jika `PAYMENT_FALLBACK_PROVIDER` diset (berbeda dari `PAYMENT_PROVIDER`) dan `primaryAdapter.createInvoice(...)` gagal, `createCheckoutOrder` mencatat event `payment.checkout.failover` lalu mencoba `fallbackAdapter.createInvoice(...)` dan menyimpan `orders.payment_gateway` sesuai provider aktual yang berhasil menerbitkan invoice. Jika `PAYMENT_FALLBACK_PROVIDER` kosong, sistem berjalan murni dengan `PAYMENT_PROVIDER` aktif tanpa error tambahan.
 - **Idempotency & Database Atomicity:**
   - Jika webhook untuk `orderCode` yang sudah berstatus `paid` datang kembali, kembalikan HTTP `200 { success: true, idempotent: true }` **tanpa** memperpanjang ulang `expires_at`, **tanpa** menaikkan `promo_codes.used_count`, dan **tanpa** memicu email ganda.
   - Update `invitations`, `promo_codes.used_count` (bila `orders.promo_code` terisi), dan `orders` dijalankan atomik dalam `DB.batch(...)` dengan guard `WHERE id = ? AND status = 'pending'`.
 - **Integritas Harga, Paket Fleksibel & Dynamic Most Popular:**
   - Perhitungan diskon voucher (`evaluatePromoDiscount` di `src/core/pricing/promo.ts`) dan batas bawah `MIN_PAYABLE_AMOUNT_IDR = 10_000` **WAJIB 100% di sisi server** (`/api/payments/validate-promo` & `/api/payments/checkout`); nilai diskon dari klien diabaikan.
-  - Admin dapat menambah, mengubah (termasuk harga coret `originalPriceIdr` & `promoLabel`), menonaktifkan, atau menghapus paket yang belum terpakai (`DELETE /api/admin/plans/:id` menolak `409 PLAN_IN_USE` jika direferensikan `orders` atau `invitations`). Perubahan harga paket tidak memengaruhi `amount_idr` pada order historis.
+  - Admin dapat menambah, mengubah (termasuk harga coret `originalPriceIdr`, `promoLabel`, & `creditCost`), menonaktifkan, atau menghapus paket yang belum terpakai (`DELETE /api/admin/plans/:id` menolak `409 PLAN_IN_USE` jika direferensikan `orders` atau `invitations`). Perubahan harga paket tidak memengaruhi `amount_idr` pada order historis.
   - Penentuan paket `"PALING POPULER"` dihitung dinamis oleh `resolveMostPopularPlanId` (`src/core/pricing/plans.ts`) berdasarkan jumlah `orders.status = 'paid'` tertinggi di antara paket aktif (`paidCount > 0`; seri dipecahkan dengan `priceIdr` tertinggi lalu `durationMonths` tertinggi; `null` bila belum ada order `paid`). Endpoint publik `/api/public/plans` hanya mengekspos boolean `isMostPopular` tanpa membocorkan jumlah transaksi mentah.
+
+### 5.3 Sistem Paket Bundling & Kredit Mitra (WO) (`src/services/credits/credits.service.ts`)
+- **Pembelian Bundling (`credit_bundles` -> `credit_orders`):** Mitra/WO membeli bundling kredit lewat `POST /api/credits/checkout` (membuat order `CRD-...`). Webhook Fintar/Tripay pada `processPaymentWebhook` otomatis mengenali `credit_orders` dan menjalankan `DB.batch` dengan guard `WHERE id = ? AND status = 'pending'` untuk mengupdate `credit_orders` -> `'paid'`, menambah `users.credit_balance`, membuka `can_self_cobrand = 1`, serta mencatat baris `credit_transactions` (`type = 'bundle_purchase'`) secara atomik & 100% idempoten.
+- **Anti *Double-Spend* & *Race Condition* saat Penukaran (`POST /api/credits/redeem`):** Pemotongan saldo kredit **wajib** dieksekusi pertama kali dengan conditional atomic update `UPDATE users SET credit_balance = credit_balance - ?, updated_at = ? WHERE id = ? AND credit_balance >= ?`. Jika `changes === 0`, penukaran ditolak `400 INSUFFICIENT_CREDITS` tanpa menyentuh status undangan.
+- **Anti *Double-Counting* Omzet:** Order yang dibayar memakai penukaran kredit disimpan di tabel `orders` dengan `amount_idr = 0`, `credits_used = plan.creditCost`, `payment_gateway = 'credits'`, dan `payment_method = 'CREDITS'`, sehingga total omzet Rupiah pada `GET /api/admin/overview` (`SUM(orders.amount_idr WHERE paid) + SUM(credit_orders.amount_idr WHERE paid)`) tetap akurat.
 
 ---
 
@@ -203,18 +212,18 @@ Semua interaksi pembayaran di route/service **hanya boleh** memanggil `PaymentGa
 2. **Anti-IDOR (Otorisasi Ketat):**
    - Setiap query read/write ke `invitations`, `guests`, `rsvps` (moderasi), `orders`, dan `media_assets` di `/api/dashboard/*` dan `/api/payments/*` **WAJIB** memfilter `WHERE user_id = currentUser.id` (kecuali role `admin`).
    - Middleware (`src/services/auth/middleware.ts`) memproteksi `/admin*` dan `/api/admin*` dengan kewajiban `user.role === 'admin'` (`401`/`403`).
-3. **Mitra Co-Branding (`users.partner_name` & `users.partner_url`):**
-   - Pengaturan Co-Branding hanya dapat diubah oleh admin via `PATCH /api/admin/users/:id/partner` (atau tab **Mitra Co-Branding** di `/admin`); endpoint registrasi/dashboard tidak pernah menerima field mitra atau `role` dari input user.
-   - `partnerUrl` wajib berprotokol `https://` (`UpdateAdminUserPartnerInputSchema` + sanitasi di `CreditBrandingFooter.astro`).
+3. **Mitra Co-Branding (`users.partner_name`, `users.partner_url`, & `users.can_self_cobrand`):**
+   - **Auto-Unlock Self-Service:** Akun yang berhasil membeli paket bundling kredit (`credit_orders.status = 'paid'`) otomatis mendapat `can_self_cobrand = 1` sehingga dapat mengatur sendiri `partnerName` & `partnerUrl` via `PATCH /api/dashboard/partner-branding` (ditolak `403 COBRANDING_LOCKED` bila `can_self_cobrand === 0` dan bukan `admin`). Admin tetap dapat melihat, mengatur, mengaktifkan, atau mencabut `canSelfCobrand` via `PATCH /api/admin/users/:id/partner` (atau tab **Mitra Co-Branding** di `/admin`); endpoint registrasi tidak pernah menerima field mitra, `creditBalance`, `canSelfCobrand`, atau `role`.
+   - `partnerUrl` wajib berprotokol `https://` (`PartnerBrandingInputSchema` di `src/core/schemas/partner.ts` + sanitasi di `CreditBrandingFooter.astro`).
    - Jika user pemilik undangan memiliki `partnerName`, `CreditBrandingFooter.astro` merender `"Dipersembahkan oleh <partnerName>"` (ter-escape penuh terhadap XSS) disertai `"Powered by splend.id"` dan tetap mempertahankan tautan CTA ke `https://splend.id`.
 4. **Anti-XSS & Keamanan Upload Media (R2):**
    - **DILARANG** memakai `set:html` pada data input user. URL eksternal (`mapsUrl`, `coverImageUrl`, media sosial, `qrisImageUrl`, `navThumbs`, `partnerUrl`) wajib lolos sanitasi `https://`.
    - Upload media (`src/core/security/media.ts`) memeriksa **magic bytes** (`image/webp` maks 2 MB, `image/jpeg` maks 2 MB, `image/png` maks 2 MB, `audio/mpeg` maks 5 MB), menghasilkan R2 key acak `invitations/{invitationId}/{uuid}.{ext}`, dan menegakkan kuota `plans.max_photos`.
 5. **Aturan Copywriting User-Facing (Anti-Leak Regression Guard):**
-   - Seluruh halaman publik dan portal klien (`/`, `/login`, `/dashboard`, `/u/[slug]`, `CheckoutModal.tsx`, `OrderStatusClient.tsx`) **DILARANG** membocorkan istilah infrastruktur/vendor internal seperti `Cloudflare`, `Workers`, `D1`, `Tripay`, `Turnstile`, `WebP`, `Vogue`, maupun contoh query URL mentah seperti `?to=Nama+Tamu` atau `?to=...` pada copy UI.
+   - Seluruh halaman publik dan portal klien (`/`, `/login`, `/dashboard`, `/u/[slug]`, `CheckoutModal.tsx`, `OrderStatusClient.tsx`, FAQ & Hubungi Admin) **DILARANG** membocorkan istilah infrastruktur/vendor internal seperti `Cloudflare`, `Workers`, `D1`, `R2`, `Tripay`, `Fintar`, `Turnstile`, `WebP`, `Vogue`, maupun contoh query URL mentah seperti `?to=Nama+Tamu` atau `?to=...` pada copy UI.
    - Aturan ini dijaga oleh regression guard otomatis di `tests/integration/public-pages.test.ts`.
 6. **Environment & Secrets (`src/services/config/env.ts`):**
-   - `APP_BASE_URL`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`, `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `PAYMENT_PROVIDER`, `TRIPAY_ENV`, `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY`, `TRIPAY_MERCHANT_CODE`.
+   - `APP_BASE_URL`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`, `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `PAYMENT_PROVIDER`, `PAYMENT_FALLBACK_PROVIDER`, `FINTAR_API_KEY`, `FINTAR_WEBHOOK_SECRET`, `FINTAR_BASE_URL`, `TRIPAY_ENV`, `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY`, `TRIPAY_MERCHANT_CODE`, `PUBLIC_SUPPORT_WHATSAPP`, `PUBLIC_SUPPORT_EMAIL`.
 
 ---
 
@@ -227,4 +236,4 @@ Gunakan peta file berikut saat memperluas atau mengubah fitur:
 | **Menambah / Mengedit Template Undangan** | 1. Komponen template: `src/templates/<id>/index.astro` (gunakan komponen di `src/templates/shared/`).<br>2. Aset statis: `public/templates/<id>/{css,asset,svg-bank,thumbnail.png}`.<br>3. Registrasi & dummy data: `src/templates/registry.ts` & `src/templates/Renderer.astro`.<br>4. Seed catalog: `src/db/seed.sql` & `src/db/seed-data.ts`. | Perbarui `tests/unit/template-registry.test.ts` & `tests/integration/public-pages.test.ts`; jalankan `npm run typecheck && npm run test`. |
 | **Mengubah Paket Harga, Promo, atau Co-Branding** | • **Operasional:** Panel `/admin` (tab **Kelola Harga & Paket**, **Kode Voucher**, **Mitra Co-Branding**).<br>• **Aturan bisnis kode:** `src/core/pricing/plans.ts` (most popular), `src/core/pricing/promo.ts` (diskon & batas bawah `MIN_PAYABLE_AMOUNT_IDR`), `src/services/admin/admin.service.ts`, dan `src/templates/shared/CreditBrandingFooter.astro`.<br>• **Seed default:** `src/db/seed.sql` & `src/db/seed-data.ts`. | Jalankan `tests/unit/pricing.test.ts`, `tests/unit/promo.test.ts`, `tests/integration/payment-webhook.test.ts`, dan `tests/integration/admin.test.ts`. |
 | **Menambah Adapter Payment Gateway / Email Baru** | • **Payment:** Implementasikan `PaymentGatewayAdapter` (`src/services/payment/types.ts`), daftarkan di `src/services/payment/factory.ts`, tambah env di `src/services/config/env.ts` & `.dev.vars.example`.<br>• **Email:** Implementasikan `EmailProvider` (`src/services/email/types.ts`), daftarkan di `src/services/email/factory.ts`, tambah template di `src/services/email/templates.ts`. | Tambahkan unit test adapter/provider baru dan uji webhook idempotency/signature. |
-| **Mengubah / Menambah Thumbnail & Aset Statis Template** | Simpan thumbnail di `public/templates/<template-id>/thumbnail.png` dan aset gambar/CSS/ikon bank di `public/templates/<template-id>/` (otomatis disalin ke `./dist` saat `npm run build` dan dilayani lewat binding `ASSETS`).<br>*Catatan:* Repositori saat ini belum memiliki direktori `scripts/` ataupun script `npm run marketing:assets` di `package.json`; pembaruan thumbnail dilakukan langsung pada berkas statis di `public/templates/<id>/thumbnail.png`. | Jalankan `npm run test:e2e` (`full-journey.spec.ts` memverifikasi keenam `thumbnail.png` tampil dengan `naturalWidth > 0`). |
+| **Mengubah / Menambah Thumbnail & Aset Statis Template** | Simpan thumbnail di `public/templates/<template-id>/thumbnail.png` dan aset gambar/CSS/ikon bank di `public/templates/<template-id>/` (otomatis disalin ke `./dist` saat `npm run build` dan dilayani lewat binding `ASSETS`). Untuk membuat ulang poster promosi dari screenshot nyata produk, jalankan `npm run marketing:assets` (`scripts/generate-marketing-assets.mjs` -> output di `marketing-assets/` yang di-ignore Git). | Jalankan `npm run test:e2e` (`full-journey.spec.ts` memverifikasi keenam `thumbnail.png` tampil dengan `naturalWidth > 0`). |

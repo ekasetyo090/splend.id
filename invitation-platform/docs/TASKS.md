@@ -194,3 +194,32 @@
 - Implementasikan `GET /api/admin/users`, `PATCH /api/admin/users/:id/partner` (khusus `admin`, validasi `https://`), tab **Mitra Co-Branding** (`AdminPartnersTab.tsx`), serta rendering footer mitra ter-escape bersama `"Powered by splend.id"` dan CTA `https://splend.id` di `CreditBrandingFooter.astro`.
 - Perbaiki `.github/workflows/ci.yml` dengan memindahkan pengecekan `CLOUDFLARE_API_TOKEN` ke step `cf-check` di dalam job `deploy` agar pipeline tetap berjalan bersih ketika secret deploy belum diisi.
 - **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` lulus 100%.
+
+---
+
+## Fase 9 — FAQ & Hubungi Admin, `FintarAdapter` (`fintar.id`) + Failover Opsional, dan Aset Promosi
+
+### [x] Task 9.1 — Section FAQ, Konfigurasi Kontak Admin & Tautan Bantuan Dashboard
+- Tambahkan variabel opsional `PUBLIC_SUPPORT_WHATSAPP` dan `PUBLIC_SUPPORT_EMAIL` di `src/services/config/env.ts`, `src/services/config/support.ts`, dan `.dev.vars.example`.
+- Tambahkan tautan navigasi `FAQ`, section **FAQ (Pertanyaan yang Sering Diajukan)** bergaya Editorial Luxury (`<details>` accordion), serta blok CTA **Masih Punya Pertanyaan? Hubungi Admin** (tombol WhatsApp bila dikonfigurasi + Email Admin) dan tautan footer di `src/pages/index.astro` maupun `src/layouts/DashboardLayout.astro`.
+- Pastikan 0 istilah teknis/vendor bocor pada teks user-facing (diuji via anti-leak regression guard di `tests/integration/public-pages.test.ts` + `tests/unit/support-contact.test.ts`).
+
+### [x] Task 9.2 — `FintarAdapter` (`fintar.id`), Failover Opsional & Webhook `/api/payments/webhooks/fintar`
+- Implementasikan `src/services/payment/fintar.adapter.ts` (`POST /v1/transactions`, `Idempotency-Key`, verifikasi HMAC-SHA256 `Fintar-Signature-V1` via Web Crypto API dengan toleransi anti-replay `<= 300` detik, parser `payment.paid`/`payment.expired`/`payment.failed`).
+- Perluas `src/services/payment/factory.ts`, `payment.service.ts`, `checkout.ts`, `OrderStatusClient.tsx`, dan tambahkan `POST /api/payments/webhooks/fintar` sambil menjaga `TripayAdapter` dan `MockPaymentAdapter` beroperasi paralel dengan dukungan opsional `PAYMENT_FALLBACK_PROVIDER`.
+- Tambahkan `tests/unit/fintar-adapter.test.ts` dan perluas `tests/integration/payment-webhook.test.ts`.
+- **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` seluruhnya lulus 100%.
+
+---
+
+## Fase 10 — Paket Bundling & Kredit Mitra (WO)
+
+### [x] Task 10.1 — Skema D1 Kredit Mitra (`0006_easy_ink.sql`), Admin & Client API
+- Tambahkan kolom `users.credit_balance`, `plans.credit_cost`, `orders.credits_used`, serta tabel `credit_bundles`, `credit_orders`, dan `credit_transactions` (`src/db/schema.ts`, seed awal `wo-5-credits` & `wo-10-credits` + `credit_cost`).
+- Implementasikan `src/services/credits/credits.service.ts` dan endpoints `/api/credits/me`, `/api/credits/checkout`, `/api/credits/mock-complete`, serta `/api/credits/redeem` (conditional atomic deduction `WHERE id = ? AND credit_balance >= ?`, order `amount_idr = 0`, anti-*double-counting* omzet).
+- Perluas `processPaymentWebhook` (`src/services/payment/payment.service.ts`) agar webhook Fintar/Tripay menangani `credit_orders` secara atomik & 100% idempoten, serta perbarui `src/services/admin/admin.service.ts` & `/api/admin/credit-bundles*`, `/api/admin/plans*`, `/api/admin/users/:id/credits`.
+
+### [x] Task 10.2 — UI Admin & Dashboard/Checkout Kredit Mitra + Integration Tests
+- Perbarui UI `/admin` (`AdminPlansTab.tsx`, `AdminCreditBundlesTab.tsx`, `AdminPartnersTab.tsx`, `AdminPanelClient.tsx`) dan Dashboard/Editor (`/dashboard`, `DashboardClient.tsx`, `CheckoutModal.tsx`, `InvitationEditor.tsx`) agar mitra dapat membeli bundling kredit, melihat mutasi kredit, dan langsung menukar kredit saat aktivasi/perpanjangan undangan.
+- Perbarui `tests/integration/db-schema.test.ts` (15 tabel) dan tambahkan `tests/integration/credits.test.ts` (akses admin/IDOR, CRUD bundling & `BUNDLE_IN_USE`, webhook idempoten Fintar/Tripay, penukaran atomik, anti-double-counting omzet, anti-leak UI copy).
+- **DoD:** `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, dan `npm run build` seluruhnya lulus 100%.

@@ -19,8 +19,22 @@ EMAIL_FROM="splend.id <no-reply@splend.id>"
 PUBLIC_TURNSTILE_SITE_KEY="1x00000000000000000000AA"
 TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
 
-# Payment Gateway ("mock" untuk lokal/test, "tripay" untuk sandbox/produksi)
+# Kontak Bantuan Admin (opsional)
+# PUBLIC_SUPPORT_WHATSAPP: nomor WA format kode negara tanpa "+" (mis. 6281234567890)
+PUBLIC_SUPPORT_WHATSAPP=""
+PUBLIC_SUPPORT_EMAIL="halo@splend.id"
+
+# Payment Gateway ("mock" untuk lokal/test, "fintar" atau "tripay" untuk sandbox/produksi)
 PAYMENT_PROVIDER="mock"
+# Opsional failover provider ("fintar" | "tripay" | "mock"), kosongkan jika hanya pakai 1 provider aktif
+PAYMENT_FALLBACK_PROVIDER=""
+
+# Fintar (fintar.id) - gunakan key ft_test_... untuk sandbox atau ft_live_... untuk produksi
+FINTAR_API_KEY="ft_test_xxxxxxxxxxxxxxxxxxxxxxxx"
+FINTAR_WEBHOOK_SECRET="whsec_xxxxxxxxxxxxxxxxxxxxxxxx"
+FINTAR_BASE_URL="https://api.fintar.id"
+
+# Tripay (opsional / paralel)
 TRIPAY_ENV="sandbox"
 TRIPAY_API_KEY="DEV-xxxxxxxxxxxxxxxxxxxxxxxx"
 TRIPAY_PRIVATE_KEY="xxxxx-xxxxx-xxxxx-xxxxx-xxxxx"

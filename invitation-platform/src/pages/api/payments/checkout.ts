@@ -7,7 +7,10 @@ import {
 } from "@/services/auth/session";
 import type { AppEnv } from "@/services/config/env";
 import { jsonError, jsonOk } from "@/services/http/response";
-import { createPaymentGatewayAdapter } from "@/services/payment/factory";
+import {
+  createFallbackPaymentAdapter,
+  createPaymentAdapter,
+} from "@/services/payment/factory";
 import {
   CheckoutInputSchema,
   createCheckoutOrder,
@@ -58,11 +61,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const baseUrl = runtimeEnv.APP_BASE_URL || new URL(request.url).origin;
-  const paymentAdapter = createPaymentGatewayAdapter(runtimeEnv);
+  const paymentAdapter = createPaymentAdapter(runtimeEnv);
+  const fallbackAdapter = createFallbackPaymentAdapter(
+    runtimeEnv,
+    paymentAdapter.providerName,
+  );
 
   const result = await createCheckoutOrder({
     db,
     paymentAdapter,
+    fallbackAdapter,
     user,
     input: parsed.data,
     baseUrl,

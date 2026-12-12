@@ -48,6 +48,20 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
       .toBe(true);
   }
 
+  await expect(
+    page.locator("#harga").getByText("Aktif 6 bulan sejak aktivasi"),
+  ).toBeVisible();
+  await page
+    .locator("#faq summary", {
+      hasText: "Berapa lama masa aktif undangan",
+    })
+    .click();
+  await expect(
+    page
+      .locator("#faq")
+      .getByText(/dihitung sejak tanggal undangan diaktifkan/i),
+  ).toBeVisible();
+
   await page.locator('a[href="/demo/the-wedding-times"]').click();
   await expect(page).toHaveURL(/\/demo\/the-wedding-times$/);
   await expect(page.getByText("LIVE DEMO PREVIEW")).toBeVisible();
@@ -107,9 +121,27 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
     .getByRole("button", { name: "Verifikasi & Masuk ke Dashboard" })
     .click();
 
-  // 4. Dashboard: create draft invitation with the selected template
+  // 4. Dashboard: verify error StatusToast stays in viewport when scrolled down, then create draft invitation
   await expect(page).toHaveURL(/\/dashboard\?template=the-wedding-times/);
   await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
+  await page.locator("#create-slug").scrollIntoViewIfNeeded();
+  await page.locator("#create-slug").fill("admin");
+  await page.getByRole("button", { name: "Buat & Buka Editor" }).click();
+
+  const errorToast = page.locator('[data-testid="status-toast"][role="alert"]');
+  await expect(errorToast).toBeVisible();
+  const dashboardScrollY = await page.evaluate(() => window.scrollY);
+  expect(dashboardScrollY).toBeGreaterThan(0);
+  const errorToastBox = await errorToast.boundingBox();
+  const dashboardViewport = page.viewportSize()!;
+  expect(errorToastBox).not.toBeNull();
+  expect(errorToastBox!.y).toBeGreaterThanOrEqual(0);
+  expect(errorToastBox!.y + errorToastBox!.height).toBeLessThanOrEqual(
+    dashboardViewport.height,
+  );
+  await errorToast.getByRole("button", { name: "Tutup notifikasi" }).click();
+  await expect(errorToast).toHaveCount(0);
+
   await page.locator("#create-slug").fill(testSlug);
   await page.getByRole("button", { name: "Buat & Buka Editor" }).click();
 
@@ -190,9 +222,18 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
   await coupleNavSelect.selectOption(uploadedAssetValue!);
 
   await page.getByRole("button", { name: "Simpan Perubahan" }).click();
-  await expect(
-    page.getByText("Perubahan undangan berhasil disimpan."),
-  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const saveToast = page.locator('[data-testid="status-toast"][role="status"]');
+  await expect(saveToast).toContainText(
+    "Perubahan undangan berhasil disimpan.",
+  );
+  const saveToastBox = await saveToast.boundingBox();
+  const editorViewport = page.viewportSize()!;
+  expect(saveToastBox).not.toBeNull();
+  expect(saveToastBox!.y).toBeGreaterThanOrEqual(0);
+  expect(saveToastBox!.y + saveToastBox!.height).toBeLessThanOrEqual(
+    editorViewport.height,
+  );
 
   // Edit groom nickname WITHOUT clicking "Simpan Perubahan" manually to verify auto-save before Checkout
   await page.getByRole("button", { name: "Mempelai", exact: true }).click();
@@ -203,8 +244,15 @@ test("full user journey: Showcase -> Demo -> Email+Password Register -> Edit & U
 
   // 6. Activate 6-month plan -> auto-saves dirty changes before opening CheckoutModal -> MockPaymentAdapter checkout -> Simulate PAID -> Published
   await page.getByRole("button", { name: "Aktifkan & Bayar" }).click();
+  const checkoutDialog = page.getByRole("dialog");
   await expect(
-    page.getByRole("heading", { name: "Aktifkan Undangan splend.id" }),
+    checkoutDialog.getByRole("heading", { name: "Aktifkan Undangan splend.id" }),
+  ).toBeVisible();
+  await expect(
+    checkoutDialog.getByText(/Aktif 6 bulan sejak aktivasi/i),
+  ).toBeVisible();
+  await expect(
+    checkoutDialog.getByText(/bukan sejak tanggal acara/i),
   ).toBeVisible();
 
   await page.getByRole("button", { name: /Bayar Rp/i }).click();

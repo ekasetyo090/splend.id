@@ -201,12 +201,22 @@ export default function LoginForm({
   });
   const [info, setInfo] = useState<string | null>(null);
 
+  const alertRef = useRef<HTMLDivElement | null>(null);
   const widgetRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (error) {
+      alertRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [error]);
 
   useEffect(() => {
     if (isMockTurnstile) {
@@ -583,17 +593,20 @@ export default function LoginForm({
     newPassword === confirmNewPassword;
 
   return (
-    <div className="border border-[#E6DDD0] bg-white p-7 sm:p-8">
+    <div ref={alertRef} className="border border-[#E6DDD0] bg-white p-7 sm:p-8">
       {error && (
         <div
           role="alert"
-          className="mb-5 border border-rose-200 bg-rose-50/80 px-4 py-3 text-sm text-rose-800"
+          className="mb-5 border border-rose-300 border-l-4 border-l-rose-600 bg-[#FFF5F5] px-4 py-3 text-sm font-medium text-rose-950"
         >
           {error}
         </div>
       )}
       {info && (
-        <div className="mb-5 border border-[#B5935B]/40 bg-[#FAF7F2] px-4 py-3 text-sm text-[#1A1816]">
+        <div
+          role="status"
+          className="mb-5 border border-[#B5935B]/60 border-l-4 border-l-[#9E7B42] bg-[#FAF7F2] px-4 py-3 text-sm font-medium text-[#1A1816]"
+        >
           {info}
         </div>
       )}

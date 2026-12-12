@@ -8,12 +8,24 @@ import {
   PromoCodeFormatSchema,
 } from "@/core/pricing/promo";
 import type { Database } from "@/db/client";
-import { invitations, orders, plans, promoCodes, users } from "@/db/schema";
+import {
+  creditBundles,
+  creditOrders,
+  invitations,
+  orders,
+  plans,
+  promoCodes,
+  users,
+} from "@/db/schema";
 import type { AuthUser, ServiceResult } from "@/services/auth/service";
 import { findOwnedInvitation } from "@/services/dashboard/invitations.service";
-import { buildPaymentConfirmationEmail } from "@/services/email/templates";
+import {
+  buildCreditBundleConfirmationEmail,
+  buildPaymentConfirmationEmail,
+} from "@/services/email/templates";
 import type { EmailProvider } from "@/services/email/types";
 import {
+  getSupportedPaymentMethodsForProvider,
   SUPPORTED_PAYMENT_METHOD_CODES,
   type PaymentGatewayAdapter,
 } from "./types";
@@ -63,6 +75,7 @@ export interface OrderDto {
   planDurationMonths: number;
   orderType: "activation" | "renewal";
   amountIdr: number;
+  creditsUsed: number;
   promoCode: string | null;
   discountIdr: number;
   paymentGateway: string;
@@ -99,6 +112,7 @@ export interface PlanDto {
   durationMonths: number;
   maxPhotos: number;
   allowCustomMusic: boolean;
+  creditCost: number | null;
   isMostPopular: boolean;
 }
 
@@ -163,6 +177,7 @@ export async function listActivePlans(db: Database): Promise<PlanDto[]> {
     durationMonths: row.durationMonths,
     maxPhotos: row.maxPhotos,
     allowCustomMusic: row.allowCustomMusic === 1,
+    creditCost: row.creditCost ?? null,
     isMostPopular: row.id === mostPopularPlanId,
   }));
 }
@@ -222,9 +237,21 @@ export async function validatePromoForPlan(params: {
   };
 }
 
+export function resolvePaymentCallbackUrl(
+  baseUrl: string,
+  providerName: PaymentGatewayAdapter["providerName"],
+): string {
+  const cleanBaseUrl = baseUrl.replace(/\/+$/, "");
+  if (providerName === "fintar") {
+    return `${cleanBaseUrl}/api/payments/webhooks/fintar`;
+  }
+  return `${cleanBaseUrl}/api/payments/webhooks/tripay`;
+}
+
 export async function createCheckoutOrder(params: {
   db: Database;
   paymentAdapter: PaymentGatewayAdapter;
+  fallbackAdapter?: PaymentGatewayAdapter | null;
   user: AuthUser;
   input: z.infer<typeof CheckoutInputSchema>;
   baseUrl: string;
@@ -254,6 +281,19 @@ export async function createCheckoutOrder(params: {
       status: 409,
       code: "INVITATION_ARCHIVED",
       message: "Undangan yang sudah diarsipkan tidak dapat diaktifkan kembali.",
+    };
+  }
+
+  const allowedMethods = getSupportedPaymentMethodsForProvider(
+    params.paymentAdapter.providerName,
+  );
+  if (!allowedMethods.some((m) => m.code === params.input.method)) {
+    return {
+      ok: false,
+      status: 400,
+      code: "PAYMENT_METHOD_UNAVAILABLE",
+      message:
+        "Metode pembayaran yang dipilih saat ini tidak tersedia. Silakan pilih QRIS atau Virtual Account.",
     };
   }
 
@@ -314,40 +354,89 @@ export async function createCheckoutOrder(params: {
 
   const orderCode = generateOrderCode(now);
   const expiredTimeUnix = Math.floor(now.getTime() / 1000) + 24 * 60 * 60;
-  const callbackUrl = `${cleanBaseUrl}/api/payments/webhooks/tripay`;
   const returnUrl = `${cleanBaseUrl}/dashboard/orders/${encodeURIComponent(orderCode)}`;
+  const baseInvoicePayload = {
+    orderCode,
+    amountIdr: finalAmountIdr,
+    method: params.input.method,
+    customerName: params.user.name,
+    customerEmail: params.user.email,
+    itemName: `${plan.name} (${invitation.slug})`,
+    returnUrl,
+    expiredTimeUnix,
+  };
 
+  let activeProvider = params.paymentAdapter.providerName;
   let invoiceResult;
   try {
     invoiceResult = await params.paymentAdapter.createInvoice({
-      orderCode,
-      amountIdr: finalAmountIdr,
-      method: params.input.method,
-      customerName: params.user.name,
-      customerEmail: params.user.email,
-      itemName: `${plan.name} (${invitation.slug})`,
-      callbackUrl,
-      returnUrl,
-      expiredTimeUnix,
+      ...baseInvoicePayload,
+      callbackUrl: resolvePaymentCallbackUrl(
+        cleanBaseUrl,
+        params.paymentAdapter.providerName,
+      ),
     });
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        event: "payment.checkout.gateway_error",
-        orderCode,
-        provider: params.paymentAdapter.providerName,
-        error: err instanceof Error ? err.message : "unknown",
-      }),
-    );
-    return {
-      ok: false,
-      status: 502,
-      code: "PAYMENT_GATEWAY_ERROR",
-      message:
-        err instanceof Error
-          ? err.message
-          : "Gagal membuat tagihan di payment gateway.",
-    };
+  } catch (primaryErr) {
+    const fallback = params.fallbackAdapter ?? null;
+    if (fallback && fallback.providerName !== params.paymentAdapter.providerName) {
+      console.warn(
+        JSON.stringify({
+          event: "payment.checkout.failover",
+          orderCode,
+          primaryProvider: params.paymentAdapter.providerName,
+          fallbackProvider: fallback.providerName,
+          error: primaryErr instanceof Error ? primaryErr.message : "unknown",
+        }),
+      );
+
+      try {
+        activeProvider = fallback.providerName;
+        invoiceResult = await fallback.createInvoice({
+          ...baseInvoicePayload,
+          callbackUrl: resolvePaymentCallbackUrl(
+            cleanBaseUrl,
+            fallback.providerName,
+          ),
+        });
+      } catch (fallbackErr) {
+        console.error(
+          JSON.stringify({
+            event: "payment.checkout.gateway_error",
+            orderCode,
+            provider: fallback.providerName,
+            error:
+              fallbackErr instanceof Error ? fallbackErr.message : "unknown",
+          }),
+        );
+        return {
+          ok: false,
+          status: 502,
+          code: "PAYMENT_GATEWAY_ERROR",
+          message:
+            fallbackErr instanceof Error
+              ? fallbackErr.message
+              : "Gagal membuat tagihan di payment gateway.",
+        };
+      }
+    } else {
+      console.error(
+        JSON.stringify({
+          event: "payment.checkout.gateway_error",
+          orderCode,
+          provider: params.paymentAdapter.providerName,
+          error: primaryErr instanceof Error ? primaryErr.message : "unknown",
+        }),
+      );
+      return {
+        ok: false,
+        status: 502,
+        code: "PAYMENT_GATEWAY_ERROR",
+        message:
+          primaryErr instanceof Error
+            ? primaryErr.message
+            : "Gagal membuat tagihan di payment gateway.",
+      };
+    }
   }
 
   const [createdOrder] = await params.db
@@ -360,9 +449,10 @@ export async function createCheckoutOrder(params: {
       planId: plan.id,
       orderType: lifecyclePreview.orderType,
       amountIdr: finalAmountIdr,
+      creditsUsed: 0,
       promoCode: appliedPromoCode,
       discountIdr,
-      paymentGateway: params.paymentAdapter.providerName,
+      paymentGateway: activeProvider,
       paymentMethod: params.input.method,
       status: "pending",
       gatewayRef: invoiceResult.gatewayRef,
@@ -393,7 +483,7 @@ export async function createCheckoutOrder(params: {
       promoCode: createdOrder.promoCode,
       discountIdr: createdOrder.discountIdr,
       amountIdr: createdOrder.amountIdr,
-      provider: params.paymentAdapter.providerName,
+      provider: activeProvider,
       method: params.input.method,
     }),
   );
@@ -414,6 +504,7 @@ export async function createCheckoutOrder(params: {
         planDurationMonths: plan.durationMonths,
         orderType: createdOrder.orderType,
         amountIdr: createdOrder.amountIdr,
+        creditsUsed: createdOrder.creditsUsed,
         promoCode: createdOrder.promoCode ?? null,
         discountIdr: createdOrder.discountIdr,
         paymentGateway: createdOrder.paymentGateway,
@@ -493,6 +584,7 @@ export async function getOwnedOrderByCode(params: {
         planDurationMonths: row.planDurationMonths,
         orderType: row.order.orderType,
         amountIdr: row.order.amountIdr,
+        creditsUsed: row.order.creditsUsed,
         promoCode: row.order.promoCode ?? null,
         discountIdr: row.order.discountIdr,
         paymentGateway: row.order.paymentGateway,
@@ -540,6 +632,7 @@ export async function listUserOrders(
     planDurationMonths: row.planDurationMonths,
     orderType: row.order.orderType,
     amountIdr: row.order.amountIdr,
+    creditsUsed: row.order.creditsUsed,
     promoCode: row.order.promoCode ?? null,
     discountIdr: row.order.discountIdr,
     paymentGateway: row.order.paymentGateway,
@@ -602,12 +695,30 @@ export async function processPaymentWebhook(params: {
     .limit(1);
 
   if (!order) {
-    return {
-      ok: false,
-      status: 404,
-      code: "ORDER_NOT_FOUND",
-      message: `Order ${event.orderCode} tidak ditemukan.`,
-    };
+    const [creditOrder] = await params.db
+      .select()
+      .from(creditOrders)
+      .where(eq(creditOrders.orderCode, event.orderCode))
+      .limit(1);
+
+    if (!creditOrder) {
+      return {
+        ok: false,
+        status: 404,
+        code: "ORDER_NOT_FOUND",
+        message: `Order ${event.orderCode} tidak ditemukan.`,
+      };
+    }
+
+    return processCreditOrderWebhook({
+      db: params.db,
+      rawDb: params.rawDb,
+      emailProvider: params.emailProvider,
+      creditOrder,
+      event,
+      baseUrl: params.baseUrl,
+      now: params.now,
+    });
   }
 
   // Idempotency guard: already paid orders must return 200 without re-extending or emailing
@@ -864,6 +975,246 @@ export async function processPaymentWebhook(params: {
       success: true,
       idempotent: false,
       orderCode: order.orderCode,
+      status: "paid",
+    },
+  };
+}
+
+async function processCreditOrderWebhook(params: {
+  db: Database;
+  rawDb: D1Database;
+  emailProvider: EmailProvider;
+  creditOrder: typeof creditOrders.$inferSelect;
+  event: {
+    orderCode: string;
+    gatewayRef: string;
+    status: "paid" | "expired" | "failed";
+    amountPaidIdr: number;
+    paymentMethod: string;
+    paidAt: string | null;
+    rawPayload: string;
+  };
+  baseUrl: string;
+  now?: Date;
+}): Promise<ServiceResult<WebhookProcessResult>> {
+  const { creditOrder, event } = params;
+
+  if (creditOrder.status === "paid") {
+    console.info(
+      JSON.stringify({
+        event: "payment.credit_webhook.idempotent",
+        orderCode: creditOrder.orderCode,
+        status: creditOrder.status,
+      }),
+    );
+    return {
+      ok: true,
+      data: {
+        success: true,
+        idempotent: true,
+        orderCode: creditOrder.orderCode,
+        status: "paid",
+      },
+    };
+  }
+
+  const now = params.now ?? new Date();
+  const nowIso = now.toISOString();
+
+  if (event.status !== "paid") {
+    if (creditOrder.status !== "pending") {
+      return {
+        ok: true,
+        data: {
+          success: true,
+          idempotent: true,
+          orderCode: creditOrder.orderCode,
+          status: creditOrder.status,
+        },
+      };
+    }
+
+    await params.db
+      .update(creditOrders)
+      .set({
+        status: event.status,
+        gatewayRef: event.gatewayRef,
+        rawWebhookJson: event.rawPayload,
+        updatedAt: nowIso,
+      })
+      .where(
+        and(eq(creditOrders.id, creditOrder.id), eq(creditOrders.status, "pending")),
+      );
+
+    return {
+      ok: true,
+      data: {
+        success: true,
+        idempotent: false,
+        orderCode: creditOrder.orderCode,
+        status: event.status,
+      },
+    };
+  }
+
+  if (creditOrder.status !== "pending") {
+    return {
+      ok: false,
+      status: 409,
+      code: "ORDER_ALREADY_FINALIZED",
+      message: `Order ${creditOrder.orderCode} sudah berstatus ${creditOrder.status}.`,
+    };
+  }
+
+  if (event.amountPaidIdr > 0 && event.amountPaidIdr < creditOrder.amountIdr) {
+    return {
+      ok: false,
+      status: 400,
+      code: "AMOUNT_MISMATCH",
+      message: "Nominal pembayaran lebih kecil dari tagihan pesanan.",
+    };
+  }
+
+  const [bundle] = await params.db
+    .select({ name: creditBundles.name })
+    .from(creditBundles)
+    .where(eq(creditBundles.id, creditOrder.bundleId))
+    .limit(1);
+
+  const bundleName = bundle?.name ?? "Paket Bundling Kredit";
+  const paidAtIso = event.paidAt ?? nowIso;
+  const ledgerId = crypto.randomUUID();
+  const ledgerNote = `Pembelian ${bundleName} (${creditOrder.orderCode})`;
+
+  // Atomic D1 batch: guard every mutation on `credit_orders.status = 'pending'`
+  // Automatically unlock self-service partner co-branding (`can_self_cobrand = 1`) on paid bundle purchase.
+  const incrementUserBalanceStmt = params.rawDb
+    .prepare(
+      `UPDATE users
+       SET credit_balance = credit_balance + ?,
+           can_self_cobrand = 1,
+           updated_at = ?
+       WHERE id = ?
+         AND EXISTS (SELECT 1 FROM credit_orders WHERE id = ? AND status = 'pending')`,
+    )
+    .bind(
+      creditOrder.creditsAmount,
+      nowIso,
+      creditOrder.userId,
+      creditOrder.id,
+    );
+
+  const insertLedgerStmt = params.rawDb
+    .prepare(
+      `INSERT INTO credit_transactions
+         (id, user_id, type, delta, balance_after, reference_id, note, created_at)
+       SELECT ?, ?, 'bundle_purchase', ?, credit_balance, ?, ?, ?
+       FROM users
+       WHERE id = ?
+         AND EXISTS (SELECT 1 FROM credit_orders WHERE id = ? AND status = 'pending')`,
+    )
+    .bind(
+      ledgerId,
+      creditOrder.userId,
+      creditOrder.creditsAmount,
+      creditOrder.orderCode,
+      ledgerNote,
+      nowIso,
+      creditOrder.userId,
+      creditOrder.id,
+    );
+
+  const markOrderPaidStmt = params.rawDb
+    .prepare(
+      `UPDATE credit_orders
+       SET status = 'paid',
+           gateway_ref = ?,
+           payment_method = ?,
+           paid_at = ?,
+           raw_webhook_json = ?,
+           updated_at = ?
+       WHERE id = ? AND status = 'pending'`,
+    )
+    .bind(
+      event.gatewayRef,
+      event.paymentMethod,
+      paidAtIso,
+      event.rawPayload,
+      nowIso,
+      creditOrder.id,
+    );
+
+  const batchResults = await params.rawDb.batch([
+    incrementUserBalanceStmt,
+    insertLedgerStmt,
+    markOrderPaidStmt,
+  ]);
+
+  const orderRowsChanged = Number(batchResults[2]?.meta?.changes ?? 0);
+  if (orderRowsChanged === 0) {
+    return {
+      ok: true,
+      data: {
+        success: true,
+        idempotent: true,
+        orderCode: creditOrder.orderCode,
+        status: "paid",
+      },
+    };
+  }
+
+  const [owner] = await params.db
+    .select({
+      email: users.email,
+      name: users.name,
+      creditBalance: users.creditBalance,
+    })
+    .from(users)
+    .where(eq(users.id, creditOrder.userId))
+    .limit(1);
+
+  if (owner) {
+    try {
+      await params.emailProvider.send(
+        buildCreditBundleConfirmationEmail({
+          to: owner.email,
+          customerName: owner.name,
+          orderCode: creditOrder.orderCode,
+          bundleName,
+          creditsAmount: creditOrder.creditsAmount,
+          amountIdr: creditOrder.amountIdr,
+          paymentMethod: event.paymentMethod,
+          newBalance: owner.creditBalance,
+          appBaseUrl: params.baseUrl,
+        }),
+      );
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: "payment.credit_webhook.email_error",
+          orderCode: creditOrder.orderCode,
+          error: err instanceof Error ? err.message : "unknown",
+        }),
+      );
+    }
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "payment.credit_webhook.paid_confirmed",
+      orderCode: creditOrder.orderCode,
+      userId: creditOrder.userId,
+      creditsAmount: creditOrder.creditsAmount,
+      amountIdr: creditOrder.amountIdr,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: {
+      success: true,
+      idempotent: false,
+      orderCode: creditOrder.orderCode,
       status: "paid",
     },
   };

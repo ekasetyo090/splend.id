@@ -3,9 +3,13 @@ import { z } from "zod";
 import { addMonthsUtc } from "@/core/pricing/lifecycle";
 import { resolveMostPopularPlanId } from "@/core/pricing/plans";
 import { PromoCodeFormatSchema } from "@/core/pricing/promo";
+import { PartnerNameSchema, PartnerUrlSchema } from "@/core/schemas/partner";
 import { validateSlug } from "@/core/security/slug";
 import type { Database } from "@/db/client";
 import {
+  creditBundles,
+  creditOrders,
+  creditTransactions,
   invitations,
   orders,
   plans,
@@ -75,6 +79,17 @@ export const CreateAdminPlanInputSchema = z.object({
     .min(1, "Kuota foto minimal 1.")
     .max(25, "Kuota foto maksimal 25."),
   allowCustomMusic: booleanOrBitSchema.default(false),
+  creditCost: z
+    .union([
+      z
+        .number({ error: "Biaya kredit harus berupa angka bulat." })
+        .int("Biaya kredit harus berupa bilangan bulat.")
+        .min(1, "Biaya kredit minimal 1.")
+        .max(1000, "Biaya kredit maksimal 1000."),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
   isActive: booleanOrBitSchema.default(true),
 });
 
@@ -125,6 +140,16 @@ export const UpdateAdminPlanInputSchema = z
       .max(25, "Kuota foto maksimal 25.")
       .optional(),
     allowCustomMusic: booleanOrBitSchema.optional(),
+    creditCost: z
+      .union([
+        z
+          .number({ error: "Biaya kredit harus berupa angka bulat." })
+          .int("Biaya kredit harus berupa bilangan bulat.")
+          .min(1, "Biaya kredit minimal 1.")
+          .max(1000, "Biaya kredit maksimal 1000."),
+        z.null(),
+      ])
+      .optional(),
     isActive: booleanOrBitSchema.optional(),
   })
   .refine(
@@ -136,6 +161,7 @@ export const UpdateAdminPlanInputSchema = z
       val.durationMonths !== undefined ||
       val.maxPhotos !== undefined ||
       val.allowCustomMusic !== undefined ||
+      val.creditCost !== undefined ||
       val.isActive !== undefined,
     { message: "Minimal satu field paket harus diperbarui." },
   );
@@ -181,51 +207,17 @@ export const AdminOrdersFilterSchema = z.object({
   limit: z.number().int().min(1).max(100).default(50),
 });
 
-export const UpdateAdminUserPartnerInputSchema = z.object({
-  partnerName: z.union([
-    z
-      .string()
-      .trim()
-      .transform((v) => (v.length === 0 ? null : v))
-      .pipe(
-        z.union([
-          z
-            .string()
-            .min(2, "Nama brand mitra minimal 2 karakter.")
-            .max(80, "Nama brand mitra maksimal 80 karakter."),
-          z.null(),
-        ]),
-      ),
-    z.null(),
-  ]),
-  partnerUrl: z
-    .union([
-      z
-        .string()
-        .trim()
-        .transform((v) => (v.length === 0 ? null : v))
-        .pipe(
-          z.union([
-            z
-              .string()
-              .max(200, "Link mitra maksimal 200 karakter.")
-              .url("Format link mitra tidak valid.")
-              .refine((val) => {
-                try {
-                  const parsed = new URL(val);
-                  return parsed.protocol === "https:";
-                } catch {
-                  return false;
-                }
-              }, "Link mitra wajib menggunakan protokol https://."),
-            z.null(),
-          ]),
-        ),
-      z.null(),
-    ])
-    .optional()
-    .default(null),
-});
+export const UpdateAdminUserPartnerInputSchema = z
+  .object({
+    partnerName: PartnerNameSchema.optional(),
+    partnerUrl: PartnerUrlSchema.optional(),
+    canSelfCobrand: booleanOrBitSchema.optional(),
+  })
+  .refine(
+    (val) =>
+      val.partnerName !== undefined || val.canSelfCobrand !== undefined,
+    { message: "Minimal pengaturan brand mitra atau akses self-service harus diisi." },
+  );
 
 export const CreateAdminPromoInputSchema = z.object({
   code: PromoCodeFormatSchema,
@@ -394,6 +386,7 @@ export interface AdminPlanDto {
   durationMonths: number;
   maxPhotos: number;
   allowCustomMusic: boolean;
+  creditCost: number | null;
   isActive: boolean;
   paidOrderCount: number;
   isMostPopular: boolean;
@@ -457,6 +450,7 @@ export interface AdminOrderDto {
   planName: string;
   orderType: "activation" | "renewal";
   amountIdr: number;
+  creditsUsed: number;
   promoCode: string | null;
   discountIdr: number;
   paymentGateway: string;
@@ -476,9 +470,156 @@ export interface AdminUserDto {
   role: "client" | "admin";
   partnerName: string | null;
   partnerUrl: string | null;
+  canSelfCobrand: boolean;
+  creditBalance: number;
   invitationCount: number;
   createdAt: string;
 }
+
+export interface AdminCreditBundleDto {
+  id: string;
+  name: string;
+  description: string;
+  credits: number;
+  priceIdr: number;
+  originalPriceIdr: number | null;
+  promoLabel: string | null;
+  isActive: boolean;
+  paidOrderCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const CreateAdminCreditBundleInputSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .transform((v) => v.toLowerCase())
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^[a-z0-9-]{3,40}$/,
+          "ID bundle wajib 3–40 karakter huruf kecil (a-z), angka (0-9), atau tanda hubung (-).",
+        ),
+    ),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama bundle minimal 2 karakter.")
+    .max(80, "Nama bundle maksimal 80 karakter."),
+  description: z
+    .string()
+    .trim()
+    .max(200, "Deskripsi bundle maksimal 200 karakter.")
+    .default(""),
+  credits: z
+    .number({ error: "Jumlah kredit harus berupa angka bulat." })
+    .int("Jumlah kredit harus berupa bilangan bulat.")
+    .min(1, "Jumlah kredit minimal 1.")
+    .max(1000, "Jumlah kredit maksimal 1.000."),
+  priceIdr: z
+    .number({ error: "Harga bundle harus berupa angka bulat." })
+    .int("Harga bundle harus berupa bilangan bulat IDR.")
+    .min(10_000, "Harga bundle minimal Rp 10.000.")
+    .max(100_000_000, "Harga bundle maksimal Rp 100.000.000."),
+  originalPriceIdr: z
+    .union([
+      z
+        .number({ error: "Harga coret harus berupa angka bulat." })
+        .int("Harga coret harus berupa bilangan bulat IDR.")
+        .min(10_000, "Harga coret minimal Rp 10.000.")
+        .max(100_000_000, "Harga coret maksimal Rp 100.000.000."),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  promoLabel: z
+    .union([
+      z
+        .string()
+        .trim()
+        .max(40, "Label promo maksimal 40 karakter.")
+        .transform((val) => (val.length === 0 ? null : val)),
+      z.null(),
+    ])
+    .optional()
+    .default(null),
+  isActive: booleanOrBitSchema.default(true),
+});
+
+export const UpdateAdminCreditBundleInputSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Nama bundle minimal 2 karakter.")
+      .max(80, "Nama bundle maksimal 80 karakter.")
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(200, "Deskripsi bundle maksimal 200 karakter.")
+      .optional(),
+    credits: z
+      .number({ error: "Jumlah kredit harus berupa angka bulat." })
+      .int("Jumlah kredit harus berupa bilangan bulat.")
+      .min(1, "Jumlah kredit minimal 1.")
+      .max(1000, "Jumlah kredit maksimal 1.000.")
+      .optional(),
+    priceIdr: z
+      .number({ error: "Harga bundle harus berupa angka bulat." })
+      .int("Harga bundle harus berupa bilangan bulat IDR.")
+      .min(10_000, "Harga bundle minimal Rp 10.000.")
+      .max(100_000_000, "Harga bundle maksimal Rp 100.000.000.")
+      .optional(),
+    originalPriceIdr: z
+      .union([
+        z
+          .number({ error: "Harga coret harus berupa angka bulat." })
+          .int("Harga coret harus berupa bilangan bulat IDR.")
+          .min(10_000, "Harga coret minimal Rp 10.000.")
+          .max(100_000_000, "Harga coret maksimal Rp 100.000.000."),
+        z.null(),
+      ])
+      .optional(),
+    promoLabel: z
+      .union([
+        z
+          .string()
+          .trim()
+          .max(40, "Label promo maksimal 40 karakter.")
+          .transform((val) => (val.length === 0 ? null : val)),
+        z.null(),
+      ])
+      .optional(),
+    isActive: booleanOrBitSchema.optional(),
+  })
+  .refine(
+    (val) =>
+      val.name !== undefined ||
+      val.description !== undefined ||
+      val.credits !== undefined ||
+      val.priceIdr !== undefined ||
+      val.originalPriceIdr !== undefined ||
+      val.promoLabel !== undefined ||
+      val.isActive !== undefined,
+    { message: "Minimal satu field bundle kredit harus diperbarui." },
+  );
+
+export const AdjustAdminUserCreditsInputSchema = z.object({
+  delta: z
+    .number({ error: "Perubahan kredit (delta) harus berupa angka bulat." })
+    .int("Perubahan kredit harus berupa bilangan bulat.")
+    .refine((v) => v !== 0 && Math.abs(v) <= 10_000, {
+      message: "Delta kredit tidak boleh 0 dan maksimal ±10.000.",
+    }),
+  note: z
+    .string()
+    .trim()
+    .min(3, "Catatan penyesuaian minimal 3 karakter.")
+    .max(200, "Catatan penyesuaian maksimal 200 karakter."),
+});
 
 function escapeSqlLike(term: string): string {
   return term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -516,6 +657,7 @@ function toAdminPlanDto(
     durationMonths: row.durationMonths,
     maxPhotos: row.maxPhotos,
     allowCustomMusic: row.allowCustomMusic === 1,
+    creditCost: row.creditCost ?? null,
     isActive: row.isActive === 1,
     paidOrderCount,
     isMostPopular,
@@ -580,6 +722,13 @@ export async function getAdminOverview(
     .from(orders)
     .groupBy(orders.status);
 
+  const [creditRevenueRow] = await db
+    .select({
+      revenueIdr: sql<number>`COALESCE(SUM(${creditOrders.amountIdr}), 0)`,
+    })
+    .from(creditOrders)
+    .where(eq(creditOrders.status, "paid"));
+
   const invCounts = {
     total: 0,
     draft: 0,
@@ -615,6 +764,8 @@ export async function getAdminOverview(
     } else if (row.status === "expired") orderCounts.expired = cnt;
     else if (row.status === "failed") orderCounts.failed = cnt;
   }
+
+  totalRevenueIdr += Number(creditRevenueRow?.revenueIdr ?? 0);
 
   return {
     totalUsers: Number(userCountRow?.count ?? 0),
@@ -711,6 +862,7 @@ export async function createAdminPlan(params: {
         durationMonths: params.input.durationMonths,
         maxPhotos: params.input.maxPhotos,
         allowCustomMusic: params.input.allowCustomMusic ? 1 : 0,
+        creditCost: params.input.creditCost ?? null,
         isActive: params.input.isActive ? 1 : 0,
       })
       .returning();
@@ -808,6 +960,8 @@ export async function updateAdminPlan(params: {
     updateValues.maxPhotos = params.input.maxPhotos;
   if (params.input.allowCustomMusic !== undefined)
     updateValues.allowCustomMusic = params.input.allowCustomMusic ? 1 : 0;
+  if (params.input.creditCost !== undefined)
+    updateValues.creditCost = params.input.creditCost;
   if (params.input.isActive !== undefined)
     updateValues.isActive = params.input.isActive ? 1 : 0;
 
@@ -1284,6 +1438,7 @@ export async function listAdminOrders(params: {
     planName: row.planName,
     orderType: row.order.orderType,
     amountIdr: row.order.amountIdr,
+    creditsUsed: row.order.creditsUsed,
     promoCode: row.order.promoCode ?? null,
     discountIdr: row.order.discountIdr,
     paymentGateway: row.order.paymentGateway,
@@ -1674,6 +1829,8 @@ export async function listAdminUsers(params: {
     role: row.user.role,
     partnerName: row.user.partnerName ?? null,
     partnerUrl: row.user.partnerUrl ?? null,
+    canSelfCobrand: row.user.canSelfCobrand === 1,
+    creditBalance: row.user.creditBalance,
     invitationCount: Number(row.invitationCount ?? 0),
     createdAt: row.user.createdAt,
   }));
@@ -1701,9 +1858,22 @@ export async function updateAdminUserPartner(params: {
     };
   }
 
-  const nextPartnerName = params.input.partnerName;
+  const nextPartnerName =
+    params.input.partnerName !== undefined
+      ? params.input.partnerName
+      : existing.partnerName;
   const nextPartnerUrl =
-    nextPartnerName === null ? null : (params.input.partnerUrl ?? null);
+    nextPartnerName === null
+      ? null
+      : params.input.partnerUrl !== undefined
+        ? params.input.partnerUrl
+        : existing.partnerUrl;
+  const nextCanSelfCobrand =
+    params.input.canSelfCobrand !== undefined
+      ? params.input.canSelfCobrand
+        ? 1
+        : 0
+      : existing.canSelfCobrand;
   const nowIso = (params.now ?? new Date()).toISOString();
 
   await params.db
@@ -1711,6 +1881,7 @@ export async function updateAdminUserPartner(params: {
     .set({
       partnerName: nextPartnerName,
       partnerUrl: nextPartnerUrl,
+      canSelfCobrand: nextCanSelfCobrand,
       updatedAt: nowIso,
     })
     .where(eq(users.id, existing.id));
@@ -1741,6 +1912,7 @@ export async function updateAdminUserPartner(params: {
       adminId: params.admin.id,
       targetUserId: existing.id,
       partnerEnabled: nextPartnerName !== null,
+      canSelfCobrand: nextCanSelfCobrand === 1,
     }),
   );
 
@@ -1754,8 +1926,436 @@ export async function updateAdminUserPartner(params: {
         role: updatedRow.user.role,
         partnerName: updatedRow.user.partnerName ?? null,
         partnerUrl: updatedRow.user.partnerUrl ?? null,
+        canSelfCobrand: updatedRow.user.canSelfCobrand === 1,
+        creditBalance: updatedRow.user.creditBalance,
         invitationCount: Number(updatedRow.invitationCount ?? 0),
         createdAt: updatedRow.user.createdAt,
+      },
+    },
+  };
+}
+
+function toAdminCreditBundleDto(
+  row: typeof creditBundles.$inferSelect,
+  paidOrderCount: number,
+): AdminCreditBundleDto {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    credits: row.credits,
+    priceIdr: row.priceIdr,
+    originalPriceIdr: row.originalPriceIdr ?? null,
+    promoLabel: row.promoLabel ?? null,
+    isActive: row.isActive === 1,
+    paidOrderCount,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export async function listAdminCreditBundles(
+  db: Database,
+): Promise<AdminCreditBundleDto[]> {
+  const [rows, paidCountRows] = await Promise.all([
+    db
+      .select()
+      .from(creditBundles)
+      .orderBy(asc(creditBundles.credits), asc(creditBundles.priceIdr), asc(creditBundles.id)),
+    db
+      .select({
+        bundleId: creditOrders.bundleId,
+        paidCount: sql<number>`COUNT(*)`,
+      })
+      .from(creditOrders)
+      .where(eq(creditOrders.status, "paid"))
+      .groupBy(creditOrders.bundleId),
+  ]);
+
+  const paidCountMap = new Map<string, number>();
+  for (const row of paidCountRows) {
+    paidCountMap.set(row.bundleId, Number(row.paidCount ?? 0));
+  }
+
+  return rows.map((row) =>
+    toAdminCreditBundleDto(row, paidCountMap.get(row.id) ?? 0),
+  );
+}
+
+export async function createAdminCreditBundle(params: {
+  db: Database;
+  admin: AuthUser;
+  input: z.infer<typeof CreateAdminCreditBundleInputSchema>;
+  now?: Date;
+}): Promise<ServiceResult<{ bundle: AdminCreditBundleDto }>> {
+  if (
+    params.input.originalPriceIdr !== null &&
+    params.input.originalPriceIdr <= params.input.priceIdr
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message:
+        "Harga coret (originalPriceIdr) harus lebih besar dari harga aktif bundle.",
+    };
+  }
+
+  const [existing] = await params.db
+    .select({ id: creditBundles.id })
+    .from(creditBundles)
+    .where(eq(creditBundles.id, params.input.id))
+    .limit(1);
+
+  if (existing) {
+    return {
+      ok: false,
+      status: 409,
+      code: "BUNDLE_ALREADY_EXISTS",
+      message: `ID bundle "${params.input.id}" sudah terdaftar.`,
+    };
+  }
+
+  const nowIso = (params.now ?? new Date()).toISOString();
+  let created: typeof creditBundles.$inferSelect | undefined;
+  try {
+    const [inserted] = await params.db
+      .insert(creditBundles)
+      .values({
+        id: params.input.id,
+        name: params.input.name,
+        description: params.input.description,
+        credits: params.input.credits,
+        priceIdr: params.input.priceIdr,
+        originalPriceIdr: params.input.originalPriceIdr,
+        promoLabel: params.input.promoLabel,
+        isActive: params.input.isActive ? 1 : 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      })
+      .returning();
+    created = inserted;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.toLowerCase().includes("unique")) {
+      return {
+        ok: false,
+        status: 409,
+        code: "BUNDLE_ALREADY_EXISTS",
+        message: `ID bundle "${params.input.id}" sudah terdaftar.`,
+      };
+    }
+    throw err;
+  }
+
+  if (!created) {
+    return {
+      ok: false,
+      status: 500,
+      code: "BUNDLE_CREATE_FAILED",
+      message: "Gagal membuat bundle kredit baru.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.credit_bundle.created",
+      adminId: params.admin.id,
+      bundleId: created.id,
+      credits: created.credits,
+      priceIdr: created.priceIdr,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { bundle: toAdminCreditBundleDto(created, 0) },
+  };
+}
+
+export async function updateAdminCreditBundle(params: {
+  db: Database;
+  admin: AuthUser;
+  bundleId: string;
+  input: z.infer<typeof UpdateAdminCreditBundleInputSchema>;
+  now?: Date;
+}): Promise<ServiceResult<{ bundle: AdminCreditBundleDto }>> {
+  const [existing] = await params.db
+    .select()
+    .from(creditBundles)
+    .where(eq(creditBundles.id, params.bundleId))
+    .limit(1);
+
+  if (!existing) {
+    return {
+      ok: false,
+      status: 404,
+      code: "BUNDLE_NOT_FOUND",
+      message: "Paket bundling kredit tidak ditemukan.",
+    };
+  }
+
+  const effectivePriceIdr = params.input.priceIdr ?? existing.priceIdr;
+  const effectiveOriginalPriceIdr =
+    params.input.originalPriceIdr !== undefined
+      ? params.input.originalPriceIdr
+      : existing.originalPriceIdr;
+
+  if (
+    effectiveOriginalPriceIdr !== null &&
+    effectiveOriginalPriceIdr <= effectivePriceIdr
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message:
+        "Harga coret (originalPriceIdr) harus lebih besar dari harga aktif bundle.",
+    };
+  }
+
+  const nowIso = (params.now ?? new Date()).toISOString();
+  const updateValues: Partial<typeof creditBundles.$inferInsert> = {
+    updatedAt: nowIso,
+  };
+  if (params.input.name !== undefined) updateValues.name = params.input.name;
+  if (params.input.description !== undefined)
+    updateValues.description = params.input.description;
+  if (params.input.credits !== undefined)
+    updateValues.credits = params.input.credits;
+  if (params.input.priceIdr !== undefined)
+    updateValues.priceIdr = params.input.priceIdr;
+  if (params.input.originalPriceIdr !== undefined)
+    updateValues.originalPriceIdr = params.input.originalPriceIdr;
+  if (params.input.promoLabel !== undefined)
+    updateValues.promoLabel = params.input.promoLabel;
+  if (params.input.isActive !== undefined)
+    updateValues.isActive = params.input.isActive ? 1 : 0;
+
+  const [updated] = await params.db
+    .update(creditBundles)
+    .set(updateValues)
+    .where(eq(creditBundles.id, existing.id))
+    .returning();
+
+  if (!updated) {
+    return {
+      ok: false,
+      status: 404,
+      code: "BUNDLE_NOT_FOUND",
+      message: "Paket bundling kredit tidak ditemukan.",
+    };
+  }
+
+  const refreshed = await listAdminCreditBundles(params.db);
+  const dto =
+    refreshed.find((b) => b.id === updated.id) ??
+    toAdminCreditBundleDto(updated, 0);
+
+  console.info(
+    JSON.stringify({
+      event: "admin.credit_bundle.updated",
+      adminId: params.admin.id,
+      bundleId: updated.id,
+      credits: updated.credits,
+      priceIdr: updated.priceIdr,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { bundle: dto },
+  };
+}
+
+export async function deleteAdminCreditBundle(params: {
+  db: Database;
+  admin: AuthUser;
+  bundleId: string;
+}): Promise<ServiceResult<{ deleted: true; id: string }>> {
+  const [existing] = await params.db
+    .select({ id: creditBundles.id })
+    .from(creditBundles)
+    .where(eq(creditBundles.id, params.bundleId))
+    .limit(1);
+
+  if (!existing) {
+    return {
+      ok: false,
+      status: 404,
+      code: "BUNDLE_NOT_FOUND",
+      message: "Paket bundling kredit tidak ditemukan.",
+    };
+  }
+
+  const [usedOrder] = await params.db
+    .select({ id: creditOrders.id })
+    .from(creditOrders)
+    .where(eq(creditOrders.bundleId, existing.id))
+    .limit(1);
+
+  if (usedOrder) {
+    return {
+      ok: false,
+      status: 409,
+      code: "BUNDLE_IN_USE",
+      message:
+        "Bundle kredit tidak dapat dihapus karena sudah pernah dibeli oleh mitra. Nonaktifkan status aktifnya sebagai gantinya.",
+    };
+  }
+
+  await params.db
+    .delete(creditBundles)
+    .where(eq(creditBundles.id, existing.id));
+
+  console.info(
+    JSON.stringify({
+      event: "admin.credit_bundle.deleted",
+      adminId: params.admin.id,
+      bundleId: existing.id,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: { deleted: true, id: existing.id },
+  };
+}
+
+export async function adjustAdminUserCredits(params: {
+  db: Database;
+  rawDb: D1Database;
+  admin: AuthUser;
+  userId: string;
+  input: z.infer<typeof AdjustAdminUserCreditsInputSchema>;
+  now?: Date;
+}): Promise<
+  ServiceResult<{
+    user: AdminUserDto;
+    transaction: {
+      id: string;
+      type: "admin_adjustment";
+      delta: number;
+      balanceAfter: number;
+      note: string;
+      createdAt: string;
+    };
+  }>
+> {
+  const [targetUser] = await params.db
+    .select({ id: users.id, creditBalance: users.creditBalance })
+    .from(users)
+    .where(eq(users.id, params.userId))
+    .limit(1);
+
+  if (!targetUser) {
+    return {
+      ok: false,
+      status: 404,
+      code: "USER_NOT_FOUND",
+      message: "Akun pengguna tidak ditemukan.",
+    };
+  }
+
+  const nowIso = (params.now ?? new Date()).toISOString();
+  const delta = params.input.delta;
+
+  const updateRes = await params.rawDb
+    .prepare(
+      `UPDATE users
+       SET credit_balance = credit_balance + ?, updated_at = ?
+       WHERE id = ? AND credit_balance + ? >= 0`,
+    )
+    .bind(delta, nowIso, targetUser.id, delta)
+    .run();
+
+  if (Number(updateRes.meta?.changes ?? 0) === 0) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INSUFFICIENT_CREDITS",
+      message: "Saldo kredit tidak boleh menjadi negatif setelah penyesuaian.",
+    };
+  }
+
+  const ledgerId = crypto.randomUUID();
+  await params.rawDb
+    .prepare(
+      `INSERT INTO credit_transactions
+         (id, user_id, type, delta, balance_after, reference_id, note, created_at)
+       SELECT ?, ?, 'admin_adjustment', ?, credit_balance, ?, ?, ?
+       FROM users
+       WHERE id = ?`,
+    )
+    .bind(
+      ledgerId,
+      targetUser.id,
+      delta,
+      params.admin.id,
+      params.input.note,
+      nowIso,
+      targetUser.id,
+    )
+    .run();
+
+  const [updatedRow] = await params.db
+    .select({
+      user: users,
+      invitationCount: sql<number>`COUNT(${invitations.id})`,
+    })
+    .from(users)
+    .leftJoin(invitations, eq(invitations.userId, users.id))
+    .where(eq(users.id, targetUser.id))
+    .groupBy(users.id)
+    .limit(1);
+
+  const [ledgerRow] = await params.db
+    .select()
+    .from(creditTransactions)
+    .where(eq(creditTransactions.id, ledgerId))
+    .limit(1);
+
+  if (!updatedRow || !ledgerRow) {
+    return {
+      ok: false,
+      status: 500,
+      code: "CREDIT_ADJUSTMENT_FAILED",
+      message: "Gagal membaca hasil penyesuaian kredit.",
+    };
+  }
+
+  console.info(
+    JSON.stringify({
+      event: "admin.user.credits_adjusted",
+      adminId: params.admin.id,
+      targetUserId: targetUser.id,
+      delta,
+      balanceAfter: updatedRow.user.creditBalance,
+    }),
+  );
+
+  return {
+    ok: true,
+    data: {
+      user: {
+        id: updatedRow.user.id,
+        email: updatedRow.user.email,
+        name: updatedRow.user.name,
+        role: updatedRow.user.role,
+        partnerName: updatedRow.user.partnerName ?? null,
+        partnerUrl: updatedRow.user.partnerUrl ?? null,
+        canSelfCobrand: updatedRow.user.canSelfCobrand === 1,
+        creditBalance: updatedRow.user.creditBalance,
+        invitationCount: Number(updatedRow.invitationCount ?? 0),
+        createdAt: updatedRow.user.createdAt,
+      },
+      transaction: {
+        id: ledgerRow.id,
+        type: "admin_adjustment",
+        delta: ledgerRow.delta,
+        balanceAfter: ledgerRow.balanceAfter,
+        note: ledgerRow.note,
+        createdAt: ledgerRow.createdAt,
       },
     },
   };

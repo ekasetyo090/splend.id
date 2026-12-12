@@ -10,8 +10,10 @@ export interface CreateInvoiceInput {
   expiredTimeUnix: number;
 }
 
+export type PaymentProviderName = "fintar" | "tripay" | "mock";
+
 export interface CreateInvoiceResult {
-  gatewayRef: string; // Reference dari Tripay
+  gatewayRef: string; // Reference dari payment gateway
   checkoutUrl: string;
   qrUrl?: string;
   payCode?: string;
@@ -30,7 +32,7 @@ export interface ParsedWebhookEvent {
 }
 
 export interface PaymentGatewayAdapter {
-  readonly providerName: "tripay" | "mock";
+  readonly providerName: PaymentProviderName;
   createInvoice(input: CreateInvoiceInput): Promise<CreateInvoiceResult>;
   verifyWebhookSignature(rawBody: string, headers: Headers): Promise<boolean>;
   parseWebhook(rawBody: string): ParsedWebhookEvent;
@@ -97,3 +99,15 @@ export const SUPPORTED_PAYMENT_METHODS: readonly PaymentMethodInfo[] = [
 export const SUPPORTED_PAYMENT_METHOD_CODES = SUPPORTED_PAYMENT_METHODS.map(
   (m) => m.code,
 );
+
+export function getSupportedPaymentMethodsForProvider(
+  provider: PaymentProviderName | string,
+): readonly PaymentMethodInfo[] {
+  const normalized = provider.trim().toLowerCase();
+  if (normalized === "fintar") {
+    return SUPPORTED_PAYMENT_METHODS.filter(
+      (m) => m.group === "QRIS" || m.group === "Virtual Account",
+    );
+  }
+  return SUPPORTED_PAYMENT_METHODS;
+}

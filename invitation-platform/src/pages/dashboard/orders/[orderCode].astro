@@ -27,7 +27,9 @@ if (!result.ok) {
   });
 }
 
-const isMockProvider = (runtimeEnv.PAYMENT_PROVIDER ?? "mock") === "mock";
+const isMockProvider =
+  (runtimeEnv.PAYMENT_PROVIDER ?? "mock") === "mock" ||
+  runtimeEnv.PAYMENT_FALLBACK_PROVIDER === "mock";
 ---
 
 <DashboardLayout

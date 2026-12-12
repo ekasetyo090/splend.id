@@ -5,6 +5,7 @@ import { createDb } from "@/db/client";
 import AdminLayout from "@/layouts/AdminLayout.astro";
 import {
   getAdminOverview,
+  listAdminCreditBundles,
   listAdminOrders,
   listAdminPlans,
   listAdminPromos,
@@ -29,16 +30,25 @@ if (user.role !== "admin") {
 const runtimeEnv = env as AppEnv;
 const db = createDb(runtimeEnv.DB);
 
-const [overview, plans, promos, templates, invitations, orders, adminUsers] =
-  await Promise.all([
-    getAdminOverview(db),
-    listAdminPlans(db),
-    listAdminPromos(db),
-    listAdminTemplates(db),
-    searchAdminInvitations({ db }),
-    listAdminOrders({ db }),
-    listAdminUsers({ db }),
-  ]);
+const [
+  overview,
+  plans,
+  promos,
+  creditBundles,
+  templates,
+  invitations,
+  orders,
+  adminUsers,
+] = await Promise.all([
+  getAdminOverview(db),
+  listAdminPlans(db),
+  listAdminPromos(db),
+  listAdminCreditBundles(db),
+  listAdminTemplates(db),
+  searchAdminInvitations({ db }),
+  listAdminOrders({ db }),
+  listAdminUsers({ db }),
+]);
 ---
 
 <AdminLayout title="Panel Admin — splend.id" user={user}>
@@ -50,6 +60,7 @@ const [overview, plans, promos, templates, invitations, orders, adminUsers] =
       initialOverview={overview}
       initialPlans={plans}
       initialPromos={promos}
+      initialCreditBundles={creditBundles}
       initialTemplates={templates}
       initialInvitations={invitations}
       initialOrders={orders}

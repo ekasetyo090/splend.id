@@ -62,6 +62,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
           allowCustomMusic:
             (rawBody as Record<string, unknown>).allowCustomMusic ??
             (rawBody as Record<string, unknown>).allow_custom_music,
+          creditCost:
+            (rawBody as Record<string, unknown>).creditCost !== undefined
+              ? (rawBody as Record<string, unknown>).creditCost
+              : (rawBody as Record<string, unknown>).credit_cost,
           isActive:
             (rawBody as Record<string, unknown>).isActive ??
             (rawBody as Record<string, unknown>).is_active,

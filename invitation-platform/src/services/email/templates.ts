@@ -181,3 +181,60 @@ export function buildPaymentConfirmationEmail(
     ].join(""),
   };
 }
+
+export function buildCreditBundleConfirmationEmail(params: {
+  to: string;
+  customerName: string;
+  orderCode: string;
+  bundleName: string;
+  creditsAmount: number;
+  amountIdr: number;
+  paymentMethod: string;
+  newBalance: number;
+  appBaseUrl: string;
+}): SendEmailInput {
+  const base = params.appBaseUrl.replace(/\/+$/, "");
+  const dashboardUrl = `${base}/dashboard`;
+  const safeName = escapeHtml(params.customerName);
+  const safeOrderCode = escapeHtml(params.orderCode);
+  const safeBundleName = escapeHtml(params.bundleName);
+  const safeMethod = escapeHtml(params.paymentMethod);
+  const formattedAmount = `Rp ${params.amountIdr.toLocaleString("id-ID")}`;
+
+  return {
+    to: params.to,
+    subject: `Pembelian ${params.creditsAmount} Kredit Mitra Berhasil — splend.id`,
+    text: [
+      `splend.id — Konfirmasi Pembelian Kredit Mitra`,
+      "",
+      `Halo ${params.customerName},`,
+      "",
+      `Pembayaran untuk pesanan ${params.orderCode} (${params.bundleName} — +${params.creditsAmount} Kredit, ${formattedAmount} via ${params.paymentMethod}) telah berhasil dikonfirmasi.`,
+      `Saldo kredit Anda saat ini: ${params.newBalance} Kredit.`,
+      "",
+      `Gunakan kredit langsung dari dashboard: ${dashboardUrl}`,
+      "",
+      `Terima kasih telah bermitra dengan splend.id (https://splend.id).`,
+    ].join("\n"),
+    html: [
+      `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e7e5e4;border-radius:12px;">`,
+      `<p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#78716c;">splend.id</p>`,
+      `<h2 style="margin:0 0 12px;color:#1c1917;">Kredit Mitra Berhasil Ditambahkan</h2>`,
+      `<p style="margin:0 0 16px;color:#44403c;">Halo <strong>${safeName}</strong>, pembayaran bundling kredit Anda telah kami terima.</p>`,
+      `<table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:14px;color:#292524;">`,
+      `<tr><td style="padding:6px 0;color:#78716c;">Kode Order</td><td style="padding:6px 0;font-weight:600;">${safeOrderCode}</td></tr>`,
+      `<tr><td style="padding:6px 0;color:#78716c;">Paket Bundling</td><td style="padding:6px 0;font-weight:600;">${safeBundleName}</td></tr>`,
+      `<tr><td style="padding:6px 0;color:#78716c;">Kredit Ditambahkan</td><td style="padding:6px 0;font-weight:600;">+${params.creditsAmount} Kredit</td></tr>`,
+      `<tr><td style="padding:6px 0;color:#78716c;">Total Saldo Kredit</td><td style="padding:6px 0;font-weight:600;">${params.newBalance} Kredit</td></tr>`,
+      `<tr><td style="padding:6px 0;color:#78716c;">Nominal</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(formattedAmount)}</td></tr>`,
+      `<tr><td style="padding:6px 0;color:#78716c;">Metode</td><td style="padding:6px 0;">${safeMethod}</td></tr>`,
+      `</table>`,
+      `<p style="margin:0 0 16px;">`,
+      `<a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;">Buka Dashboard Mitra</a>`,
+      `</p>`,
+      `<hr style="border:none;border-top:1px solid #e7e5e4;margin:16px 0;" />`,
+      `<p style="margin:0;font-size:12px;color:#a8a29e;">Dikirim oleh <a href="https://splend.id" style="color:#57534e;text-decoration:none;font-weight:600;">splend.id</a> — Platform Undangan Pernikahan Digital.</p>`,
+      `</div>`,
+    ].join(""),
+  };
+}

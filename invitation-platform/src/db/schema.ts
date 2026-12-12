@@ -13,6 +13,8 @@ export const users = sqliteTable("users", {
   googleSub: text("google_sub").unique(),
   partnerName: text("partner_name"),
   partnerUrl: text("partner_url"),
+  canSelfCobrand: integer("can_self_cobrand").notNull().default(0),
+  creditBalance: integer("credit_balance").notNull().default(0),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
@@ -76,6 +78,7 @@ export const plans = sqliteTable("plans", {
   durationMonths: integer("duration_months").notNull(),
   maxPhotos: integer("max_photos").notNull(),
   allowCustomMusic: integer("allow_custom_music").notNull().default(0),
+  creditCost: integer("credit_cost"),
   isActive: integer("is_active").notNull().default(1),
 });
 
@@ -141,6 +144,7 @@ export const orders = sqliteTable(
       .references(() => plans.id),
     orderType: text("order_type", { enum: ["activation", "renewal"] }).notNull(),
     amountIdr: integer("amount_idr").notNull(),
+    creditsUsed: integer("credits_used").notNull().default(0),
     promoCode: text("promo_code"),
     discountIdr: integer("discount_idr").notNull().default(0),
     paymentGateway: text("payment_gateway").notNull(),
@@ -217,3 +221,73 @@ export const mediaAssets = sqliteTable("media_assets", {
   sizeBytes: integer("size_bytes").notNull(),
   createdAt: text("created_at").notNull(),
 });
+
+export const creditBundles = sqliteTable("credit_bundles", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  credits: integer("credits").notNull(),
+  priceIdr: integer("price_idr").notNull(),
+  originalPriceIdr: integer("original_price_idr"),
+  promoLabel: text("promo_label"),
+  isActive: integer("is_active").notNull().default(1),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const creditOrders = sqliteTable(
+  "credit_orders",
+  {
+    id: text("id").primaryKey(),
+    orderCode: text("order_code").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    bundleId: text("bundle_id")
+      .notNull()
+      .references(() => creditBundles.id),
+    creditsAmount: integer("credits_amount").notNull(),
+    amountIdr: integer("amount_idr").notNull(),
+    paymentGateway: text("payment_gateway").notNull(),
+    paymentMethod: text("payment_method").notNull(),
+    status: text("status", {
+      enum: ["pending", "paid", "expired", "failed"],
+    })
+      .notNull()
+      .default("pending"),
+    gatewayRef: text("gateway_ref"),
+    checkoutUrl: text("checkout_url"),
+    paidAt: text("paid_at"),
+    rawWebhookJson: text("raw_webhook_json"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_credit_orders_user_id").on(table.userId),
+    index("idx_credit_orders_bundle_id").on(table.bundleId),
+  ],
+);
+
+export const creditTransactions = sqliteTable(
+  "credit_transactions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type", {
+      enum: ["bundle_purchase", "redemption", "admin_adjustment"],
+    }).notNull(),
+    delta: integer("delta").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    referenceId: text("reference_id"),
+    note: text("note").notNull().default(""),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_credit_transactions_user_created").on(
+      table.userId,
+      desc(table.createdAt),
+    ),
+  ],
+);

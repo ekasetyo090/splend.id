@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { OrderDto } from "@/services/payment/payment.service";
+import StatusToast from "../ui/StatusToast";
 
 interface OrderStatusClientProps {
   initialOrder: OrderDto;
@@ -143,17 +144,14 @@ export default function OrderStatusClient({
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
-
-      {message && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {message}
-        </div>
-      )}
+      <StatusToast
+        variant={error ? "error" : "success"}
+        message={error ?? message}
+        onClose={() => {
+          setError(null);
+          setMessage(null);
+        }}
+      />
 
       <section className="rounded-2xl border border-[#E6DDD0] bg-white p-6 sm:p-8">
         <div className="flex flex-col gap-3 border-b border-[#E6DDD0] pb-6 sm:flex-row sm:items-center sm:justify-between">
@@ -244,7 +242,7 @@ export default function OrderStatusClient({
         {/* Pending actions */}
         {order.status === "pending" && (
           <div className="mt-6 space-y-4">
-            {order.paymentGateway === "tripay" && order.checkoutUrl && (
+            {order.paymentGateway !== "mock" && order.checkoutUrl && (
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={order.checkoutUrl}

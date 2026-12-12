@@ -4,8 +4,10 @@ import InvitationEditor from "@/components/dashboard/InvitationEditor";
 import { createDb } from "@/db/client";
 import DashboardLayout from "@/layouts/DashboardLayout.astro";
 import type { AppEnv } from "@/services/config/env";
+import { getUserCreditsOverview } from "@/services/credits/credits.service";
 import { getInvitationDetail } from "@/services/dashboard/invitations.service";
 import { listActivePlans } from "@/services/payment/payment.service";
+import { getSupportedPaymentMethodsForProvider } from "@/services/payment/types";
 import { TEMPLATE_LIST, type TemplateMetadata } from "@/templates/registry";
 
 const user = Astro.locals.user;
@@ -18,7 +20,7 @@ const runtimeEnv = env as AppEnv;
 const db = createDb(runtimeEnv.DB);
 const baseUrl = runtimeEnv.APP_BASE_URL || Astro.url.origin;
 
-const [detail, plans] = await Promise.all([
+const [detail, plans, creditsOverview] = await Promise.all([
   getInvitationDetail({
     db,
     invitationId,
@@ -26,6 +28,7 @@ const [detail, plans] = await Promise.all([
     baseUrl,
   }),
   listActivePlans(db),
+  getUserCreditsOverview({ db, user }),
 ]);
 
 if (!detail.ok) {
@@ -42,6 +45,10 @@ const templates: TemplateMetadata[] = TEMPLATE_LIST.map((t) => ({
   defaultTheme: t.defaultTheme,
   defaultMode: t.defaultMode,
 }));
+
+const availablePaymentMethods = getSupportedPaymentMethodsForProvider(
+  runtimeEnv.PAYMENT_PROVIDER ?? "mock",
+);
 ---
 
 <DashboardLayout
@@ -57,6 +64,8 @@ const templates: TemplateMetadata[] = TEMPLATE_LIST.map((t) => ({
       limits={detail.data.limits}
       templates={templates}
       plans={plans}
+      creditBalance={creditsOverview.creditBalance}
+      availablePaymentMethods={availablePaymentMethods}
     />
   </main>
 </DashboardLayout>

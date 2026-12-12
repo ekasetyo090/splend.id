@@ -40,6 +40,10 @@ export const PATCH: APIRoute = async ({ request, locals, params }) => {
             (rawBody as Record<string, unknown>).partnerUrl !== undefined
               ? (rawBody as Record<string, unknown>).partnerUrl
               : (rawBody as Record<string, unknown>).partner_url,
+          canSelfCobrand:
+            (rawBody as Record<string, unknown>).canSelfCobrand !== undefined
+              ? (rawBody as Record<string, unknown>).canSelfCobrand
+              : (rawBody as Record<string, unknown>).can_self_cobrand,
         }
       : rawBody;
 

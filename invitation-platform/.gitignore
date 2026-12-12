@@ -16,6 +16,7 @@ worker-configuration.d.ts
 playwright-report/
 test-results/
 coverage/
+marketing-assets/
 
 # OS / Editor
 .DS_Store

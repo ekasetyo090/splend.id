@@ -4,11 +4,13 @@ import DashboardClient from "@/components/dashboard/DashboardClient";
 import { createDb } from "@/db/client";
 import DashboardLayout from "@/layouts/DashboardLayout.astro";
 import type { AppEnv } from "@/services/config/env";
+import { getUserCreditsOverview } from "@/services/credits/credits.service";
 import { listUserInvitations } from "@/services/dashboard/invitations.service";
 import {
   listActivePlans,
   listUserOrders,
 } from "@/services/payment/payment.service";
+import { getSupportedPaymentMethodsForProvider } from "@/services/payment/types";
 import { TEMPLATE_LIST, type TemplateMetadata } from "@/templates/registry";
 
 const user = Astro.locals.user;
@@ -18,14 +20,19 @@ if (!user) {
 
 const runtimeEnv = env as AppEnv;
 const db = createDb(runtimeEnv.DB);
-const [invitations, plans, orders] = await Promise.all([
+const [invitations, plans, orders, creditsOverview] = await Promise.all([
   listUserInvitations(db, user),
   listActivePlans(db),
   listUserOrders(db, user),
+  getUserCreditsOverview({ db, user }),
 ]);
 
 const initialTemplateId = Astro.url.searchParams.get("template") ?? undefined;
 const initialPlanId = Astro.url.searchParams.get("plan") ?? undefined;
+const providerName = runtimeEnv.PAYMENT_PROVIDER ?? "mock";
+const availablePaymentMethods = getSupportedPaymentMethodsForProvider(
+  providerName,
+);
 
 const templates: TemplateMetadata[] = TEMPLATE_LIST.map((t) => ({
   id: t.id,
@@ -47,6 +54,9 @@ const templates: TemplateMetadata[] = TEMPLATE_LIST.map((t) => ({
       templates={templates}
       plans={plans}
       initialOrders={orders}
+      initialCreditsOverview={creditsOverview}
+      isMockProvider={providerName === "mock"}
+      availablePaymentMethods={availablePaymentMethods}
       initialTemplateId={initialTemplateId}
       initialPlanId={initialPlanId}
     />

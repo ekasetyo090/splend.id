@@ -4,6 +4,7 @@ import type {
   DashboardRsvpDto,
   RsvpSummary,
 } from "@/services/rsvp/rsvp.service";
+import StatusToast from "../ui/StatusToast";
 
 interface GuestAndRsvpManagerProps {
   invitationId: string;
@@ -223,6 +224,15 @@ export default function GuestAndRsvpManager({
       );
       if (res.ok) {
         setGuestsList((prev) => prev.filter((g) => g.id !== guestId));
+        setStatusMessage({
+          type: "success",
+          text: "Tamu berhasil dihapus.",
+        });
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: "Gagal menghapus tamu.",
+        });
       }
     } catch {
       setStatusMessage({
@@ -277,6 +287,12 @@ export default function GuestAndRsvpManager({
         ...prev,
         hiddenCount: prev.hiddenCount + (updated.isHidden ? 1 : -1),
       }));
+      setStatusMessage({
+        type: "success",
+        text: updated.isHidden
+          ? "Ucapan disembunyikan dari undangan publik."
+          : "Ucapan ditampilkan kembali di undangan publik.",
+      });
     } catch {
       setStatusMessage({
         type: "error",
@@ -331,17 +347,11 @@ export default function GuestAndRsvpManager({
         </div>
       </div>
 
-      {statusMessage && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            statusMessage.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-700"
-          }`}
-        >
-          {statusMessage.text}
-        </div>
-      )}
+      <StatusToast
+        variant={statusMessage?.type ?? "info"}
+        message={statusMessage?.text ?? null}
+        onClose={() => setStatusMessage(null)}
+      />
 
       {/* TAB 1: GUESTS & WHATSAPP */}
       {activeTab === "guests" && (
